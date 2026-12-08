@@ -465,7 +465,7 @@
       ]
      },
      "first_seen": "2026-10-04",
-     "last_confirmed": "2026-12-05",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "notes": [
       "EPS is reported as ONE combined basic-and-diluted line; it is stored in eps_basic and eps_diluted is left null (no separate diluted figure exists in the statement).",
@@ -1691,7 +1691,7 @@
       ]
      },
      "first_seen": "2026-10-04",
-     "last_confirmed": "2026-12-05",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "notes": [
       "PRESENTATION DIFFERENCE, NOT A CHANGE TO THE UNDERLYING FIGURES: the FY2022 Annual Report (consolidated Statement of Profit and Loss) adds the share of profit of associates and joint ventures (line V, 17.48 crore) BEFORE profit before tax, so 'Profit before tax (VI + VII)' = 20,740.47 and 'Profit for the year' = 15,503.13 both include that share.",
@@ -157331,11 +157331,11 @@
       "income": null,
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -157378,11 +157378,11 @@
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-12-05",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -157433,11 +157433,11 @@
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-12-05",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -157488,11 +157488,11 @@
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-12-05",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -157564,9 +157564,10 @@
      "standalone_checked": "2026-12-05"
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
-     "error": "no_data (consolidated); call limit for this run reached (standalone)"
+     "error": null,
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -157611,15 +157612,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -157655,15 +157656,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -157699,15 +157700,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -157743,27 +157744,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -157810,15 +157811,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -157854,15 +157855,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -157898,15 +157899,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -157942,27 +157943,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -158009,15 +158010,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158053,15 +158054,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158097,15 +158098,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158141,27 +158142,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -158187,17 +158188,13 @@
       "profit_after_tax": 1840.66,
       "eps_basic": 61.43,
       "eps_diluted": 61.42,
-      "operating_cash_flow": null,
-      "investing_cash_flow": null,
-      "financing_cash_flow": null,
+      "operating_cash_flow": -2003.34,
+      "investing_cash_flow": 621.77,
+      "financing_cash_flow": 937.61,
       "capex": null,
       "free_cash_flow": null
      },
-     "missing": [
-      "operating_cash_flow",
-      "investing_cash_flow",
-      "financing_cash_flow"
-     ],
+     "missing": [],
      "verification": {
       "status": "verified",
       "reconciliation": "matched",
@@ -158212,12 +158209,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
-      "cash_flow": null
+      "cash_flow": {
+       "endpoint": "cash-flow?type=consolidated&fs=true",
+       "fetched": "2026-12-08"
+      }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158253,15 +158253,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158297,15 +158297,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158341,15 +158341,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158403,12 +158403,12 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -158455,15 +158455,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158499,15 +158499,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158543,15 +158543,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158587,27 +158587,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -158654,15 +158654,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158698,15 +158698,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158742,15 +158742,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158788,27 +158788,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -158858,15 +158858,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158905,15 +158905,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158949,15 +158949,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -158995,27 +158995,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -159062,15 +159062,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159106,15 +159106,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159150,15 +159150,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159194,27 +159194,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -159261,15 +159261,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159307,15 +159307,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159351,15 +159351,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159395,27 +159395,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -159462,15 +159462,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159506,15 +159506,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159550,15 +159550,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159594,31 +159594,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -159663,15 +159663,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159707,15 +159707,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159751,15 +159751,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159795,31 +159795,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -159831,6 +159831,50 @@
    "statement_layout": "standard",
    "fiscal_year_end_month": 3,
    "years": [
+    {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "consolidated",
+     "values": {
+      "revenue": 75.55,
+      "total_revenue": 75.86,
+      "profit_before_tax": 2.58,
+      "profit_after_tax": 1.93,
+      "eps_basic": 0.22,
+      "eps_diluted": 0.22,
+      "operating_cash_flow": -0.69,
+      "investing_cash_flow": -10.51,
+      "financing_cash_flow": 10.16,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2026-12-08"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=consolidated&fs=true",
+       "fetched": "2026-12-08"
+      }
+     },
+     "first_seen": "2026-12-08",
+     "last_confirmed": "2026-12-08",
+     "revisions": []
+    },
     {
      "fy": 2025,
      "period": "Mar 2025",
@@ -159864,15 +159908,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159908,15 +159952,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -159952,15 +159996,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160011,12 +160055,12 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -160063,15 +160107,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160107,15 +160151,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160151,15 +160195,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160195,27 +160239,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -160262,15 +160306,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160306,15 +160350,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160350,15 +160394,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160394,27 +160438,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -160461,15 +160505,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160505,15 +160549,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160549,15 +160593,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160593,31 +160637,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -160665,15 +160709,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160712,15 +160756,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160759,15 +160803,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160806,27 +160850,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -160847,11 +160891,11 @@
      "basis": "consolidated",
      "values": {
       "revenue": null,
-      "total_revenue": null,
-      "profit_before_tax": null,
-      "profit_after_tax": null,
-      "eps_basic": null,
-      "eps_diluted": null,
+      "total_revenue": 0.27,
+      "profit_before_tax": 0.05,
+      "profit_after_tax": 0.08,
+      "eps_basic": 0.0,
+      "eps_diluted": 0.0,
       "operating_cash_flow": -43.46,
       "investing_cash_flow": 43.49,
       "financing_cash_flow": 0.0,
@@ -160859,32 +160903,33 @@
       "free_cash_flow": null
      },
      "missing": [
-      "revenue",
-      "total_revenue",
-      "profit_before_tax",
-      "profit_after_tax",
-      "eps_basic"
+      "revenue"
      ],
      "verification": {
       "status": "verified",
-      "reconciliation": "not_checked",
-      "warnings": [],
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_revenue_equals_total_revenue"
+      ],
       "checks": {
-       "summary_revenue_equals_total_revenue": null,
-       "summary_operating_profit_equals_pbt": null,
-       "summary_net_profit_equals_pat": null
+       "summary_revenue_equals_total_revenue": false,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
       }
      },
      "source": {
       "provider": "Upstox",
-      "income": null,
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2026-12-08"
+      },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160925,15 +160970,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -160971,15 +161016,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161019,15 +161064,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161087,12 +161132,12 @@
    },
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -161139,15 +161184,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161183,15 +161228,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161227,15 +161272,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161271,27 +161316,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -161342,15 +161387,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161390,15 +161435,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161438,15 +161483,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161486,27 +161531,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -161556,15 +161601,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161600,15 +161645,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161644,15 +161689,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161688,27 +161733,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -161757,15 +161802,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161804,15 +161849,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161848,15 +161893,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -161892,27 +161937,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -161959,15 +162004,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162003,15 +162048,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162047,15 +162092,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162091,27 +162136,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -162158,15 +162203,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162202,15 +162247,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162246,15 +162291,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162290,27 +162335,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -162359,15 +162404,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162405,15 +162450,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162451,15 +162496,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162495,27 +162540,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -162562,15 +162607,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162606,15 +162651,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162650,15 +162695,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162694,31 +162739,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -162763,15 +162808,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162807,15 +162852,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162853,15 +162898,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -162899,27 +162944,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -162968,15 +163013,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163014,15 +163059,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163060,15 +163105,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163106,27 +163151,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -163173,15 +163218,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163217,15 +163262,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163261,15 +163306,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163305,27 +163350,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -163372,15 +163417,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163416,15 +163461,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163460,15 +163505,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163504,27 +163549,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -163571,15 +163616,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163615,15 +163660,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163659,15 +163704,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163703,27 +163748,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-24",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -163772,15 +163817,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163818,15 +163863,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163862,15 +163907,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -163906,31 +163951,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-24"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-24",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-24",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-24"
+     "standalone_checked": "2026-12-08"
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-26"
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -163979,15 +164024,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -164030,15 +164075,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -164081,15 +164126,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -164132,15 +164177,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -164154,12 +164199,12 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -164206,15 +164251,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164250,15 +164295,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164294,15 +164339,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164338,27 +164383,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -164407,15 +164452,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164451,15 +164496,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164495,15 +164540,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164539,31 +164584,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-26"
+     "standalone_checked": "2026-12-08"
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-26"
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -164608,15 +164653,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164652,15 +164697,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164696,15 +164741,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164740,27 +164785,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -164807,15 +164852,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164851,15 +164896,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164895,15 +164940,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -164939,27 +164984,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -165006,15 +165051,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165052,15 +165097,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165098,15 +165143,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165144,27 +165189,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -165184,45 +165229,42 @@
      "period_end": "2026-03-31",
      "basis": "consolidated",
      "values": {
-      "revenue": null,
-      "total_revenue": null,
-      "profit_before_tax": null,
-      "profit_after_tax": null,
-      "eps_basic": null,
-      "eps_diluted": null,
+      "revenue": 1070.41,
+      "total_revenue": 1245.18,
+      "profit_before_tax": 436.0,
+      "profit_after_tax": 290.7,
+      "eps_basic": 9.29,
+      "eps_diluted": 9.29,
       "operating_cash_flow": 517.72,
       "investing_cash_flow": -224.65,
       "financing_cash_flow": -176.57,
       "capex": null,
       "free_cash_flow": null
      },
-     "missing": [
-      "revenue",
-      "total_revenue",
-      "profit_before_tax",
-      "profit_after_tax",
-      "eps_basic"
-     ],
+     "missing": [],
      "verification": {
       "status": "verified",
-      "reconciliation": "not_checked",
+      "reconciliation": "matched",
       "warnings": [],
       "checks": {
-       "summary_revenue_equals_total_revenue": null,
-       "summary_operating_profit_equals_pbt": null,
-       "summary_net_profit_equals_pat": null
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
       }
      },
      "source": {
       "provider": "Upstox",
-      "income": null,
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2026-12-08"
+      },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-29"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-29",
-     "last_confirmed": "2026-10-29",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165231,25 +165273,19 @@
      "period_end": "2025-03-31",
      "basis": "consolidated",
      "values": {
-      "revenue": null,
-      "total_revenue": null,
-      "profit_before_tax": null,
-      "profit_after_tax": null,
-      "eps_basic": null,
-      "eps_diluted": null,
+      "revenue": 737.8,
+      "total_revenue": 853.07,
+      "profit_before_tax": 340.91,
+      "profit_after_tax": 221.49,
+      "eps_basic": 7.08,
+      "eps_diluted": 7.08,
       "operating_cash_flow": 647.4,
       "investing_cash_flow": -585.41,
       "financing_cash_flow": -176.78,
       "capex": null,
       "free_cash_flow": null
      },
-     "missing": [
-      "revenue",
-      "total_revenue",
-      "profit_before_tax",
-      "profit_after_tax",
-      "eps_basic"
-     ],
+     "missing": [],
      "verification": {
       "status": "verified",
       "reconciliation": "not_checked",
@@ -165262,14 +165298,17 @@
      },
      "source": {
       "provider": "Upstox",
-      "income": null,
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2026-12-08"
+      },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-29"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-29",
-     "last_confirmed": "2026-10-29",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165321,13 +165360,12 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
-     "basis": "standalone",
-     "error": null,
-     "standalone_checked": "2026-10-26"
+     "fetched": "2026-12-08",
+     "basis": "consolidated",
+     "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-29",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -165376,15 +165414,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165420,15 +165458,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165466,15 +165504,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165510,27 +165548,27 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "consolidated",
      "error": null
     }
@@ -165577,15 +165615,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165621,15 +165659,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165665,15 +165703,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165709,31 +165747,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-26"
+     "standalone_checked": "2026-12-08"
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-26"
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -165778,15 +165816,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165822,15 +165860,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165866,15 +165904,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     },
     {
@@ -165910,31 +165948,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=standalone&fs=true",
-       "fetched": "2026-10-26"
+       "fetched": "2026-12-08"
       }
      },
      "first_seen": "2026-10-26",
-     "last_confirmed": "2026-10-26",
+     "last_confirmed": "2026-12-08",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-26"
+     "standalone_checked": "2026-12-08"
     },
     "cash_flow": {
-     "fetched": "2026-10-26",
+     "fetched": "2026-12-08",
      "basis": "standalone",
      "error": null,
-     "standalone_checked": "2026-10-26"
+     "standalone_checked": "2026-12-08"
     }
    }
   },
@@ -518139,5 +518177,5 @@
    }
   }
  },
- "updated": "2026-12-05"
+ "updated": "2026-12-08"
 }
