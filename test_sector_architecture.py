@@ -755,7 +755,7 @@ class GateTests(Tmp):
         self.assertNotIn("index.html", {f.name for f in pub.find_sector_files(site)})
         self.assertNotIn("scans.json", {f.name for f in pub.find_sector_files(site)})
         pub.publish(self.tmp, site, {})
-        self.assertEqual([f.name for f in site.rglob("*") if f.is_file()], ["index.html", "scans.json"])
+        self.assertEqual(sorted(f.name for f in site.rglob("*") if f.is_file()), ["index.html", "scans.json"])   # sorted: rglob order depends on the file system (CI runner)
 
     def test_cli_exit_codes(self):
         self.make_private()
