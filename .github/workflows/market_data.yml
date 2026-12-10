@@ -72,6 +72,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html _site/
+          cp -r books _site/books
           mkdir _site/out
           cp out/*.json _site/out/
           if [ -d out/by_symbol ]; then cp -r out/by_symbol _site/out/by_symbol; fi

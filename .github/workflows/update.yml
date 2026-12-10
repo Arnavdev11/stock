@@ -302,6 +302,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html _site/
+          cp -r books _site/books
           mkdir _site/out
           cp out/*.json _site/out/
           # the searchable stock directory (built by stock_directory.py, kept on the data branch). Optional and separate from universe.json, which only the research updaters read.
