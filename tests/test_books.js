@@ -8,8 +8,24 @@ const page = rd("books/index.html"), js = rd("books/books.js"), css = rd("books/
 global.window = {}; eval(cfgSrc); const B = window.STOCKLENS_BOOKS;
 
 // 1. configuration
-ok(Array.isArray(B) && B.length === 1, "exactly one book is configured (no fictional books)");
-const b = B[0];
+ok(Array.isArray(B) && B.length === 2, "the Hindi book plus the prepared English Edition draft (no fictional books)");
+const PUB = B.filter((x) => x.publicationStatus === "published");
+eq(PUB.length, 1, "exactly one published book");
+const b = PUB[0];
+// 1a. English Edition: prepared but hidden, with no unconfirmed details
+const en = B.find((x) => x.id === "paise-ki-samajh-english");
+ok(en, "English Edition entry is prepared");
+eq([en.publicationStatus, en.availabilityStatus, en.language, en.languageCode, en.author, en.translationOf], ["draft", "not-available", "English", "en", "Dev Chandrakar", "paise-ki-samajh"], "English Edition is a hidden draft of the Hindi book");
+eq(en.structure, { parts: 11, chapters: 56, appendices: 15 }, "English Edition has the same structure");
+eq([en.title, en.subtitle, en.description, en.cover, en.price, en.payhipUrl, en.sampleUrl, en.amazonKindleUrl, en.paperbackUrl], ["", "", "", "", "", "", "", "", ""], "English title, cover, price and links stay empty until the author confirms them");
+re(js, /publicationStatus==="published"/, "the page shows only published books");
+{ // run the page script against a stub DOM: the draft must not be drawn
+  const made = [], stub = () => ({ appendChild(c) { made.push(c); return c; }, setAttribute() {}, removeAttribute() {}, addEventListener() {}, querySelectorAll: () => [], querySelector: () => ({ setAttribute() {} }), set textContent(v) {}, hidden: false });
+  const doc = { getElementById: stub, createElement: stub, addEventListener() {} };
+  const w = { STOCKLENS_BOOKS: B };
+  new Function("window", "document", js)(w, doc);
+  eq(w.SLBooks.BOOKS.map((x) => x.id), ["paise-ki-samajh"], "the English draft is not drawn on the page");
+}
 for (const k of ["id","title","subtitle","author","language","category","cover","description","price","currency","payhipUrl","amazonKindleUrl","paperbackUrl","sampleUrl","officialSiteUrl","publicationStatus","availabilityStatus"]) ok(k in b, "config field: " + k);
 eq([b.title, b.subtitle, b.author, b.language, b.category, b.format], ["पैसे की समझ, अमीरी की राह", "कमाई, बचत और निवेश से बेहतर भविष्य की ओर", "Dev Chandrakar", "Hindi", "Personal Finance and Investment Education", "Digital eBook"], "book details as approved");
 eq([b.price, b.currency], [199, "INR"], "Payhip price Rs 199");

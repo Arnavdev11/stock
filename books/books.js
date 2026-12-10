@@ -1,7 +1,8 @@
 /* StockLens Books page. Reads window.STOCKLENS_BOOKS (books-config.js) and draws one card per book. No network request, no storage, no tracking. */
 (function(){
 "use strict";
-var BOOKS=Array.isArray(window.STOCKLENS_BOOKS)?window.STOCKLENS_BOOKS:[];
+/* only books marked "published" are shown; a prepared edition (e.g. "draft") stays hidden until the author approves it */
+var BOOKS=(Array.isArray(window.STOCKLENS_BOOKS)?window.STOCKLENS_BOOKS:[]).filter(function(b){return b&&b.publicationStatus==="published"});
 function $(id){return document.getElementById(id)}
 /* a link is used only when it is a real https:// address; an empty or odd value means "not available" */
 function safeUrl(u){return typeof u==="string"&&/^https:\/\/[^\s"'<>]+$/i.test(u)?u:""}
@@ -27,7 +28,7 @@ function card(b){
   var pay=safeUrl(b.payhipUrl),ama=safeUrl(b.amazonKindleUrl),smp=safeUrl(b.sampleUrl),site=safeUrl(b.officialSiteUrl),pb=safeUrl(b.paperbackUrl);
   if(b.price!=null&&b.price!==""){body.appendChild(el("p","bk-price",money(b)));if(b.priceNote)body.appendChild(el("p","bk-hint",b.priceNote+(ama?"":"")))}
   var act=el("div","bk-actions");
-  act.appendChild(btn("Buy eBook – "+money(b),pay,true,"Link not available yet"));
+  act.appendChild(btn((b.price!=null&&b.price!=="")?"Buy eBook – "+money(b):"Buy eBook",pay,true,"Link not available yet"));
   act.appendChild(btn("Buy on Amazon Kindle",ama,false,"Not yet available on Amazon Kindle"));
   act.appendChild(btn("Read Free Sample",smp,false,"Sample not available yet"));
   var more=el("button","bk-btn","View Book Details");more.type="button";more.setAttribute("aria-expanded","false");more.setAttribute("aria-controls","details-"+b.id);

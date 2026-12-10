@@ -42,5 +42,51 @@ window.STOCKLENS_BOOKS = [
     publicationStatus: "published",
     availabilityStatus: "available",
     editions: ["Digital eBook (Payhip)"]
+  },
+  /* English Edition - PREPARED, NOT PUBLISHED. books.js shows only books whose publicationStatus is "published",
+     so this entry is invisible on the site until the author approves it.
+     To publish: fill in the confirmed English title, subtitle, description, cover, price and the Payhip links,
+     then change publicationStatus to "published" and availabilityStatus to "available".
+     Every empty field is waiting for the author's confirmation; nothing here is a guess. */
+  {
+    id: "paise-ki-samajh-english",
+    title: "",
+    subtitle: "",
+    author: "Dev Chandrakar",
+    language: "English",
+    languageCode: "en",
+    category: "Personal Finance and Investment Education",
+    format: "Digital eBook",
+    cover: "",
+    coverAlt: "",
+    description: "",
+    price: "",
+    currency: "INR",
+    priceNote: "",
+    structure: { parts: 11, chapters: 56, appendices: 15 },
+    topics: [
+      "Personal finance",
+      "Budgeting and saving",
+      "Emergency funds",
+      "Insurance",
+      "Mutual funds",
+      "Stock market fundamentals",
+      "Financial statements",
+      "Fundamental analysis",
+      "Financial ratios",
+      "Valuation",
+      "Technical analysis",
+      "Risk management",
+      "AI in financial education"
+    ],
+    payhipUrl: "",
+    sampleUrl: "",
+    amazonKindleUrl: "",
+    paperbackUrl: "",
+    officialSiteUrl: "https://devstockmarket-academy.pages.dev/",
+    publicationStatus: "draft",
+    availabilityStatus: "not-available",
+    translationOf: "paise-ki-samajh",
+    editions: []
   }
 ];
