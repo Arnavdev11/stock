@@ -38,7 +38,7 @@ window.STOCKLENS_BOOKS = [
     sampleUrl: "https://payhip.com/preview/IT3sJ",
     amazonKindleUrl: "",
     paperbackUrl: "",
-    officialSiteUrl: "",
+    officialSiteUrl: "https://devstockmarket-academy.pages.dev/",
     publicationStatus: "published",
     availabilityStatus: "available",
     editions: ["Digital eBook (Payhip)"]

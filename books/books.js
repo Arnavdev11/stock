@@ -32,7 +32,7 @@ function card(b){
   act.appendChild(btn("Read Free Sample",smp,false,"Sample not available yet"));
   var more=el("button","bk-btn","View Book Details");more.type="button";more.setAttribute("aria-expanded","false");more.setAttribute("aria-controls","details-"+b.id);
   act.appendChild(more);
-  if(site)act.appendChild(btn("Explore Book Details",site,false));
+  if(site)act.appendChild(btn("Visit Official Book Website",site,false));
   if(pb)act.appendChild(btn("Buy Paperback",pb,false));
   body.appendChild(act);
   if(!ama)body.appendChild(el("p","bk-hint","Amazon Kindle edition: not yet available. The Payhip eBook is the available edition."));

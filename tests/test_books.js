@@ -15,7 +15,8 @@ eq([b.title, b.subtitle, b.author, b.language, b.category, b.format], ["पै�
 eq([b.price, b.currency], [199, "INR"], "Payhip price Rs 199");
 eq(b.structure, { parts: 11, chapters: 56, appendices: 15 }, "11 parts, 56 chapters, 15 appendices");
 eq(b.payhipUrl, "https://payhip.com/b/IT3sJ", "the verified Payhip product URL"); re(b.sampleUrl, /^https:\/\/payhip\.com\/preview\/IT3sJ$/, "sample = the Payhip preview of the same product");
-eq([b.amazonKindleUrl, b.paperbackUrl, b.officialSiteUrl], ["", "", ""], "no Amazon, paperback or official-site link until they exist (no invented links)");
+eq([b.amazonKindleUrl, b.paperbackUrl], ["", ""], "no Amazon or paperback link until they exist (no invented links)");
+eq(b.officialSiteUrl, "https://devstockmarket-academy.pages.dev/", "the official book website (verified live by the owner and opened in a browser)");
 eq(b.topics.length, 13, "the thirteen requested topics");
 no(JSON.stringify(b), /\b(rating|ratings|review|reviews|testimonial|bestseller|sold|copies)\b/i, "no invented rating, review or sales claim");
 // 2. cover
@@ -36,7 +37,7 @@ no(page + js, /<form[^>]*method="post"|type="(password|tel)"|credit.?card|card.?
 no(js, /\bfetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie|eval\(|innerHTML|document\.write/, "the page script fetches nothing, stores nothing and never writes raw HTML");
 eq((page.match(/<script src=/g) || []).length, 2, "two local scripts only"); no(page, /<script src="https?:/, "no third-party script"); eq((page.match(/rel="stylesheet"/g) || []).length, 2, "the font (same as the main page) and the local stylesheet");
 // 5. buttons
-for (const t of ["Buy eBook – ", "Buy on Amazon Kindle", "Read Free Sample", "View Book Details", "Explore Book Details"]) ok(js.includes(t), "button text: " + t);
+for (const t of ["Buy eBook – ", "Buy on Amazon Kindle", "Read Free Sample", "View Book Details", "Visit Official Book Website"]) ok(js.includes(t), "button text: " + t);
 re(js, /safeUrl/, "links are used only when they are https addresses; an empty link becomes a disabled button");
 // 6. navigation on the main page: Books after Compare, and nothing else in the bar changed
 const i1 = home.indexOf('data-gb-compare="1">Compare</a></li>'), i2 = home.indexOf('data-gb-books="1"');
