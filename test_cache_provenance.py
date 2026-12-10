@@ -273,7 +273,7 @@ class UpdateWorkflowSteps(unittest.TestCase):
         sources = [m.group(2) for m in re.finditer(r"\bcp (-r )?(\S+)", "\n".join(l for l in site.splitlines() if not l.lstrip().startswith("#")))]
         self.assertTrue(sources)
         for src in sources:
-            self.assertTrue(src.startswith(("out/", "index.html", "ledger-branch/", "company_profiles.json")), src)
+            self.assertTrue(src.startswith(("out/", "index.html", "ledger-branch/", "company_profiles.json", "books")), src)
         for banned in ("data/", " data ", "cp -r data"):
             self.assertNotIn(banned, "\n".join(l for l in site.splitlines() if not l.lstrip().startswith("#")))
         self.assertNotIn("cache_provenance", yaml.safe_dump(self.step("Upload Pages artifact")))

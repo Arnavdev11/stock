@@ -2751,7 +2751,8 @@ function showBar(sym){
   nav.innerHTML='<ul>'+SECTIONS.map(function(x){
     var ask=!sym&&!homeOf(x.key)&&x.key!=="overview",href=sym?hashFor(sym,x.key):ask?"#":homeHash(x.key);
     return'<li><a href="'+esc(href)+'" data-gb-section="'+x.key+'"'+(ask?' data-gb-pick="'+x.key+'"':'')+'>'+esc(x.label)+'</a></li>'}).join("")
-    +'<li><a href="'+esc(compareHash(sym))+'" data-gb-compare="1">Compare</a></li></ul>';
+    +'<li><a href="'+esc(compareHash(sym))+'" data-gb-compare="1">Compare</a></li>'
+    +'<li><a href="books/" data-gb-books="1"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:5px"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Books</a></li></ul>';
   setActive(activeKey)}
 function closeMenu(){if(bar){bar.removeAttribute("data-open");var t=$("gbToggle");if(t)t.setAttribute("aria-expanded","false")}}
 
