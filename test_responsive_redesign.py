@@ -15,7 +15,7 @@ import page_edit_manifest as M          # noqa: E402
 import guard_update_yml as G            # noqa: E402
 
 DOC = json.loads((ROOT / "tests" / "approved_page_edits.json").read_text(encoding="utf-8"))
-PAGE = (ROOT / "index.html").read_text(encoding="utf-8")
+PAGE = G.without_books_link((ROOT / "index.html").read_text(encoding="utf-8"))      # the Books link is a separate approved edit (guard_update_yml.without_books_link); the responsive-redesign record is checked without it
 
 
 def have_base():
