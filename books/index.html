@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="StockLens Book Store — finance, personal finance and investment education by Dev Chandrakar.">
+<title>StockLens Book Store | GetStockLens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--soft:#f3f6fa;--card:#fff;--ink:#14213d;--mute:#5b6784;--line:#dce3ee;--ac:#3b4cca;--acs:#e6e9fb;--up:#0b7a50;box-sizing:border-box;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0f1524;--soft:#0f1524;--card:#182036;--ink:#e8ecf6;--mute:#9aa6c4;--line:#2a3552;--ac:#8c9aff;--acs:#242e55;--up:#3dd598;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;line-height:1.6}
+a{color:var(--ac)}
+a:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:5px}
+.site-header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.header-inner{max-width:1200px;margin:auto;padding:9px 18px;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.brand{font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
+.menu-toggle{display:none;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);min-height:44px;padding:0 12px;font:600 .9rem Manrope,system-ui,sans-serif}
+.main-nav{display:flex;align-items:center;gap:2px;flex:1 1 auto;min-width:0}
+.main-nav a{display:inline-flex;align-items:center;min-height:40px;padding:7px 9px;color:var(--mute);text-decoration:none;font-size:.84rem;font-weight:650;border-radius:8px;white-space:nowrap}
+.main-nav a:hover{color:var(--ac);background:var(--soft)}
+.main-nav a[aria-current=page]{background:var(--ac);color:#fff}
+.search-link{font-size:.85rem;font-weight:700;white-space:nowrap;text-decoration:none}
+.container{width:min(1120px,calc(100% - 36px));margin:auto}
+.hero{padding:54px 0 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--ac);font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.eyebrow:before{content:"";width:22px;height:2px;background:var(--ac);border-radius:2px}
+h1{font-size:clamp(2rem,5vw,3.15rem);letter-spacing:-.045em;line-height:1.12;margin:12px 0}
+.hero p{color:var(--mute);font-size:clamp(1rem,2.2vw,1.18rem);margin:0;max-width:54rem}
+.hero-rule{height:1px;background:var(--line);margin-top:32px}
+.book-wrap{padding:22px 0 70px}
+.book-card{display:grid;grid-template-columns:minmax(230px,340px) minmax(0,1fr);gap:clamp(24px,5vw,58px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,38px);box-shadow:0 12px 40px rgba(20,33,61,.07);align-items:start}
+.cover-frame{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;max-width:340px}
+.cover-frame img{display:block;width:100%;height:auto;aspect-ratio:5/8;object-fit:contain;border-radius:5px}
+.book-meta{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 15px}
+.pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:.76rem;font-weight:700;color:var(--mute)}
+.book-title{font-size:clamp(1.65rem,3.8vw,2.45rem);line-height:1.2;margin:0 0 9px;letter-spacing:-.035em}
+.book-subtitle{font-size:1.08rem;font-weight:650;margin:0 0 18px;color:var(--mute)}
+.author{font-weight:750;margin:0 0 18px}
+.price-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:20px 0}
+.price{font-size:2rem;font-weight:800;letter-spacing:-.04em}
+.price-note{font-size:.8rem;color:var(--mute)}
+.purchase{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 18px;border-radius:9px;background:var(--ac);color:#fff;text-decoration:none;font-weight:800;border:0;cursor:pointer}
+.purchase[aria-disabled=true]{opacity:.65;cursor:not-allowed}
+.purchase-note{font-size:.78rem;color:var(--mute);margin:8px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:22px 0}
+.stat{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.stat strong{display:block;font-size:1.45rem;line-height:1.2}
+.stat span{font-size:.76rem;color:var(--mute)}
+.book-desc{color:var(--mute);font-size:.92rem}
+.book-desc strong{color:var(--ink)}
+.learn{padding:26px 0 64px}
+.learn h2{font-size:1.35rem;margin:0 0 14px}
+.learn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.learn-card{border:1px solid var(--line);border-radius:12px;padding:17px;background:var(--card)}
+.learn-card h3{font-size:.97rem;margin:0 0 7px}
+.learn-card p{color:var(--mute);font-size:.86rem;margin:0}
+.disclaimer{border-left:3px solid var(--ac);background:var(--acs);padding:14px 16px;border-radius:0 10px 10px 0;color:var(--ink);font-size:.82rem;margin:22px 0 0}
+footer{border-top:1px solid var(--line);padding:23px 0 36px;color:var(--mute);font-size:.8rem}
+footer .container{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.header-inner{gap:8px}.menu-toggle{display:inline-flex;align-items:center;margin-left:auto}.main-nav{display:none;flex:1 0 100%;order:3;flex-wrap:wrap}.site-header[data-open] .main-nav{display:flex}.main-nav a{border:1px solid var(--line);min-height:44px}.search-link{order:2}}
+@media(max-width:700px){.hero{padding:36px 0 20px}.book-card{grid-template-columns:1fr}.cover-frame{width:min(100%,280px);margin:auto}.learn-grid{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:1.25rem}.search-link{margin-left:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="GetStockLens home">StockLens</a>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="mainNav">Menu ▾</button>
+    <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+      <a href="/#home=overview">Overview</a>
+      <a href="/#home=fundamentals">Fundamentals</a>
+      <a href="/#home=financials">Financials</a>
+      <a href="/#companySearch">Shareholding</a>
+      <a href="/#home=technical">Technical</a>
+      <a href="/#companySearch">Research</a>
+      <a href="/#compare-pick">Compare</a>
+      <a href="/books/" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v16.5M8 7h8M8 11h8"/></svg>Books</a>
+    </nav>
+    <a class="search-link" href="/#companySearch">Company Search ↗</a>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow">Books &amp; learning</div>
+      <h1>StockLens Book Store</h1>
+      <p>Learn Finance. Understand Markets. Build Financial Knowledge.</p>
+      <div class="hero-rule"></div>
+    </div>
+  </section>
+  <section class="book-wrap">
+    <div class="container">
+      <article class="book-card" aria-labelledby="bookTitle">
+        <div class="cover-frame">
+          <img src="/assets/books/paise-ki-samajh-cover.webp" width="280" height="448" alt="पैसे की समझ, अमीरी की राह पुस्तक का कवर: क्रीम और गहरे नीले रंग की पृष्ठभूमि पर सुनहरे अक्षरों में शीर्षक, नीचे खुली किताब से उगता हुआ सुनहरा पेड़ और लेखक Dev Chandrakar का नाम।" fetchpriority="high">
+        </div>
+        <div>
+          <div class="book-meta"><span class="pill">Hindi</span><span class="pill">Digital eBook</span><span class="pill">Personal Finance &amp; Investment Education</span></div>
+          <h2 class="book-title" id="bookTitle" lang="hi">पैसे की समझ, अमीरी की राह</h2>
+          <p class="book-subtitle" lang="hi">कमाई, बचत और निवेश से बेहतर भविष्य की ओर</p>
+          <p class="author">By Dev Chandrakar</p>
+          <p class="book-desc">A practical Hindi learning guide that begins with managing personal money and moves through investing, company analysis, valuation, screening, technical analysis and risk management.</p>
+          <div class="price-row"><span class="price">₹199</span><span class="price-note">Payhip edition · Digital eBook</span></div>
+          <a class="purchase" href="#" aria-disabled="true" tabindex="-1" title="Payhip purchase URL has not yet been supplied">Payhip purchase link coming soon</a>
+          <p class="purchase-note">The Payhip product URL will be connected here once it is provided.</p>
+          <div class="stats" aria-label="Book structure">
+            <div class="stat"><strong>11</strong><span>Parts</span></div>
+            <div class="stat"><strong>56</strong><span>Chapters</span></div>
+            <div class="stat"><strong>15</strong><span>Appendices</span></div>
+          </div>
+          <p class="book-desc"><strong>Designed for:</strong> readers who want to build a foundation in budgeting, savings, insurance, mutual funds, stock-market basics, financial statements, valuation and investor risk management.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section class="learn">
+    <div class="container">
+      <h2>What you’ll learn</h2>
+      <div class="learn-grid">
+        <article class="learn-card"><h3>Personal finance foundations</h3><p>Income, expenses, budgeting, emergency funds, debt, insurance and financial goals.</p></article>
+        <article class="learn-card"><h3>Understand businesses and value</h3><p>Financial statements, key ratios, valuation concepts and stock screening.</p></article>
+        <article class="learn-card"><h3>Markets, charts and risk</h3><p>Technical analysis, investment thesis, capital protection and the careful use of AI tools.</p></article>
+      </div>
+      <p class="disclaimer" lang="hi">यह पुस्तक केवल शैक्षिक और सूचनात्मक उद्देश्य के लिए है। यह व्यक्तिगत निवेश सलाह या किसी शेयर को खरीदने, बेचने अथवा रखने की सिफ़ारिश नहीं है। निवेश में जोखिम होता है।</p>
+    </div>
+  </section>
+</main>
+<footer><div class="container"><span>© GetStockLens · StockLens Book Store</span><a href="/">Back to GetStockLens research</a></div></footer>
+<script>
+(function(){
+  var h=document.getElementById("siteHeader"),b=document.getElementById("menuToggle");
+  if(b&&h)b.addEventListener("click",function(e){if(e.target===b){var open=h.hasAttribute("data-open");if(open){h.removeAttribute("data-open");b.setAttribute("aria-expanded","false")}else{h.setAttribute("data-open","1");b.setAttribute("aria-expanded","true")}}});
+})();
+</script>
+</body>
+</html>
