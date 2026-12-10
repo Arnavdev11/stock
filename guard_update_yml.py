@@ -112,9 +112,26 @@ def without_nifty_stale_notice(html):
     return html.replace(_STALE_NEW, _STALE_OLD, 1)
 
 
+# ---------------------------------------------------------------- index.html: the approved Books link in the top bar (Books section, branch feature/books-store)
+_BOOKS_NEW = ("""+'<li><a href="'+esc(compareHash(sym))+'" data-gb-compare="1">Compare</a></li>'\n"""
+              """    +'<li><a href="books/" data-gb-books="1"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:5px"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Books</a></li></ul>';""")
+_BOOKS_OLD = """+'<li><a href="'+esc(compareHash(sym))+'" data-gb-compare="1">Compare</a></li></ul>';"""
+
+
+def without_books_link(html):
+    """index.html with exactly the approved Books link reversed. A page without any trace of it comes back unchanged; a page with part of it, or with it twice, raises ValueError."""
+    n = html.count(_BOOKS_NEW)
+    if n == 0 and "data-gb-books" not in html:
+        return html
+    if n != 1 or html.count("data-gb-books") != 1:
+        raise ValueError("Books link expected exactly once, found %d" % n)
+    return html.replace(_BOOKS_NEW, _BOOKS_OLD, 1)
+
+
 def without_index_tabs(html):
     """index.html with exactly the approved Market Today tab edit reversed (the INDEX_TABS list, the tab bar, the SENSEX branch of S_["mk-today"] and the marked SENSEX-EOD blocks).
     A page that does not carry the edit comes back unchanged. Used like without_market_cap: apply to both sides, then compare byte for byte."""
+    html = without_books_link(html)
     html = without_nifty_stale_notice(html)
     html = _SENSEX_EOD.sub("", html)           # the SENSEX end-of-day card: its constants and functions, and the lazy file request (both marked SENSEX-EOD)
     if _TABS_NEW_HEAD not in html:
