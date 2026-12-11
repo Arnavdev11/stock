@@ -417,6 +417,7 @@ class Schema(unittest.TestCase):
         holed["candles"] = [c for c in holed["candles"] if c["date"] not in ("2025-10-02", "2025-10-03")]
         rep = sx.report(holed, INST, {"2025-10-02"})
         self.assertEqual((rep["weekdays_without_candle"], rep["of_which_known_holidays"]), (2, 1))
+        self.assertEqual(rep["weekdays_without_candle_dates"], ["2025-10-02", "2025-10-03"])          # dates only, to compare with the exchange holiday list
         self.assertEqual(self.doc["metadata_source"]["url"], sx.BSE_INSTRUMENTS_URL)
 
     def test_no_text_calls_the_data_real_time(self):

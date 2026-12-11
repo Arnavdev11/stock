@@ -298,7 +298,7 @@ def report(doc, inst, holidays=()):
     gaps = [(a, b) for a, b in zip(c, c[1:]) if (dt.date.fromisoformat(b["date"]) - dt.date.fromisoformat(a["date"])).days > 4]
     return {"instrument_key": inst["instrument_key"], "instrument_name": inst["instrument_name"], "exchange": "BSE", "segment": "BSE_INDEX", "instrument_type": "INDEX",
             "candles": len(c), "first_date": c[0]["date"], "last_date": c[-1]["date"], "weekdays_in_range": len(weekdays),
-            "weekdays_without_candle": len(missing), "of_which_known_holidays": len([x for x in missing if x in hol]),
+            "weekdays_without_candle": len(missing), "of_which_known_holidays": len([x for x in missing if x in hol]), "weekdays_without_candle_dates": missing,
             "gaps_over_4_days": len(gaps), "candles_with_volume": sum(1 for x in c if x["volume"] is not None),
             "ascending_unique_valid": True, "latest_has_previous_close": doc["latest"]["prev_close"] is not None,
             "source_is_latest_trading_day": doc["freshness_detail"]["source_is_latest_trading_day"],
