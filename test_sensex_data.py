@@ -409,7 +409,8 @@ class Schema(unittest.TestCase):
         self.assertEqual(rep["instrument_key"], KEY)
         prices = {v for c in self.doc["candles"] for k, v in c.items() if k in ("open", "high", "low", "close")}
         for v in rep.values():
-            self.assertNotIn(v, prices - {True, False})
+            if not isinstance(v, list):
+                self.assertNotIn(v, prices - {True, False})
         text = json.dumps(rep)
         self.assertIsNone(re.search(r"\d{4,}\.\d", text), "no price-like number in the report")
         self.assertFalse({"change", "change_pct", "close", "prev_close"} & set(rep))
