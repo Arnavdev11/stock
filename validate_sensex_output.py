@@ -1,7 +1,10 @@
 """
 validate_sensex_output.py - StockLens: offline check of out/sensex_history.json, written by sensex_data_updater.py.
 
-    python validate_sensex_output.py [path]        default path: out/sensex_history.json      exit 0 = the file is good, exit 1 = it is not (or is missing)
+    python validate_sensex_output.py [path] [--previous old_path]
+        default path: out/sensex_history.json      exit 0 = the file is good, exit 1 = it is not (or is missing)
+        --previous: the file already saved on the data branch (it may be absent). The new file must then keep every one of its dates,
+                    be for the same instrument and not end earlier: a save can never lose history or go back in time.
 
 It is the second line of defence after the checks the updater already makes before it writes (the "Validate" step of sensex_data.yml). It only READS the file.
 It prints WHAT is wrong (field names, counts, dates) and never a price, a credential or any part of the file's contents.
@@ -12,7 +15,7 @@ The file is accepted only when ALL of these hold:
   * the candles are valid (a real calendar date, finite open/high/low/close above zero, high not below low, volume empty or a positive whole number),
     strictly ascending by date with no duplicate, none in the future, and the newest is not older than MAX_STALE_DAYS;
   * candle_count, first_date, last_date and as_of agree with the candles, and "latest" (date, close, previous close, change) agrees with the last two candles;
-  * public_display_approved is exactly the boolean false. A file that approves itself is REFUSED here: nothing in sensex_data.yml may approve publication.
+  * public_display_approved is a boolean (sensex_data.yml sets it; sensex_publish.py and the page each refuse a file that is not approved).
 
 Standard library only; no network, no credentials.
 """
@@ -72,8 +75,8 @@ def problems(doc, today=None):
         p.append("interval is not " + INTERVAL)
     if doc.get("freshness") != FRESHNESS:
         p.append("freshness is not " + FRESHNESS)
-    if doc.get("public_display_approved") is not False:
-        p.append("public_display_approved must be exactly the boolean false (this workflow never approves publication)")
+    if not isinstance(doc.get("public_display_approved"), bool):
+        p.append("public_display_approved must be a boolean")
     ins = doc.get("instrument")
     if not isinstance(ins, dict):
         p.append("instrument is missing")
@@ -155,13 +158,43 @@ def check_file(path, today=None):
     return problems(doc, today)
 
 
+def against_previous(path, previous):
+    """-> problems when the new file would lose history saved in `previous` (absent previous = nothing to compare). Both are read as strict JSON."""
+    previous = Path(previous)
+    if not previous.exists():
+        return []
+    try:
+        old = json.loads(previous.read_text(encoding="utf-8"), parse_constant=_reject_constant)
+        new = json.loads(Path(path).read_text(encoding="utf-8"), parse_constant=_reject_constant)
+    except (OSError, ValueError, UnicodeDecodeError, RecursionError):
+        return ["the previous or the new file cannot be read as strict JSON"]
+    if not isinstance(old, dict) or not isinstance(old.get("candles"), list):
+        return ["the previous file is not a SENSEX history file: refusing to replace it automatically"]
+    p = []
+    key = lambda d: d.get("instrument", {}).get("instrument_key") if isinstance(d.get("instrument"), dict) else None
+    if key(old) != key(new):
+        p.append("the instrument key differs from the saved file")
+    if isinstance(old.get("as_of"), str) and isinstance(new.get("as_of"), str) and new["as_of"] < old["as_of"]:
+        p.append("the new file ends %s, earlier than the saved file (%s)" % (new["as_of"], old["as_of"]))
+    have = {c.get("date") for c in new.get("candles") or [] if isinstance(c, dict)}
+    lost = sorted(c["date"] for c in old["candles"] if isinstance(c, dict) and isinstance(c.get("date"), str) and c["date"] not in have)
+    if lost:
+        p.append("%d saved date(s) would be lost (first: %s)" % (len(lost), lost[0]))
+    return p
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
-    if len(a) > 1:
-        print("usage: python validate_sensex_output.py [path]", file=sys.stderr)
+    previous = None
+    if len(a) >= 2 and a[-2] == "--previous":
+        previous, a = a[-1], a[:-2]
+    if len(a) > 1 or (a and a[0].startswith("--")):
+        print("usage: python validate_sensex_output.py [path] [--previous old_path]", file=sys.stderr)
         return 2
     path = Path(a[0]) if a else DEFAULT_PATH
     found = check_file(path)
+    if not found and previous:
+        found = against_previous(path, previous)
     for m in found:
         print("::error::validate_sensex_output: " + m)
     if found:

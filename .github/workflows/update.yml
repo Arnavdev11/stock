@@ -298,7 +298,7 @@ jobs:
 
       - name: Build site folder
         env:
-          SENSEX_PUBLIC_DISPLAY_APPROVED: "false"
+          SENSEX_PUBLIC_DISPLAY_APPROVED: "true"
         run: |
           mkdir _site
           cp index.html _site/
@@ -311,13 +311,16 @@ jobs:
           # the saved daily prices (written to the data branch by "Save historical price data"); they replace any copy that came from the saved-data cache
           if [ -f ledger-branch/historical/historical.json ]; then cp ledger-branch/historical/historical.json _site/out/historical.json; fi
           if ls ledger-branch/historical/shards/*.json >/dev/null 2>&1; then mkdir -p _site/out/by_symbol/historical; cp ledger-branch/historical/shards/*.json _site/out/by_symbol/historical/; fi
+          # the saved SENSEX end-of-day history (written to the data branch by "SENSEX end-of-day data"); checked by sensex_publish.py below
+          if [ -f ledger-branch/sensex/sensex_history.json ]; then cp ledger-branch/sensex/sensex_history.json _site/out/sensex_history.json; fi
           cp company_profiles.json _site/out/
           # index_history.json (Upstox index candles) is not published until its redistribution rights are approved.
           rm -f _site/out/index_history.json
           # market_breadth.json, market_movers.json and market_dma.json are not published until their publication has been approved. Only market_activity.json (validated above) is.
           rm -f _site/out/market_breadth.json _site/out/market_movers.json _site/out/market_dma.json
           # SENSEX end-of-day file: never published unless SENSEX_PUBLIC_DISPLAY_APPROVED is exactly "true" (sensex_publish.py). Runs after every copy above.
-          python sensex_publish.py guard --site _site
+          # A SENSEX file that is not fit to publish is removed and reported; the rest of the site still publishes (the SENSEX tab then says it is unavailable).
+          if ! python sensex_publish.py guard --site _site; then echo "::warning::The SENSEX end-of-day file was not published (see the error above)."; python sensex_publish.py check --site _site; fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

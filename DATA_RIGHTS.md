@@ -66,9 +66,17 @@ Findings:
 
 **Pending from the owner:** whether the "non-commercial developer purposes" permission (evidence 4) is a separate support message or the same as evidence 1. (The account behind evidence 1 is confirmed above.)
 
-**Status: public display of SENSEX is NOT yet verified as permitted.** `SENSEX_PAGE_APPROVED` in `index.html`, `SENSEX_PUBLIC_DISPLAY_APPROVED` in `update.yml` / `market_data.yml`, and the file's own `public_display_approved` all stay `false`.
+**Decision (2026-12-11): public display of SENSEX end-of-day figures approved by the repository owner.** The owner authorised publishing the SENSEX
+end-of-day card (latest close, 1D/1W/30D/90D performance and the latest trading date, the same format as NIFTY 50) on the basis of evidence 1. This was done
+**knowing the conflict above is unresolved**: the official API Usage Policy (evidence 3) allows private use only, and no written Upstox statement names
+end-of-day history or SENSEX. The gates opened for this are `SENSEX_PAGE_APPROVED=true` in `index.html`, and `SENSEX_PUBLIC_DISPLAY_APPROVED: "true"`
+in `sensex_data.yml` (written into the file) and in the "Build site folder" step of `update.yml`. `market_data.yml` still sets `"false"`.
 
-To close this, add here: the full text, date and sender of the evidence 4 correspondence (or a link), and a written confirmation from Upstox that covers **public display of end-of-day index data, including BSE SENSEX, on this free non-commercial website**, and that states how it relates to the API Usage Policy.
+**To withdraw SENSEX**, set `SENSEX_PUBLIC_DISPLAY_APPROVED` back to `"false"` in `update.yml`: the guard then removes the file from the next published site.
+Setting `SENSEX_PAGE_APPROVED=false` in `index.html` also hides the card at once.
+
+Still open: the text of evidence 4 (or confirmation that it is the same as evidence 1), the evidence 1 thread link, and a written Upstox confirmation
+covering public display of end-of-day index data, including BSE SENSEX, that states how it relates to the API Usage Policy.
 
 ## Rules this repository keeps
 

@@ -1,20 +1,22 @@
-name: SENSEX end-of-day data (not published)
+name: SENSEX end-of-day data
 
-# A SEPARATE, MANUAL-ONLY pipeline that builds the end-of-day history of the BSE SENSEX index. It PUBLISHES NOTHING.
+# Builds the end-of-day (EOD) history of the BSE SENSEX index (sensex_data_updater.py, the same Upstox client as NIFTY 50) and saves it on the data branch,
+# the same way the NIFTY 50 history is kept. EOD daily candles only: no live feed, WebSocket, streaming or intraday data. "Update data and publish site" (update.yml) then copies it into the site, through the sensex_publish.py guard.
 #
-#   * No schedule, no push and no pull_request trigger: it runs only when someone starts it by hand (workflow_dispatch).
-#   * It has no site folder, no Pages step, no deploy and no artifact upload. The result stays in a GitHub Actions cache entry that only this workflow reads.
-#   * The ONLY file restored or saved is out/sensex_history.json, under its own cache key prefix. out/ and data/ are never cached here, so
-#     the NIFTY 50 history (out/historical.json) and every other saved dataset cannot be touched or mixed in.
-#   * UPSTOX_ANALYTICS_TOKEN is given to the update step only, and SENSEX_PUBLIC_DISPLAY_APPROVED is the literal "false" there.
-#     validate_sensex_output.py refuses a file that approves itself, so a "true" could not get through this workflow anyway.
-#   * The cache is saved only after BOTH the update and the validation have passed. If either fails, the job stops and the earlier saved file stays as it was.
-#   * With no saved file (first run, or the cache was evicted) the updater builds its first history itself, with its own bounded number of requests.
-#
-# Public display is a separate decision (see sensex_publish.py and the SENSEX_PAGE_APPROVED constant in index.html); this file changes none of that.
-# NOT YET CONFIRMED: public redistribution rights for BSE SENSEX data, and the BSE instrument-file URL the updater uses (an unverified candidate).
+#   * Runs Tuesday to Saturday at 08:20 IST (02:50 UTC): Upstox serves a trading day's daily candle from about 07:00 IST the NEXT day, and update.yml
+#     publishes at 10:00 IST. Also by hand (workflow_dispatch).
+#   * The ONLY file read or written is sensex/sensex_history.json on the `stocklens-data` branch. The NIFTY 50 history (historical/), the ledgers and every
+#     other saved dataset are never staged: the commit step refuses anything outside sensex/, and any deletion or rename.
+#   * UPSTOX_ANALYTICS_TOKEN is given to the update step only. The save job gets the repository write token and no Upstox token.
+#   * Nothing is saved unless the updater AND the validator passed, and the validator also proves the new file keeps every date already saved
+#     (--previous), is for the same instrument and does not end earlier. A failed run leaves the saved file exactly as it was.
+#   * A run from any branch other than main is a verification run: it fetches and validates, and saves nothing (the hand-over artifact is kept 1 day).
+#   * SENSEX_PUBLIC_DISPLAY_APPROVED is "true": public display of SENSEX EOD figures was approved by the repository owner on 2026-12-11 (see DATA_RIGHTS.md,
+#     including the open conflict with the Upstox API Usage Policy). Withdraw by setting it to "false" here and in update.yml.
 
 "on":
+  schedule:
+    - cron: "50 2 * * 2-6"
   workflow_dispatch: {}
 
 permissions:
@@ -30,6 +32,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -37,24 +41,108 @@ jobs:
 
       - run: pip install requests
 
-      - name: Restore the saved SENSEX history
-        uses: actions/cache/restore@v4
+      - name: Look for the data branch
+        id: databranch
+        run: |
+          rc=0
+          git ls-remote --exit-code --heads origin stocklens-data >/dev/null 2>&1 || rc=$?
+          case "$rc" in
+            0) echo "exists=true" >> "$GITHUB_OUTPUT" ;;
+            2) echo "exists=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Could not check for the stocklens-data branch (git exit $rc). Stopping, so a network problem is never mistaken for a missing branch."; exit 1 ;;
+          esac
+
+      - name: Check out the data branch
+        if: steps.databranch.outputs.exists == 'true'
+        uses: actions/checkout@v4
         with:
-          path: out/sensex_history.json
-          key: sensex-history-${{ github.run_id }}
-          restore-keys: sensex-history-
+          ref: stocklens-data
+          path: ledger-branch
+          persist-credentials: false
+
+      - name: Restore the saved SENSEX history
+        run: |
+          mkdir -p out saved
+          if [ -f ledger-branch/sensex/sensex_history.json ]; then
+            cp ledger-branch/sensex/sensex_history.json out/sensex_history.json
+            cp ledger-branch/sensex/sensex_history.json saved/sensex_history.json
+            echo "Restored the saved SENSEX history from the data branch."
+          else
+            echo "No saved SENSEX history yet: the updater builds the first history."
+          fi
 
       - name: Update SENSEX end-of-day data
         env:
           UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
-          SENSEX_PUBLIC_DISPLAY_APPROVED: "false"
+          SENSEX_PUBLIC_DISPLAY_APPROVED: "true"
         run: python sensex_data_updater.py
 
       - name: Validate the SENSEX file
-        run: python validate_sensex_output.py out/sensex_history.json
+        run: python validate_sensex_output.py out/sensex_history.json --previous saved/sensex_history.json
 
-      - name: Save the SENSEX history
-        uses: actions/cache/save@v4
+      - name: Hand over the SENSEX file
+        uses: actions/upload-artifact@v4
         with:
+          name: sensex-history
           path: out/sensex_history.json
-          key: sensex-history-${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 1
+
+  save:
+    needs: update
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: stocklens-ledger
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download the SENSEX file
+        uses: actions/download-artifact@v4
+        with:
+          name: sensex-history
+          path: handoff
+
+      - name: Check out the data branch
+        uses: actions/checkout@v4
+        with:
+          ref: stocklens-data
+          path: ledger-branch
+
+      - name: Verify nothing saved would be lost
+        run: python validate_sensex_output.py handoff/sensex_history.json --previous ledger-branch/sensex/sensex_history.json
+
+      - name: Commit to the data branch
+        run: |
+          mkdir -p ledger-branch/sensex
+          cp handoff/sensex_history.json ledger-branch/sensex/sensex_history.json
+          cd ledger-branch
+          git add -- sensex/sensex_history.json
+          if git diff --cached --quiet; then
+            echo "The SENSEX history did not change. Nothing to commit."
+            exit 0
+          fi
+          outside=$(git diff --cached --name-only | grep -v '^sensex/sensex_history\.json$' || true)
+          if [ -n "$outside" ]; then
+            echo "::error::The commit must contain only sensex/sensex_history.json."
+            exit 1
+          fi
+          notadded=$(git diff --cached --name-status | grep -v -E '^[AM][[:space:]]' || true)
+          if [ -n "$notadded" ]; then
+            echo "::error::The commit may only add or modify the file, never delete or rename it."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update SENSEX end-of-day history (run ${{ github.run_id }})"
+          git push origin HEAD:stocklens-data

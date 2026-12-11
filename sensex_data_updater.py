@@ -16,10 +16,10 @@ HOW THE INSTRUMENT IS FOUND
 WHAT IS NOT YET CONFIRMED (kept here, in the written file and in the tests on purpose)
   1. BSE_INSTRUMENTS_URL is DOCUMENTED: the official Upstox instruments page lists BSE.json.gz (checked 2026-12-11). Its documented BSE_INDEX example
      ("BSE_INDEX|AUTO", name "AUTO", exchange "BSE", instrument_type "INDEX") has the same shape the resolver requires.
-  2. PUBLIC DISPLAY IS NOT PERMITTED. The official Upstox API Usage Policy (https://upstox.com/developer/api-documentation/api-usage-policy, read
-     2026-12-11) allows fetching, storing and keeping market data for your own private use only, and does not allow showing it to users of a website,
-     free or paid. That is newer and stricter than the forum reply recorded in DATA_RIGHTS.md. The written file says so in "data_rights_note".
-  3. Candle history depth beyond the bounded tests, and whether the analytics token keeps access to BSE index candles, are unproven.
+  2. PUBLIC DISPLAY: approved by the repository owner on 2026-12-11 on the basis of the Upstox forum reply (DATA_RIGHTS.md, evidence 1). OPEN CONFLICT:
+     the official Upstox API Usage Policy (https://upstox.com/developer/api-documentation/api-usage-policy, read 2026-12-11) allows market data for
+     your own private use only and does not allow showing it to users of a website, free or paid. The written file says so in "data_rights_note".
+  3. Two private test runs (2026-12-11) fetched 496 valid daily candles (2024-12-11 to 2026-12-10); deeper history is not tested.
   4. The shared client (historical_updater.Client) already drops a candle row that is unusable (wrong shape, non-positive price, high below low) before this
      module sees it, so such a row never reaches the file. Everything that DOES reach this module is checked again here and refused if wrong.
 
@@ -27,7 +27,7 @@ HISTORY IS NEVER TRIMMED
   Every stored date is kept; a run may only add dates or replace a date with a freshly fetched candle for the same date (never a duplicate).
 
 PUBLICATION GATE (fail closed)
-  Nothing in this module publishes anything, and no workflow runs it. The written file carries "public_display_approved". It is false unless the environment
+  Nothing in this module publishes anything (sensex_data.yml runs it; update.yml publishes through sensex_publish.py). The written file carries "public_display_approved". It is false unless the environment
   variable SENSEX_PUBLIC_DISPLAY_APPROVED is exactly the text "true" (any case) when the updater runs. A page that shows the file must require it to be true.
   Default: false.
 
@@ -70,8 +70,9 @@ KEY_OK = re.compile(r"^BSE_INDEX\|[A-Za-z0-9 &._-]{1,40}$")
 ENV_FLAG = "SENSEX_PUBLIC_DISPLAY_APPROVED"
 PUBLIC_DISPLAY_DEFAULT = False
 
-DATA_RIGHTS_NOTE = ("Private use only. The Upstox API Usage Policy (read 2026-12-11) allows fetching and storing market data for your own private use and "
-                    "does not allow showing it to users of a website, free or paid. Public display of this BSE SENSEX file is not permitted without written permission.")
+DATA_RIGHTS_NOTE = ("BSE SENSEX end-of-day index figures from the Upstox API, shown on a free, non-commercial educational website. Public display was approved by "
+                    "the repository owner on 2026-12-11 on the basis of an Upstox developer's forum reply (DATA_RIGHTS.md, evidence 1); the official Upstox API Usage "
+                    "Policy allows private use only, a conflict that is still open. The dataset is withdrawn first if Upstox or BSE objects.")
 
 
 def norm(s):

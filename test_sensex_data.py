@@ -395,10 +395,9 @@ class Schema(unittest.TestCase):
         self.assertEqual(json.loads(text, parse_constant=bad), self.doc)
 
     def test_rights_note_and_documented_url_are_stated(self):
-        self.assertIn("Private use only", self.doc["data_rights_note"])
-        self.assertIn("API Usage Policy", self.doc["data_rights_note"])
-        self.assertIn("BSE SENSEX", self.doc["data_rights_note"])
-        self.assertIn("not permitted", self.doc["data_rights_note"])
+        for needle in ("BSE SENSEX", "end-of-day", "non-commercial", "approved by the repository owner on 2026-12-11", "DATA_RIGHTS.md",
+                       "API Usage Policy", "private use only", "still open", "withdrawn first"):
+            self.assertIn(needle, self.doc["data_rights_note"])
         self.assertIn("upstox.com/developer/api-documentation/instruments", self.doc["metadata_source"]["url_status"])
 
     def test_the_verification_report_has_no_market_values(self):
@@ -970,7 +969,7 @@ class RealClientMain(unittest.TestCase):
         self.assertNotIn(TOKEN, text)
         doc = json.loads(files["sensex_history.json"])
         self.assertIs(doc["public_display_approved"], False)
-        self.assertIn("Private use only", doc["data_rights_note"])
+        self.assertIn("still open", doc["data_rights_note"])
         self.assertIn("Verification (no prices):", text)
         for c in doc["candles"]:
             self.assertNotIn(str(c["close"]), text)                             # no price reaches the (public) run log or summary
@@ -1034,7 +1033,7 @@ class Source(unittest.TestCase):
         self.assertNotRegex(self.body, r"Authorization|Bearer")                    # the shared client adds the header; this module never builds one
 
     def test_the_notes_are_documented_in_the_module(self):
-        for needle in ("DOCUMENTED", "PUBLIC DISPLAY IS NOT PERMITTED", "api-usage-policy", "fail closed", "VERIFIED_KEY", "NEVER TRIMMED"):
+        for needle in ("DOCUMENTED", "OPEN CONFLICT", "api-usage-policy", "fail closed", "VERIFIED_KEY", "NEVER TRIMMED"):
             self.assertIn(needle, self.code)
         self.assertNotIn("UNVERIFIED CANDIDATE", self.code)
         self.assertNotIn("SECTOR_PUBLIC_DISPLAY_APPROVED", self.code)              # a different gate, never mixed with the sector one
@@ -1053,7 +1052,7 @@ class Source(unittest.TestCase):
         for p in (ROOT / ".github" / "workflows").glob("*.yml"):
             t = p.read_text().lower()
             self.assertEqual("sensex_data_updater" in t, p.name == "sensex_data.yml", p.name)           # only the manual, non-publishing sensex_data.yml runs the updater
-            self.assertEqual("sensex_history" in t, p.name == "sensex_data.yml", p.name)
+            self.assertEqual("sensex_history" in t, p.name in ("sensex_data.yml", "update.yml"), p.name)        # update.yml only copies the saved file into the site
             self.assertEqual("sensex" in t, p.name in ("update.yml", "market_data.yml", "sensex_data.yml"), p.name)
 
 

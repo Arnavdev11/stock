@@ -133,9 +133,9 @@ const hrefs = (h) => [...h.matchAll(/<a class="mk-sym" href="([^"]*)">([^<]*)<\/
   eq(tabs(t), [["NIFTY 50", "true"], ["SENSEX", "false"]], "two tabs, NIFTY 50 selected by default"); eq(tabs(s), [["NIFTY 50", "false"], ["SENSEX", "true"]], "selecting SENSEX moves the selection");
   eq(tabs(draw("mk-today", model, { index: "BOGUS" })), tabs(t), "an unknown selection falls back to NIFTY 50");
   re(t, /<b>NIFTY 50<\/b><span class="v">1,099\.00<\/span>/, "the NIFTY 50 tab keeps the verified end-of-day card"); re(t, /end of day, not live/, "and says end of day, not live");
-  no(s, /class="mk-idx"/, "the SENSEX tab draws no index card"); no(s, /class="mk-perf"/, "and no performance figures"); no(s, /\d[\d,]*\.\d{2}/, "and no SENSEX number at all");
-  re(s, /SENSEX is not available yet: its data source has not been verified, so no value is shown/, "it says plainly that SENSEX is unavailable and why"); re(s, /end of day, not live/, "the end-of-day status line stays on the SENSEX tab");
-  re(draw("mk-today", empty, { index: "SENSEX" }), /SENSEX is not available yet/, "SENSEX is unavailable with no data loaded either"); re(draw("mk-today", empty), /NIFTY 50 history is not loaded/, "NIFTY 50 without data keeps its fallback text");
+  no(s, /class="mk-idx"/, "before its file has answered, the SENSEX tab draws no index card"); no(s, /class="mk-perf"/, "and no performance figures"); no(s, /\d[\d,]*\.\d{2}/, "and no SENSEX number at all");
+  re(s, /Loading SENSEX end-of-day data/, "it says the SENSEX end-of-day data is loading"); re(s, /end of day, not live/, "the end-of-day status line stays on the SENSEX tab");
+  re(draw("mk-today", empty, { index: "SENSEX" }), /Loading SENSEX end-of-day data/, "SENSEX waits for its own file with no other data loaded either"); re(draw("mk-today", empty), /NIFTY 50 history is not loaded/, "NIFTY 50 without data keeps its fallback text");
   { const bare = (h) => h.replace(/\/\*[\s\S]*?\*\//g, ""); /* the key is written once, as a strict comparison against the FILE's own key: never requested, subscribed to or looked up */
     eq((bare(code).match(/BSE_INDEX/g) || []).length, 1, "the BSE key text appears once in the module code"); re(bare(code), /ins\.instrument_key!=="BSE_INDEX\|SENSEX"/, "as a comparison only");
     eq((bare(html).match(/BSE_INDEX/g) || []).length, 1, "and nowhere else in the page"); }
@@ -144,13 +144,14 @@ const hrefs = (h) => [...h.matchAll(/<a class="mk-sym" href="([^"]*)">([^<]*)<\/
   no(code.replace(/\/\*[\s\S]*?\*\//g, ""), /location\.(reload|href|assign|replace)/, "the module never reloads or navigates"); }
 // ---------- 4b. the SENSEX end-of-day card: two closed gates, strict validation, its own date, lazy loading ----------
 const vm = require("vm");
-const GATE_OFF = "var SENSEX_PAGE_APPROVED=false;";
-eq(code.split(GATE_OFF).length, 2, "the page-level SENSEX gate is declared once and ships closed (false)"); no(code, /SENSEX_PAGE_APPROVED\s*=\s*true/, "and is never set to true in the page");
+const GATE_OFF = "var SENSEX_PAGE_APPROVED=false;", GATE_ON = "var SENSEX_PAGE_APPROVED=true;";
+eq(code.split(GATE_ON).length, 2, "the page-level SENSEX gate is declared once and ships open (owner's approval, 2026-12-11)"); no(code, /SENSEX_PAGE_APPROVED\s*=\s*false/, "and is not closed anywhere in the page");
+const codeClosed = code.replace(GATE_ON, GATE_OFF);     /* the withdrawal switch: a test-only copy with the page gate CLOSED */
 eq((code.match(/SENSEX-EOD:start/g) || []).length, 2, "two marked SENSEX blocks (the card, and the lazy request)"); eq((code.match(/SENSEX-EOD:end/g) || []).length, 2, "each closed");
 eq((code.replace(/\/\*[\s\S]*?\*\//g, "").match(/getJson\(SENSEX_FILE\)/g) || []).length, 1, "exactly one request for the SENSEX file"); re(code, /var SENSEX_FILE="out\/sensex_history\.json";/, "to its own file, not out/historical.json");
-re(code, /public redistribution rights for BSE SENSEX data/i, "the rights uncertainty is stated in the page code"); re(code, /unverified candidate/, "and so is the unverified BSE metadata URL");
+re(code, /DATA_RIGHTS\.md/, "the page code points to the data-rights record"); re(code, /open conflict/, "and says the rights question has an open conflict");
 const loadMod = (text) => { const ctx = { window: {}, document: { getElementById: () => null, addEventListener() {} }, fetch() { throw new Error("no fetch in this test"); } }; vm.createContext(ctx); vm.runInContext(text, ctx); return ctx.window.SLMarket; };
-const MC = loadMod(code), MO = loadMod(code.replace(GATE_OFF, "var SENSEX_PAGE_APPROVED=true;"));     /* MO: a test-only copy with the page gate OPEN. The shipped page is MC. */
+const MC = loadMod(codeClosed), MO = loadMod(code);     /* MO: the shipped page (gate open). MC: the test-only copy with the gate CLOSED. */
 const ymd = (end, back) => new Date(Date.parse(end + "T00:00:00Z") - back * 864e5).toISOString().slice(0, 10);
 const sxCandles = (end, n = 120, base = 80000) => Array.from({ length: n }, (_, i) => { const c = base + i * 10; return { date: ymd(end, n - 1 - i), open: c, high: c + 50, low: c - 50, close: c, volume: null }; });
 const sxDoc = (end = "2026-10-05", over = {}) => Object.assign({ schema_version: 1, kind: "sensex_history", as_of: end, last_date: end, instrument: { label: "SENSEX", instrument_key: "BSE_INDEX|SENSEX", instrument_name: "SENSEX", exchange: "BSE", segment: "BSE_INDEX", instrument_type: "INDEX" },
@@ -158,7 +159,7 @@ const sxDoc = (end = "2026-10-05", over = {}) => Object.assign({ schema_version:
 const HIST2 = Object.assign({}, HIST, { benchmark: { symbol: "NIFTY 50", candles: sxCandles("2026-10-05", 120, 22000) } });     /* NIFTY ends on the same day as the scans: 2026-10-05 */
 const modelO = (extra = {}) => Object.assign({}, MO.model(SCANS, HIST2, FII), extra);
 const todayO = (m, tab) => MO.sectionHtml("mk-today", m, tab ? { index: tab } : {});
-const UNAVAILABLE = "SENSEX is not available yet: its data source has not been verified, so no value is shown";
+const UNAVAILABLE = "SENSEX end-of-day data is not available right now, so no value is shown";
 const isNa = (h) => h.includes('<p class="mk-na">Data unavailable<small>' + UNAVAILABLE + "</small></p>") && !/class="mk-idx"/.test(h);
 const LOADING = '<p class="mk-na" role="status">Loading SENSEX end-of-day data\u2026</p>';
 const isLoading = (h) => h.includes(LOADING) && !/class="mk-idx"|Data unavailable|mk-perf/.test(h);
@@ -243,8 +244,8 @@ const FILES = (extra) => Object.assign({ "out/scans.json": SCANS, "out/historica
 const FOUR = ["out/scans.json", "out/historical.json", "out/fiidii_history.json", "out/market_sectors.json", "out/market_activity.json"];   // the four files of before, plus the validated market-activity file (Stage 8C)
 const lazy = (async () => {
   const wait = async () => { for (let i = 0; i < 8; i++) await settle(); };
-  { // shipped page: the file is never requested and the tab shows the plain message
-    const b = boot(code, FILES({ "out/sensex_history.json": sxDoc() })); await wait();
+  { // the withdrawal switch (gate closed, test copy): the file is never requested and the tab shows the plain message
+    const b = boot(codeClosed, FILES({ "out/sensex_history.json": sxDoc() })); await wait();
     eq(b.fetched, FOUR, "initial page load requests exactly the four existing files plus out/market_activity.json, and no SENSEX file"); b.click("NIFTY 50"); b.click("SENSEX"); await wait();
     eq(b.fetched, FOUR, "gate closed: selecting SENSEX makes no request"); ok(isNa(b.boxes["mk-today"].innerHTML), "and the tab shows the plain unavailable message"); }
   { // gate open: one request, only on first selection of SENSEX
@@ -444,7 +445,7 @@ const INTERNAL = /market-activity|validated|\.json|metric_status|freshness|schem
 { // the module reads the new file only through getJson, and nothing else was added
   eq((code.match(/getJson\("out\/market_activity\.json"\)/g) || []).length, 1, "exactly one read of out/market_activity.json"); eq((code.match(/\bfetch\(/g) || []).length, 1, "still a single fetch call (inside getJson)");
   eq(code.replace(/\/\*[\s\S]*?\*\//g, "").match(/["']out\/[^"']*["']/g).filter((x, i, a) => a.indexOf(x) === i).sort(), ['"out/fiidii_history.json"', '"out/historical.json"', '"out/market_activity.json"', '"out/market_sector_stocks.json"', '"out/market_sectors.json"', '"out/scans.json"', '"out/sensex_history.json"'].sort(), "the module names exactly these files");
-  re(html, /var SENSEX_PAGE_APPROVED=false;/, "the SENSEX page gate is still closed"); }
+  re(html, /var SENSEX_PAGE_APPROVED=true;/, "the SENSEX page gate is open (owner's approval, 2026-12-11)"); }
 const actLazy = (async () => {
   const wait = async () => { for (let i = 0; i < 8; i++) await settle(); };
   { const b = boot(code, FILES({ "out/market_activity.json": actDoc() })); await wait(); eq(b.fetched.filter((u) => u === "out/market_activity.json").length, 1, "the page requests the validated file once");
