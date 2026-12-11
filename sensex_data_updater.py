@@ -6,20 +6,25 @@ shared Upstox client and helpers (historical_updater, market_data_updater, upsto
 no real-time SENSEX anywhere in this module.
 
 HOW THE INSTRUMENT IS FOUND
-  The Upstox BSE instrument metadata is downloaded (no token needed). The SENSEX instrument is accepted ONLY when exactly one distinct instrument key in the
+  The Upstox BSE instrument file (BSE.json.gz, listed in the official instruments documentation:
+  https://upstox.com/developer/api-documentation/instruments/) is downloaded (no token needed). The SENSEX instrument is accepted ONLY when exactly one distinct instrument key in the
   BSE_INDEX segment has the exact name (or trading symbol) "SENSEX", and every such row has exchange "BSE", instrument type "INDEX" and a key of the form
   "BSE_INDEX|...". Zero, two or more keys, a similar name ("SENSEX 50", "BSE SENSEX"), another segment or a malformed row = the run stops and writes nothing.
   The key is READ from the metadata. VERIFIED_KEY below is only a cross-check against the key seen in the one bounded test of the Upstox candle API: if the
   metadata now gives another key, the run stops for a person to look at it; neither key is used.
 
 WHAT IS NOT YET CONFIRMED (kept here, in the written file and in the tests on purpose)
-  1. BSE_INSTRUMENTS_URL is an UNVERIFIED CANDIDATE. It follows the pattern of the NSE file URL the project already uses and it answered HTTP 200 in one test,
-     but no Upstox documentation that could be read lists it.
-  2. PUBLIC REDISTRIBUTION RIGHTS for BSE SENSEX data are UNCONFIRMED (Upstox terms and the BSE data policy have not been checked for public display).
-     The written file says so in "data_rights_note".
+  1. BSE_INSTRUMENTS_URL is DOCUMENTED: the official Upstox instruments page lists BSE.json.gz (checked 2026-12-11). Its documented BSE_INDEX example
+     ("BSE_INDEX|AUTO", name "AUTO", exchange "BSE", instrument_type "INDEX") has the same shape the resolver requires.
+  2. PUBLIC DISPLAY IS NOT PERMITTED. The official Upstox API Usage Policy (https://upstox.com/developer/api-documentation/api-usage-policy, read
+     2026-12-11) allows fetching, storing and keeping market data for your own private use only, and does not allow showing it to users of a website,
+     free or paid. That is newer and stricter than the forum reply recorded in DATA_RIGHTS.md. The written file says so in "data_rights_note".
   3. Candle history depth beyond the bounded tests, and whether the analytics token keeps access to BSE index candles, are unproven.
   4. The shared client (historical_updater.Client) already drops a candle row that is unusable (wrong shape, non-positive price, high below low) before this
      module sees it, so such a row never reaches the file. Everything that DOES reach this module is checked again here and refused if wrong.
+
+HISTORY IS NEVER TRIMMED
+  Every stored date is kept; a run may only add dates or replace a date with a freshly fetched candle for the same date (never a duplicate).
 
 PUBLICATION GATE (fail closed)
   Nothing in this module publishes anything, and no workflow runs it. The written file carries "public_display_approved". It is false unless the environment
@@ -51,13 +56,12 @@ OUT_FILE = ROOT / "out" / "sensex_history.json"
 SCHEMA_VERSION = 1
 KIND = "sensex_history"
 
-BSE_INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/BSE.json.gz"      # UNVERIFIED CANDIDATE (see the module notes)
-URL_STATUS = "unverified candidate: follows the NSE file URL pattern and answered HTTP 200 in one test; not confirmed by Upstox documentation"
+BSE_INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/BSE.json.gz"      # documented (see the module notes)
+URL_STATUS = "documented: listed in the official Upstox instruments documentation (https://upstox.com/developer/api-documentation/instruments/)"
 VERIFIED_KEY = "BSE_INDEX|SENSEX"          # cross-check only, never a substitute for the metadata
 LABEL = "SENSEX"
 
 INDEX_YEARS = 2            # first run: two years of daily candles (enough for 1D/1W/30D/90D and a 52-week view)
-KEEP_DAYS = 800            # candles older than this are dropped from the file
 MAX_STALE_DAYS = 7         # a latest candle older than this is refused
 MAX_CANDLE_REQUESTS = 4    # most candle requests one run may make (two years = 3 windows; an incremental run = 1)
 MAX_FILE_BYTES = 150 * 1024 * 1024
@@ -66,8 +70,8 @@ KEY_OK = re.compile(r"^BSE_INDEX\|[A-Za-z0-9 &._-]{1,40}$")
 ENV_FLAG = "SENSEX_PUBLIC_DISPLAY_APPROVED"
 PUBLIC_DISPLAY_DEFAULT = False
 
-DATA_RIGHTS_NOTE = ("Public redistribution rights for BSE SENSEX data are unconfirmed: the Upstox terms and the BSE data policy have not been checked for "
-                    "showing this index on a public page. Do not treat this file as cleared for public display.")
+DATA_RIGHTS_NOTE = ("Private use only. The Upstox API Usage Policy (read 2026-12-11) allows fetching and storing market data for your own private use and "
+                    "does not allow showing it to users of a website, free or paid. Public display of this BSE SENSEX file is not permitted without written permission.")
 
 
 def norm(s):
@@ -216,7 +220,7 @@ def check_old(old_doc):
     return old_doc["candles"], key, p
 
 
-def check_doc(doc, old_doc, cutoff, today):
+def check_doc(doc, old_doc, today):
     """Checks on the document that would be written. Returns a list of problems."""
     p = []
     c = doc.get("candles") or []
@@ -243,7 +247,7 @@ def check_doc(doc, old_doc, cutoff, today):
         if isinstance(old_asof, str) and doc["as_of"] < old_asof:
             p.append("the new data ends %s but %s is already published: refusing to go back in time" % (doc["as_of"], old_asof))
         have = {x["date"] for x in c}
-        lost = sorted(x["date"] for x in old_doc.get("candles", []) if isinstance(x, dict) and isinstance(x.get("date"), str) and x["date"] >= cutoff and x["date"] not in have)
+        lost = sorted(x["date"] for x in old_doc.get("candles", []) if isinstance(x, dict) and isinstance(x.get("date"), str) and x["date"] not in have)
         if lost:
             p.append("%d published date(s) would be dropped (first: %s)" % (len(lost), lost[0]))
     return p
@@ -270,16 +274,35 @@ def run(inst, client, old_doc, now, end, expected=None, approved=False):
         new.append(c)
     if not new:
         return None, ["Upstox returned no valid candles for " + inst["instrument_key"]]
-    cutoff = (end - dt.timedelta(days=KEEP_DAYS)).isoformat()
     by_date = {c["date"]: c for c in prior}
-    by_date.update({c["date"]: c for c in new})                    # a freshly fetched candle replaces an older one
-    candles = [by_date[d] for d in sorted(by_date) if d >= cutoff]
-    if not candles:
-        return None, ["no candle is newer than the keep limit"]
+    by_date.update({c["date"]: c for c in new})                    # a freshly fetched candle replaces an older one for the same date (never a duplicate)
+    candles = [by_date[d] for d in sorted(by_date)]                # nothing stored is ever trimmed
     expected = expected or mu.expected_latest_trading_day(now, mu.read_holidays())
     doc = build_doc(inst, candles, now, expected, approved)
-    problems = check_doc(doc, old_doc, cutoff, now.date())
+    problems = check_doc(doc, old_doc, now.date())
     return (None, problems) if problems else (doc, [])
+
+
+# ---------------------------------------------------------------- the verification report (no prices: the run log of a public repository is public)
+def report(doc, inst, holidays=()):
+    """Structural facts about a written file, for the run log and summary. It never contains a price, a change or any other market value."""
+    c = doc["candles"]
+    have = {x["date"] for x in c}
+    d, last, weekdays = dt.date.fromisoformat(c[0]["date"]), dt.date.fromisoformat(c[-1]["date"]), []
+    while d <= last:
+        if d.weekday() < 5:
+            weekdays.append(d.isoformat())
+        d += dt.timedelta(days=1)
+    missing = [x for x in weekdays if x not in have]
+    hol = {str(h) for h in holidays}
+    gaps = [(a, b) for a, b in zip(c, c[1:]) if (dt.date.fromisoformat(b["date"]) - dt.date.fromisoformat(a["date"])).days > 4]
+    return {"instrument_key": inst["instrument_key"], "instrument_name": inst["instrument_name"], "exchange": "BSE", "segment": "BSE_INDEX", "instrument_type": "INDEX",
+            "candles": len(c), "first_date": c[0]["date"], "last_date": c[-1]["date"], "weekdays_in_range": len(weekdays),
+            "weekdays_without_candle": len(missing), "of_which_known_holidays": len([x for x in missing if x in hol]),
+            "gaps_over_4_days": len(gaps), "candles_with_volume": sum(1 for x in c if x["volume"] is not None),
+            "ascending_unique_valid": True, "latest_has_previous_close": doc["latest"]["prev_close"] is not None,
+            "source_is_latest_trading_day": doc["freshness_detail"]["source_is_latest_trading_day"],
+            "expected_latest_trading_day": doc["freshness_detail"]["expected_latest_trading_day"], "public_display_approved": doc["public_display_approved"]}
 
 
 # ---------------------------------------------------------------- the job
@@ -326,8 +349,15 @@ def main():
         summary(["### SENSEX data: FAILED - nothing was written", ""] + ["- " + scrub(x, token) for x in problems])
         fail("%d problem(s); %s was NOT changed." % (len(problems), OUT_FILE.name))
     write_json(OUT_FILE, doc)
+    try:
+        hols = mu.read_holidays()
+    except Exception:                                          # the report is informational; a missing holiday list never fails the run
+        hols = set()
+    rep = report(doc, inst, hols)
     summary(["### SENSEX data: OK", "", "| Instrument key | Candles | Range | Public display approved |", "|---|---|---|---|",
-             "| %s | %d | %s to %s | %s |" % (doc["instrument"]["instrument_key"], doc["candle_count"], doc["first_date"], doc["last_date"], doc["public_display_approved"])])
+             "| %s | %d | %s to %s | %s |" % (doc["instrument"]["instrument_key"], doc["candle_count"], doc["first_date"], doc["last_date"], doc["public_display_approved"]),
+             "", "Verification (no prices):", "", "| Check | Result |", "|---|---|"] + ["| %s | %s |" % (k, v) for k, v in rep.items()])
+    log("Verification (no prices):", json.dumps(rep, sort_keys=False))
     log("Wrote", OUT_FILE, "-", doc["candle_count"], "candles,", doc["first_date"], "to", doc["last_date"], "- public_display_approved:", doc["public_display_approved"])
 
 

@@ -306,15 +306,33 @@ class Run(unittest.TestCase):
         old, _ = sx.run(INST, FakeClient(self.full()), None, NOW, END, expected="2026-10-06")
         new = copy.deepcopy(old)
         gone = new["candles"].pop(len(new["candles"]) // 2)["date"]
-        p = sx.check_doc(new, old, "2024-01-01", NOW.date())
+        p = sx.check_doc(new, old, NOW.date())
         self.assertTrue(any("dropped" in x and gone in x for x in p), p)
-        self.assertEqual(sx.check_doc(new, old, "2999-01-01", NOW.date()), [])   # dates older than the keep limit may go
+        first = copy.deepcopy(old)
+        first["candles"].pop(0)
+        self.assertTrue(any("dropped" in x for x in sx.check_doc(first, old, NOW.date())), "even the oldest date may never be dropped")
 
-    def test_old_dates_beyond_the_keep_limit_are_trimmed_but_nothing_newer_is_lost(self):
-        with mock.patch.object(sx, "KEEP_DAYS", 100):
-            doc, problems = sx.run(INST, FakeClient(self.full()), None, NOW, END, expected="2026-10-06")
+    def test_history_is_never_trimmed_however_old(self):
+        self.assertFalse(hasattr(sx, "KEEP_DAYS"))
+        ancient = [sx.tidy(c) for c in candles(dt.date(2016, 1, 4), dt.date(2016, 1, 8), base=25000)]
+        old, _ = sx.run(INST, FakeClient(self.full()), None, NOW, END, expected="2026-10-06")
+        old["candles"] = ancient + old["candles"]
+        old["first_date"], old["candle_count"] = ancient[0]["date"], len(old["candles"])
+        doc, problems = sx.run(INST, FakeClient(self.full()), old, NOW, END, expected="2026-10-06")
         self.assertEqual(problems, [])
-        self.assertGreaterEqual(doc["first_date"], (END - dt.timedelta(days=100)).isoformat())
+        self.assertEqual(doc["first_date"], "2016-01-04")
+        self.assertEqual(doc["candles"][:5], ancient)
+
+    def test_incremental_runs_never_duplicate_dates(self):
+        data = self.full()
+        doc, _ = sx.run(INST, FakeClient(data), None, NOW, END, expected="2026-10-06")
+        n = doc["candle_count"]
+        for _ in range(3):
+            doc, problems = sx.run(INST, FakeClient(data), doc, NOW, END, expected="2026-10-06")
+            self.assertEqual(problems, [])
+        dates = [c["date"] for c in doc["candles"]]
+        self.assertEqual(len(dates), len(set(dates)))
+        self.assertEqual(doc["candle_count"], n)
 
     def test_instrument_key_change_is_refused_and_nothing_is_requested(self):
         old, _ = sx.run(INST, FakeClient(self.full()), None, NOW, END, expected="2026-10-06")
@@ -329,9 +347,9 @@ class Run(unittest.TestCase):
         old, _ = sx.run(INST, FakeClient(self.full()), None, NOW, END, expected="2026-10-06")
         other = copy.deepcopy(old)
         other["instrument"]["instrument_key"] = "BSE_INDEX|SENSEX_OLD"
-        p = sx.check_doc(old, other, "2024-01-01", NOW.date())
+        p = sx.check_doc(old, other, NOW.date())
         self.assertTrue(any("instrument key changed" in x for x in p), p)
-        self.assertEqual(sx.check_doc(old, old, "2024-01-01", NOW.date()), [])
+        self.assertEqual(sx.check_doc(old, old, NOW.date()), [])
 
     def test_an_invalid_existing_file_is_never_overwritten(self):
         good, _ = sx.run(INST, FakeClient(self.full()), None, NOW, END, expected="2026-10-06")
@@ -376,11 +394,29 @@ class Schema(unittest.TestCase):
             raise ValueError(c)
         self.assertEqual(json.loads(text, parse_constant=bad), self.doc)
 
-    def test_rights_note_and_unverified_url_are_stated(self):
-        self.assertIn("unconfirmed", self.doc["data_rights_note"])
+    def test_rights_note_and_documented_url_are_stated(self):
+        self.assertIn("Private use only", self.doc["data_rights_note"])
+        self.assertIn("API Usage Policy", self.doc["data_rights_note"])
         self.assertIn("BSE SENSEX", self.doc["data_rights_note"])
-        self.assertIn("public", self.doc["data_rights_note"])
-        self.assertIn("unverified", self.doc["metadata_source"]["url_status"])
+        self.assertIn("not permitted", self.doc["data_rights_note"])
+        self.assertIn("upstox.com/developer/api-documentation/instruments", self.doc["metadata_source"]["url_status"])
+
+    def test_the_verification_report_has_no_market_values(self):
+        rep = sx.report(self.doc, INST, {"2025-10-02"})
+        self.assertEqual(rep["candles"], self.doc["candle_count"])
+        self.assertEqual((rep["first_date"], rep["last_date"]), (self.doc["first_date"], self.doc["last_date"]))
+        self.assertEqual(rep["weekdays_without_candle"], 0)                     # the synthetic series has every weekday
+        self.assertEqual(rep["instrument_key"], KEY)
+        prices = {v for c in self.doc["candles"] for k, v in c.items() if k in ("open", "high", "low", "close")}
+        for v in rep.values():
+            self.assertNotIn(v, prices - {True, False})
+        text = json.dumps(rep)
+        self.assertIsNone(re.search(r"\d{4,}\.\d", text), "no price-like number in the report")
+        self.assertFalse({"change", "change_pct", "close", "prev_close"} & set(rep))
+        holed = copy.deepcopy(self.doc)
+        holed["candles"] = [c for c in holed["candles"] if c["date"] not in ("2025-10-02", "2025-10-03")]
+        rep = sx.report(holed, INST, {"2025-10-02"})
+        self.assertEqual((rep["weekdays_without_candle"], rep["of_which_known_holidays"]), (2, 1))
         self.assertEqual(self.doc["metadata_source"]["url"], sx.BSE_INSTRUMENTS_URL)
 
     def test_no_text_calls_the_data_real_time(self):
@@ -932,7 +968,10 @@ class RealClientMain(unittest.TestCase):
         self.assertNotIn(TOKEN, text)
         doc = json.loads(files["sensex_history.json"])
         self.assertIs(doc["public_display_approved"], False)
-        self.assertIn("unconfirmed", doc["data_rights_note"])
+        self.assertIn("Private use only", doc["data_rights_note"])
+        self.assertIn("Verification (no prices):", text)
+        for c in doc["candles"]:
+            self.assertNotIn(str(c["close"]), text)                             # no price reaches the (public) run log or summary
 
     def test_every_failure_leaves_the_existing_file_byte_identical_and_leaks_nothing(self):
         self.go(serve(last=dt.date(2026, 10, 1)))                                       # an earlier good run publishes a file
@@ -993,8 +1032,9 @@ class Source(unittest.TestCase):
         self.assertNotRegex(self.body, r"Authorization|Bearer")                    # the shared client adds the header; this module never builds one
 
     def test_the_notes_are_documented_in_the_module(self):
-        for needle in ("UNVERIFIED CANDIDATE", "UNCONFIRMED", "fail closed", "VERIFIED_KEY"):
+        for needle in ("DOCUMENTED", "PUBLIC DISPLAY IS NOT PERMITTED", "api-usage-policy", "fail closed", "VERIFIED_KEY", "NEVER TRIMMED"):
             self.assertIn(needle, self.code)
+        self.assertNotIn("UNVERIFIED CANDIDATE", self.code)
         self.assertNotIn("SECTOR_PUBLIC_DISPLAY_APPROVED", self.code)              # a different gate, never mixed with the sector one
 
     def test_importing_the_module_does_nothing(self):
