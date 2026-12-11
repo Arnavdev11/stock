@@ -3068,14 +3068,14 @@ var S_={};
 /* SENSEX-EOD:start */
 /* SENSEX end-of-day card (Market Today, SENSEX tab). END-OF-DAY ONLY: there is no SENSEX real-time value anywhere in this page.
    It reads ONE file, out/sensex_history.json, written by sensex_data_updater.py (its own file: out/historical.json, the NIFTY 50 data, is never involved), and only when someone selects the SENSEX tab.
-   TWO gates must both be open before any SENSEX value is drawn or even requested, and both ship CLOSED:
-     1. SENSEX_PAGE_APPROVED below (this constant, default false: it is changed by a deliberate, reviewed edit of this page), and
+   TWO gates must both be open before any SENSEX value is drawn or even requested:
+     1. SENSEX_PAGE_APPROVED below (opened on 2026-12-11 by the repository owner's approval; set it back to false to withdraw SENSEX from the page), and
      2. the file itself saying public_display_approved === true (strict boolean; the updater writes false unless SENSEX_PUBLIC_DISPLAY_APPROVED is "true").
-   While either gate is closed, or the file is missing, invalid or stale, the tab shows the plain unavailable message and the file is not even fetched (gate 1).
-   NOT YET CONFIRMED, and the reason both gates are closed: public redistribution rights for BSE SENSEX data; the BSE instrument-metadata URL the updater uses is an unverified candidate.
+   While either gate is closed, or the file is missing, invalid or stale, the tab shows the plain unavailable message (with gate 1 closed the file is not even fetched).
+   Data rights: see DATA_RIGHTS.md, which records the owner's approval and the open conflict between the forum reply and the official API usage policy.
    The file is checked here again before use: kind, schema version, the instrument key, one valid close per day in strictly ascending order, and last_date = as_of = the last candle.
    Nothing is ever taken from NIFTY 50: SENSEX shows its own latest trading date, and a difference from NIFTY's date is stated on the card. */
-var SENSEX_PAGE_APPROVED=false;
+var SENSEX_PAGE_APPROVED=true;
 var SENSEX_FILE="out/sensex_history.json";
 function idxCardHtml(name,perf){
   return'<div class="mk-idx-grid"><div class="mk-idx"><div class="mk-idx-h"><b>'+esc(name)+'</b><span class="v">'+fmt(perf.last)+'</span></div>'
@@ -3091,7 +3091,7 @@ function sensexPerf(d){
     if(!c||typeof c!=="object"||!isDay(c.date)||typeof c.close!=="number"||!isFinite(c.close)||!(c.close>0)||(i>0&&!(raw[i-1].date<c.date)))return null}
   var p=perfOf(raw);
   return p&&p.date===raw[raw.length-1].date&&d.last_date===p.date&&d.as_of===p.date?p:null}
-var SENSEX_NA="SENSEX is not available yet: its data source has not been verified, so no value is shown";
+var SENSEX_NA="SENSEX end-of-day data is not available right now, so no value is shown";
 function sxNote(t){return'<p class="mk-sub">'+t+'</p>'}
 /* What the SENSEX tab shows. It is never empty and never takes anything from NIFTY 50:
    - gate closed: exactly the unavailable message, nothing else (the shipped page);

@@ -224,8 +224,24 @@
    "old": ""
   },
   {
+   "new": "   TWO gates must both be open before any SENSEX value is drawn or even requested:\n     1. SENSEX_PAGE_APPROVED below (opened on 2026-12-11 by the repository owner's approval; set it back to false to withdraw SENSEX from the page), and\n",
+   "old": "   TWO gates must both be open before any SENSEX value is drawn or even requested, and both ship CLOSED:\n     1. SENSEX_PAGE_APPROVED below (this constant, default false: it is changed by a deliberate, reviewed edit of this page), and\n"
+  },
+  {
+   "new": "   While either gate is closed, or the file is missing, invalid or stale, the tab shows the plain unavailable message (with gate 1 closed the file is not even fetched).\n   Data rights: see DATA_RIGHTS.md, which records the owner's approval and the open conflict between the forum reply and the official API usage policy.\n",
+   "old": "   While either gate is closed, or the file is missing, invalid or stale, the tab shows the plain unavailable message and the file is not even fetched (gate 1).\n   NOT YET CONFIRMED, and the reason both gates are closed: public redistribution rights for BSE SENSEX data; the BSE instrument-metadata URL the updater uses is an unverified candidate.\n"
+  },
+  {
+   "new": "var SENSEX_PAGE_APPROVED=true;\n",
+   "old": "var SENSEX_PAGE_APPROVED=false;\n"
+  },
+  {
    "new": "    +'<p class=\"mk-sub\">As of '+esc(dlab(perf.date))+'</p></div></div>'}\n",
    "old": "    +'<p class=\"mk-sub\">As of '+esc(perf.date)+'</p></div></div>'}\n"
+  },
+  {
+   "new": "var SENSEX_NA=\"SENSEX end-of-day data is not available right now, so no value is shown\";\n",
+   "old": "var SENSEX_NA=\"SENSEX is not available yet: its data source has not been verified, so no value is shown\";\n"
   },
   {
    "new": "  if(dayMs(ref)-dayMs(p.date)>7*DAY)return na(SENSEX_NA)+sxNote(\"The latest SENSEX end-of-day date (\"+esc(dlab(p.date))+\") is more than 7 days behind the market data on this page.\");\n  return idxCardHtml(\"SENSEX\",p)+(nf&&nf!==p.date?'<p class=\"mk-sub\">SENSEX is as of <b>'+esc(dlab(p.date))+'</b>; NIFTY 50 is as of <b>'+esc(dlab(nf))+'</b>. These are not the same trading day.</p>':'')}\n",
@@ -336,5 +352,5 @@
    "old": "  msg.forEach(m=>m.textContent=\"Financial data: Upstox · ₹ crore · Updated: \"+f.as_of+(Object.keys(ROE).length?\"\":\" · ROE filter needs valuation data, so it is off\"));\n"
   }
  ],
- "decision_sha256": "903593f49a9a9c398eb2aaee8f00038a3856ef14942d809a7926eb33eb981d0d"
+ "decision_sha256": "36c01cf2407f39b8c352c0d7c343029076af609185633b0bda9bcd84cfe09cac"
 }

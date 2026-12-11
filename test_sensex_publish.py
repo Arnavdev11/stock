@@ -323,7 +323,7 @@ HELD_BACK = {"update.yml": "out/index_history.json"}
 class Workflows(unittest.TestCase):
     """The real build steps, run with bash in a throw-away working folder."""
 
-    def lay_out(self, root, with_sensex, flag_doc=True):
+    def lay_out(self, root, with_sensex, flag_doc=True, saved=False):
         (root / "out").mkdir()
         files = {"index.html": "<html>page</html>", "company_profiles.json": '{"profiles":1}', "out/historical.json": '{"benchmark":{"symbol":"NIFTY 50"}}',
                  "out/scans.json": '{"scans":1}', "out/fiidii_history.json": "{}", "out/index_history.json": "{}", "out/by_symbol/AAA.json": '{"a":1}'}
@@ -331,6 +331,8 @@ class Workflows(unittest.TestCase):
             write(root / rel, text)
         if with_sensex:
             write(root / "out" / "sensex_history.json", good_doc(flag_doc))
+        if saved:                                                                          # the file sensex_data.yml saves on the data branch
+            write(root / "ledger-branch" / "sensex" / "sensex_history.json", good_doc(flag_doc) if saved is True else saved)
         shutil.copy(ROOT / "sensex_publish.py", root / "sensex_publish.py")
         return files
 
@@ -426,115 +428,129 @@ class Workflows(unittest.TestCase):
         r, left = self.run_market_step(1, 0)
         self.assertNotIn("market_activity.json", left)                                           # removed by the step, so the later copy has nothing to publish
 
-    def test_the_file_is_excluded_by_default_even_when_it_sits_in_out(self):
-        for name in WORKFLOWS:
+    def site_files(self, root):
+        return sorted(p.relative_to(root / "_site").as_posix() for p in (root / "_site").rglob("*") if p.is_file())
+
+    def test_the_daily_build_publishes_the_saved_sensex_file_byte_for_byte(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            files = self.lay_out(root, False, saved=True)
+            r = self.run_step("update.yml", root, None)                                    # the step's own env: SENSEX_PUBLIC_DISPLAY_APPROVED="true"
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual((root / "_site" / "out" / "sensex_history.json").read_bytes(), (root / "ledger-branch" / "sensex" / "sensex_history.json").read_bytes())
+            for rel in files:                                                              # everything else is copied exactly as before
+                if rel == HELD_BACK["update.yml"]:
+                    continue
+                site_rel = "_site/" + rel if rel == "index.html" else "_site/out/" + (rel[4:] if rel.startswith("out/") else rel)
+                self.assertEqual((root / site_rel).read_bytes(), (root / rel).read_bytes(), rel)
+            self.assertEqual(self.site_files(root).count("out/sensex_history.json"), 1)
+
+    def test_an_unfit_saved_file_is_removed_but_the_rest_of_the_site_still_publishes(self):
+        bad_files = {"not approved": good_doc(False), "wrong schema": dict(good_doc(True), schema_version=2), "not json": "{{{",
+                     "wrong key": dict(good_doc(True), instrument=dict(good_doc(True)["instrument"], instrument_key="BSE_INDEX|BSE500"))}
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t) / "base"
+            base.mkdir()
+            self.lay_out(base, False)
+            self.assertEqual(self.run_step("update.yml", base, None).returncode, 0)
+            want = self.site_files(base)
+        for name, doc in bad_files.items():
             with tempfile.TemporaryDirectory() as t:
                 root = Path(t)
-                files = self.lay_out(root, True)
-                r = self.run_step(name, root, None)
-                self.assertEqual(r.returncode, 0, name + r.stdout + r.stderr)
+                self.lay_out(root, False, saved=doc if isinstance(doc, str) else json.dumps(doc))
+                r = self.run_step("update.yml", root, None)
+                self.assertEqual(r.returncode, 0, name + r.stdout + r.stderr)              # a SENSEX problem never blocks the site
+                self.assertIn("::warning::The SENSEX end-of-day file was not published", r.stdout, name)
+                self.assertIn("::error::", r.stdout, name)                                 # and it stays visible
                 self.assertFalse((root / "_site" / "out" / "sensex_history.json").exists(), name)
+                self.assertEqual(self.site_files(root), want, name)
+                self.assertTrue((root / "ledger-branch" / "sensex" / "sensex_history.json").exists(), "the guard touches only the site folder")
+
+    def test_the_daily_build_without_a_saved_file_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            self.lay_out(root, False)
+            r = self.run_step("update.yml", root, None)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertNotIn("warning", r.stdout)
+            self.assertNotIn("out/sensex_history.json", self.site_files(root))
+
+    def test_the_withdrawal_switch_removes_the_file_from_the_daily_build(self):
+        for flag in ("false", "", "no", "tru"):
+            with tempfile.TemporaryDirectory() as t:
+                root = Path(t)
+                self.lay_out(root, False, saved=True)
+                r = self.run_step("update.yml", root, flag)
+                self.assertEqual(r.returncode, 0, (flag, r.stdout + r.stderr))
+                self.assertFalse((root / "_site" / "out" / "sensex_history.json").exists(), flag)
+
+    def test_the_market_data_preview_site_never_carries_sensex(self):
+        for flag in (None, "", "false", "no", "tru"):
+            with tempfile.TemporaryDirectory() as t:
+                root = Path(t)
+                files = self.lay_out(root, True, saved=True)
+                r = self.run_step("market_data.yml", root, flag)
+                self.assertEqual(r.returncode, 0, (flag, r.stdout + r.stderr))
+                self.assertFalse((root / "_site" / "out" / "sensex_history.json").exists(), flag)
                 self.assertTrue((root / "out" / "sensex_history.json").exists(), "the guard touches only the site folder, never out/")
-                for rel in files:                                                          # everything else is copied exactly as before
-                    if rel == HELD_BACK.get(name):
-                        self.assertFalse((root / "_site" / rel).exists(), name + " must not publish " + rel)
-                        continue
+                for rel in files:
                     site_rel = "_site/" + rel if rel == "index.html" else "_site/out/" + (rel[4:] if rel.startswith("out/") else rel)
-                    self.assertEqual((root / site_rel).read_bytes(), (root / rel).read_bytes(), name + " " + rel)
-
-    def test_the_file_is_excluded_when_the_variable_is_removed_or_garbled(self):
-        for name in WORKFLOWS:
-            for flag in (None, "", "false", "no", "tru"):
-                with tempfile.TemporaryDirectory() as t:
-                    root = Path(t)
-                    self.lay_out(root, True)
-                    step = step_of(name)
-                    script = step["run"].replace("python sensex_publish.py", '"%s" sensex_publish.py' % sys.executable)
-                    e = dict(os.environ)
-                    e.pop(sp.ENV_FLAG, None)
-                    if flag is not None:
-                        e[sp.ENV_FLAG] = flag                                              # no workflow-level value at all, or a wrong one
-                    r = subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=str(root), env=e, capture_output=True, text=True, timeout=120)
-                    self.assertEqual(r.returncode, 0, (name, flag, r.stdout + r.stderr))
-                    self.assertFalse((root / "_site" / "out" / "sensex_history.json").exists(), (name, flag))
-
-    def test_without_a_sensex_file_nothing_changes_and_the_step_succeeds(self):
-        for name in WORKFLOWS:
-            with tempfile.TemporaryDirectory() as t:
-                root = Path(t)
-                files = self.lay_out(root, False)
-                r = self.run_step(name, root, None)
-                self.assertEqual(r.returncode, 0, name + r.stdout + r.stderr)
-                copied = sorted(p.relative_to(root / "_site").as_posix() for p in (root / "_site").rglob("*") if p.is_file())
-                expected = ["index.html", "out/historical.json", "out/scans.json", "out/fiidii_history.json", "out/index_history.json",
-                            "out/by_symbol/AAA.json", "out/company_profiles.json"]
-                if name in HELD_BACK:
-                    expected.remove(HELD_BACK[name])
-                self.assertEqual(copied, sorted(expected), name)
-
-    def test_the_file_can_only_get_in_through_the_explicit_approval(self):
-        for name in WORKFLOWS:
-            with tempfile.TemporaryDirectory() as t:                                       # approved by a deliberate edit of the variable AND a file that says so
-                root = Path(t)
-                self.lay_out(root, True, flag_doc=True)
-                r = self.run_step(name, root, "true")
-                self.assertEqual(r.returncode, 0, name + r.stdout + r.stderr)
-                self.assertEqual((root / "_site" / "out" / "sensex_history.json").read_bytes(), (root / "out" / "sensex_history.json").read_bytes(), name)
-            with tempfile.TemporaryDirectory() as t:                                       # approved by the variable, but the data file does not approve itself
-                root = Path(t)
-                self.lay_out(root, True, flag_doc=False)
-                r = self.run_step(name, root, "true")
-                self.assertNotEqual(r.returncode, 0, name)
-                self.assertFalse((root / "_site" / "out" / "sensex_history.json").exists(), name)
+                    self.assertEqual((root / site_rel).read_bytes(), (root / rel).read_bytes(), rel)
 
     def test_a_broken_guard_fails_the_step_instead_of_publishing(self):
         for name in WORKFLOWS:
             with tempfile.TemporaryDirectory() as t:
                 root = Path(t)
-                self.lay_out(root, True)
-                (root / "sensex_publish.py").unlink()                                      # the guard script is missing: bash -e stops the step
+                self.lay_out(root, True, saved=True)
+                (root / "sensex_publish.py").unlink()                                      # the guard script is missing: the step stops
                 r = self.run_step(name, root, None)
                 self.assertNotEqual(r.returncode, 0, name)
 
-    def test_the_guard_is_the_last_command_after_every_copy_and_the_variable_ships_false(self):
+    def test_the_guard_runs_after_every_copy_and_the_variables(self):
+        expected_env = {"update.yml": "true", "market_data.yml": "false"}
         for name in WORKFLOWS:
             step = step_of(name)
-            self.assertEqual(step["env"], {sp.ENV_FLAG: "false"}, name)                   # the string "false", not a YAML boolean
+            self.assertEqual(step["env"], {sp.ENV_FLAG: expected_env[name]}, name)         # strings, not YAML booleans
             commands = [l.strip() for l in step["run"].splitlines() if l.strip() and not l.strip().startswith("#")]
-            self.assertEqual(commands[-1], "python sensex_publish.py guard --site _site", name)
-            self.assertEqual(sum("sensex_publish.py" in c for c in commands), 1, name)
-            self.assertTrue(all("sensex" not in c.lower() for c in commands[:-1]), name)
+            self.assertIn("sensex_publish.py guard --site _site", commands[-1], name)
             text = (ROOT / ".github" / "workflows" / name).read_text()
             build, after = text.split("- name: Build site folder")[1].split("- name: Upload Pages artifact")[0], text.split("- name: Upload Pages artifact")[1]
-            self.assertIn("python sensex_publish.py guard --site _site", build)
             self.assertNotIn("sensex", after.lower(), name)
-            self.assertLess(build.index("cp out/*.json _site/out/"), build.index("sensex_publish.py"))
-            self.assertLess(build.index("cp company_profiles.json _site/out/"), build.index("sensex_publish.py"))
-            self.assertIn("cp out/*.json _site/out/", build)                                # the existing copy command itself is unchanged
+            self.assertLess(build.index("cp out/*.json _site/out/"), build.index("python sensex_publish.py guard"))
+            self.assertLess(build.index("cp company_profiles.json _site/out/"), build.index("python sensex_publish.py guard"))
+        update = [l.strip() for l in step_of("update.yml")["run"].splitlines() if l.strip() and not l.strip().startswith("#")]
+        self.assertEqual(update[-1], 'if ! python sensex_publish.py guard --site _site; then echo "::warning::The SENSEX end-of-day file was not published (see the error above)."; python sensex_publish.py check --site _site; fi')
+        self.assertEqual([c for c in update if "sensex" in c.lower()],
+                         ["if [ -f ledger-branch/sensex/sensex_history.json ]; then cp ledger-branch/sensex/sensex_history.json _site/out/sensex_history.json; fi", update[-1]])
+        market = [l.strip() for l in step_of("market_data.yml")["run"].splitlines() if l.strip() and not l.strip().startswith("#")]
+        self.assertEqual(market[-1], "python sensex_publish.py guard --site _site")
+        self.assertTrue(all("sensex" not in c.lower() for c in market[:-1]))
 
     def test_no_other_workflow_mentions_the_guard_or_runs_the_updater(self):
         for p in (ROOT / ".github" / "workflows").glob("*.yml"):
             t = p.read_text().lower()
             if p.name not in WORKFLOWS + ["sensex_data.yml"]:
                 self.assertNotIn("sensex", t, p.name)
-            if p.name != "sensex_data.yml":                                              # the manual, non-publishing pipeline is the one place that runs the updater (test_sensex_workflow.py)
+            if p.name != "sensex_data.yml":                                              # sensex_data.yml is the one place that runs the updater (test_sensex_workflow.py)
                 self.assertNotIn("sensex_data_updater", t, p.name)
-                self.assertNotIn("sensex_history", t, p.name)
+            self.assertEqual("sensex_history" in t, p.name in ("sensex_data.yml", "update.yml"), p.name)
 
 
 class Gates(unittest.TestCase):
-    def test_every_gate_is_still_closed(self):
-        self.assertIs(sp.PUBLISH_DEFAULT, False)
+    def test_the_gates_are_open_only_where_the_owner_opened_them(self):
+        self.assertIs(sp.PUBLISH_DEFAULT, False)                                          # the built-in defaults still fail closed
         self.assertIs(sx.PUBLIC_DISPLAY_DEFAULT, False)
         page = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(page.count("var SENSEX_PAGE_APPROVED=false;"), 1)
-        self.assertNotIn("SENSEX_PAGE_APPROVED=true", page)
-        self.assertIn("DEFAULT_APPROVED = False", (ROOT / "sector_publish.py").read_text())
+        self.assertEqual(page.count("var SENSEX_PAGE_APPROVED=true;"), 1)                  # opened on 2026-12-11 by the owner's approval
+        self.assertNotIn("SENSEX_PAGE_APPROVED=false", page)
+        self.assertIn('SENSEX_PUBLIC_DISPLAY_APPROVED: "true"', (ROOT / ".github" / "workflows" / "update.yml").read_text())
+        self.assertIn('SENSEX_PUBLIC_DISPLAY_APPROVED: "false"', (ROOT / ".github" / "workflows" / "market_data.yml").read_text())
+        self.assertIn('SENSEX_PUBLIC_DISPLAY_APPROVED: "true"', (ROOT / ".github" / "workflows" / "sensex_data.yml").read_text())
+        self.assertIn("SENSEX", (ROOT / "DATA_RIGHTS.md").read_text(encoding="utf-8"))
+        self.assertIn("DEFAULT_APPROVED = False", (ROOT / "sector_publish.py").read_text())      # the sector gate is a different decision and stays closed
         self.assertIn('SECTOR_PUBLIC_DISPLAY_APPROVED: "false"', (ROOT / ".github" / "workflows" / "sector_data.yml").read_text())
-        for name in WORKFLOWS:
-            self.assertNotIn(sp.ENV_FLAG + ': "true"', (ROOT / ".github" / "workflows" / name).read_text(), name)
 
-    def test_the_updater_writes_false_unless_its_variable_is_true_and_the_guard_then_refuses_it(self):
+    def test_an_unapproved_file_never_passes_the_guard(self):
         self.assertIs(good_doc(approved=sx.public_display_approved({}))["public_display_approved"], False)
         with tempfile.TemporaryDirectory() as t:
             site = Path(t)

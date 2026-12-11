@@ -1,8 +1,8 @@
-"""Tests for .github/workflows/sensex_data.yml (the manual, non-publishing SENSEX pipeline) and validate_sensex_output.py. No network, no token.
+"""Tests for .github/workflows/sensex_data.yml (the SENSEX end-of-day pipeline that saves to the data branch, like NIFTY 50) and validate_sensex_output.py. No network, no token.
 Run: python3 -m unittest test_sensex_workflow -v
 
-The workflow is checked as text/YAML AND by running its real `run:` commands with bash against stand-ins, using GitHub's own rule that a step after a failed step
-is skipped (no step here may override that with if: / continue-on-error:).
+The workflow is checked as text/YAML AND by running its real `run:` commands with bash against stand-ins (a throw-away git remote stands in for the data
+branch), using GitHub's own rule that a step after a failed step is skipped (no step here may override that with if: / continue-on-error:).
 """
 import copy
 import datetime as dt
@@ -29,12 +29,13 @@ FULL = WF_PATH.read_text(encoding="utf-8")
 TEXT = "\n".join(l for l in FULL.splitlines() if not l.lstrip().startswith("#"))          # the YAML without its comment lines: the rules apply to what runs, not to what is explained
 WF = yaml.safe_load(FULL)
 STEPS = WF["jobs"]["update"]["steps"]
+SAVE = WF["jobs"]["save"]["steps"]
 TODAY = dt.date(2026, 10, 7)
 NOW = dt.datetime(2026, 10, 6, 21, 0, tzinfo=sx.mu.IST)
 
 
-def step(name_part):
-    found = [s for s in STEPS if name_part in (s.get("name") or "")]
+def step(name_part, steps=None):
+    found = [s for s in (steps or STEPS) if name_part in (s.get("name") or "")]
     assert len(found) == 1, name_part
     return found[0]
 
@@ -62,191 +63,276 @@ def fresh_doc():
             out.append({"date": d.isoformat(), "open": c, "high": c + 5, "low": c - 5, "close": c, "volume": None})
             i += 1
         d += dt.timedelta(days=1)
-    return sx.build_doc({"instrument_key": "BSE_INDEX|SENSEX", "instrument_name": "SENSEX"}, out, dt.datetime.now(sx.mu.IST), end.isoformat(), False)
+    return sx.build_doc({"instrument_key": "BSE_INDEX|SENSEX", "instrument_name": "SENSEX"}, out, dt.datetime.now(sx.mu.IST), end.isoformat(), True)
 
 
-def good(approved=False):
+def good(approved=True):
     return sx.build_doc({"instrument_key": "BSE_INDEX|SENSEX", "instrument_name": "SENSEX"}, candles(), NOW, "2026-10-06", approved)
 
 
+def commands(steps):
+    return [(s.get("name"), s["run"]) for s in steps if "run" in s]
+
+
 class Triggers(unittest.TestCase):
-    def test_dispatch_only_and_no_schedule_push_or_pull_request(self):
-        self.assertEqual(WF["on"], {"workflow_dispatch": {}})                        # the key is quoted in the file, so it stays the text "on"
-        for banned in ("schedule", "cron", "push:", "pull_request", "workflow_run", "workflow_call", "repository_dispatch"):
-            self.assertNotIn(banned, TEXT, banned)
+    def test_schedule_and_dispatch_only(self):
+        on = WF["on"]
+        self.assertEqual(sorted(on), ["schedule", "workflow_dispatch"])
+        self.assertEqual(on["schedule"], [{"cron": "50 2 * * 2-6"}])                    # Tuesday to Saturday 08:20 IST: after Upstox serves the previous session
+        self.assertEqual(on["workflow_dispatch"], {})
+
+    def test_it_runs_before_the_daily_publish(self):
+        upd = yaml.safe_load((ROOT / ".github" / "workflows" / "update.yml").read_text())
+        self.assertIn({"cron": "30 4 * * 2-6"}, upd[True]["schedule"] if True in upd else upd["on"]["schedule"])   # 10:00 IST, after 08:20 IST
 
     def test_permissions_concurrency_timeout_and_runner(self):
         self.assertEqual(WF["permissions"], {"contents": "read"})
         self.assertEqual(WF["concurrency"], {"group": "stocklens-sensex", "cancel-in-progress": False})
-        self.assertEqual(list(WF["jobs"]), ["update"])
-        job = WF["jobs"]["update"]
-        self.assertEqual(job["timeout-minutes"], 15)
-        self.assertEqual(job["runs-on"], "ubuntu-latest")
-        self.assertNotIn("permissions", job, "no job-level widening of the read-only permission")
-        self.assertNotIn("needs", job)
-        for other in ("stocklens-ledger", "stocklens-market", "stocklens-historical", "stocklens-sector"):
-            self.assertNotEqual(WF["concurrency"]["group"], other)
+        u, s = WF["jobs"]["update"], WF["jobs"]["save"]
+        self.assertNotIn("permissions", u)                                              # the job with the Upstox token cannot write to the repository
+        self.assertEqual(s["permissions"], {"contents": "write"})
+        self.assertEqual(s["concurrency"], {"group": "stocklens-ledger", "cancel-in-progress": False})     # one writer of the data branch at a time
+        self.assertEqual(s["needs"], "update")
+        self.assertEqual(s["if"], "github.ref == 'refs/heads/main'")                    # a run from any other branch only verifies
+        for j in (u, s):
+            self.assertEqual(j["runs-on"], "ubuntu-latest")
+            self.assertLessEqual(j["timeout-minutes"], 15)
 
     def test_python_311_and_only_requests_is_installed(self):
-        sp_ = [s for s in STEPS if s.get("uses", "").startswith("actions/setup-python@")]
-        self.assertEqual(len(sp_), 1)
-        self.assertEqual(sp_[0]["with"], {"python-version": "3.11"})
-        installs = [s["run"] for s in STEPS if "pip" in s.get("run", "")]
-        self.assertEqual(installs, ["pip install requests"])
+        self.assertEqual(step("setup-python", STEPS) if False else [x for x in STEPS if x.get("uses", "").startswith("actions/setup-python")][0]["with"], {"python-version": "3.11"})
+        self.assertEqual([r for _, r in commands(STEPS) if r.startswith("pip")], ["pip install requests"])
+        self.assertEqual([r for _, r in commands(SAVE) if r.startswith("pip")], [])
 
 
-class NothingIsPublished(unittest.TestCase):
-    def test_no_publishing_building_or_artifact_text_anywhere(self):
-        for banned in ("upload-pages-artifact", "deploy-pages", "configure-pages", "upload-artifact", "download-artifact", "pages:", "id-token", "_site",
-                       "cp ", "git push", "git commit", "git add", "contents: write", "gh api", "gh run", "curl", "wget", "environment:", "index.html", "company_profiles"):
-            self.assertNotIn(banned, TEXT, banned)
+class Steps(unittest.TestCase):
+    def test_only_the_expected_actions_are_used(self):
+        self.assertEqual([x["uses"] for x in STEPS if "uses" in x], ["actions/checkout@v4", "actions/setup-python@v5", "actions/checkout@v4", "actions/upload-artifact@v4"])
+        self.assertEqual([x["uses"] for x in SAVE if "uses" in x], ["actions/checkout@v4", "actions/setup-python@v5", "actions/download-artifact@v4", "actions/checkout@v4"])
+        self.assertNotIn("actions/cache", FULL)
+        for banned in ("pages", "deploy", "_site", "upload-pages", "sensex_publish"):
+            self.assertNotIn(banned, TEXT.lower())
 
     def test_no_step_can_run_after_a_failure_or_hide_one(self):
-        for s in STEPS:
-            for k in ("if", "continue-on-error"):
-                self.assertNotIn(k, s, (s.get("name"), k))
-        self.assertNotRegex(TEXT, r"always\(\)|failure\(\)|cancelled\(\)|\|\| *true|set \+e")
-        self.assertNotIn("continue-on-error", TEXT)
+        for x in STEPS + SAVE:
+            self.assertNotIn("continue-on-error", x, x.get("name"))
+            self.assertTrue("if" not in x or x["if"] == "steps.databranch.outputs.exists == 'true'", x.get("name"))
+            self.assertNotIn("|| true", x.get("run", "").replace("grep -v '^sensex/sensex_history\\.json$' || true", "").replace("grep -v -E '^[AM][[:space:]]' || true", ""))
 
-    def test_only_the_expected_actions_are_used(self):
-        used = sorted(s["uses"] for s in STEPS if "uses" in s)
-        self.assertEqual(used, ["actions/cache/restore@v4", "actions/cache/save@v4", "actions/checkout@v4", "actions/setup-python@v5"])
+    def test_the_commands_in_order(self):
+        names = [n for n, _ in commands(STEPS) if not n is None]
+        self.assertEqual(names, ["Look for the data branch", "Restore the saved SENSEX history", "Update SENSEX end-of-day data", "Validate the SENSEX file"])
+        self.assertEqual(step("Update SENSEX")["run"], "python sensex_data_updater.py")
+        self.assertEqual(step("Validate the SENSEX")["run"], "python validate_sensex_output.py out/sensex_history.json --previous saved/sensex_history.json")
+        self.assertEqual(step("Hand over")["with"], {"name": "sensex-history", "path": "out/sensex_history.json", "if-no-files-found": "error", "retention-days": 1})
+        self.assertEqual([n for n, _ in commands(SAVE)], ["Verify nothing saved would be lost", "Commit to the data branch"])
+        self.assertEqual(step("Verify nothing", SAVE)["run"], "python validate_sensex_output.py handoff/sensex_history.json --previous ledger-branch/sensex/sensex_history.json")
 
-    def test_the_commands_are_exactly_the_expected_ones_in_order(self):
-        self.assertEqual([s["run"] for s in STEPS if "run" in s],
-                         ["pip install requests", "python sensex_data_updater.py", "python validate_sensex_output.py out/sensex_history.json"])
-        self.assertEqual([s.get("name") or s.get("uses") or s.get("run") for s in STEPS],
-                         ["actions/checkout@v4", "actions/setup-python@v5", "pip install requests", "Restore the saved SENSEX history",
-                          "Update SENSEX end-of-day data", "Validate the SENSEX file", "Save the SENSEX history"])
-
-    def test_no_other_script_can_write_a_dataset(self):
-        runs = " ".join(s.get("run", "") for s in STEPS)
-        for other in ("historical_updater", "index_data_updater", "market_data_updater", "fundamentals_updater", "financials_updater", "nse_updater",
-                      "sector_", "shareholding", "stock_directory", "universe"):
-            self.assertNotIn(other, runs, other)
+    def test_only_the_one_file_is_read_and_written_on_the_data_branch(self):
+        restore = step("Restore")["run"]
+        self.assertEqual(sorted(set(re.findall(r"ledger-branch/[\w./-]+", restore))), ["ledger-branch/sensex/sensex_history.json"])
+        commit = step("Commit to the data branch", SAVE)["run"]
+        self.assertIn("git add -- sensex/sensex_history.json", commit)
+        self.assertIn("git push origin HEAD:stocklens-data", commit)
+        for banned in ("--force", " -f ", "+HEAD", "git rm", "git mv", "historical", "rm -"):
+            self.assertNotIn(banned, commit)
+        self.assertEqual(sorted(set(re.findall(r"ledger-branch/[\w./-]+", TEXT))), ["ledger-branch/sensex", "ledger-branch/sensex/sensex_history.json"])   # (mkdir -p of its folder)
 
 
 class SecretsAndGate(unittest.TestCase):
     def test_the_token_reaches_only_the_update_step(self):
         self.assertEqual(TEXT.count("secrets."), 1)
-        for s in STEPS:
-            has = "secrets." in json.dumps(s)
-            self.assertEqual(has, s.get("name") == "Update SENSEX end-of-day data", s.get("name"))
         self.assertEqual(step("Update SENSEX")["env"]["UPSTOX_ANALYTICS_TOKEN"], "${{ secrets.UPSTOX_ANALYTICS_TOKEN }}")
-        self.assertNotIn("env", WF["jobs"]["update"], "no job-level environment (it would reach every step)")
-        self.assertNotIn("env", WF)
+        for x in STEPS + SAVE:
+            if x.get("name") != "Update SENSEX end-of-day data":
+                self.assertNotIn("UPSTOX", json.dumps(x), x.get("name"))
 
-    def test_the_approval_flag_is_the_literal_string_false_on_the_update_step_only(self):
-        self.assertEqual(step("Update SENSEX")["env"], {"UPSTOX_ANALYTICS_TOKEN": "${{ secrets.UPSTOX_ANALYTICS_TOKEN }}", sx.ENV_FLAG: "false"})
-        self.assertIsInstance(step("Update SENSEX")["env"][sx.ENV_FLAG], str)
-        self.assertEqual(TEXT.count(sx.ENV_FLAG + ": "), 1)
-        self.assertNotIn(sx.ENV_FLAG + ': "true"', TEXT)
-        self.assertNotIn(sx.ENV_FLAG + ": true", TEXT)
-        self.assertNotRegex(TEXT, sx.ENV_FLAG + r": *\$\{\{")                                 # never taken from a variable or secret
+    def test_the_update_step_env(self):
+        self.assertEqual(step("Update SENSEX")["env"], {"UPSTOX_ANALYTICS_TOKEN": "${{ secrets.UPSTOX_ANALYTICS_TOKEN }}", "SENSEX_PUBLIC_DISPLAY_APPROVED": "true"})
+        self.assertEqual(TEXT.count("SENSEX_PUBLIC_DISPLAY_APPROVED"), 1)
 
-    def test_every_gate_is_still_closed(self):
-        self.assertIs(sx.PUBLIC_DISPLAY_DEFAULT, False)
-        self.assertIs(sp.PUBLISH_DEFAULT, False)
-        self.assertEqual((ROOT / "index.html").read_text(encoding="utf-8").count("var SENSEX_PAGE_APPROVED=false;"), 1)
-        self.assertIn("DEFAULT_APPROVED = False", (ROOT / "sector_publish.py").read_text())
-        self.assertIn('SECTOR_PUBLIC_DISPLAY_APPROVED: "false"', (ROOT / ".github" / "workflows" / "sector_data.yml").read_text())
-
-
-class Cache(unittest.TestCase):
-    def test_only_the_one_file_is_restored_and_saved_under_its_own_prefix(self):
-        restore, save = step("Restore the saved"), step("Save the SENSEX")
-        self.assertEqual(restore["uses"], "actions/cache/restore@v4")
-        self.assertEqual(save["uses"], "actions/cache/save@v4")
-        self.assertEqual(restore["with"], {"path": "out/sensex_history.json", "key": "sensex-history-${{ github.run_id }}", "restore-keys": "sensex-history-"})
-        self.assertEqual(save["with"], {"path": "out/sensex_history.json", "key": "sensex-history-${{ github.run_id }}"})
-        self.assertEqual(len([s for s in STEPS if "cache" in s.get("uses", "")]), 2)
-
-    def test_no_wider_path_and_no_shared_prefix(self):
-        paths = re.findall(r"path:\s*(.+)", TEXT)
-        self.assertEqual(sorted(paths), ["out/sensex_history.json", "out/sensex_history.json"])
-        for bad in ("path: out\n", "path: data", "path: |", "nse-data-", "out/*", "out/historical", "path: .", "**"):
-            self.assertNotIn(bad, TEXT, bad)
-        self.assertEqual(sx.OUT_FILE.as_posix().split("out/")[-1], "sensex_history.json")
-
-    def test_the_cache_is_saved_last_and_only_after_the_update_and_the_validation(self):
-        names = [s.get("name") or s.get("uses") for s in STEPS]
-        self.assertEqual(names[-1], "Save the SENSEX history")
-        self.assertLess(names.index("Update SENSEX end-of-day data"), names.index("Validate the SENSEX file"))
-        self.assertLess(names.index("Validate the SENSEX file"), names.index("Save the SENSEX history"))
-        self.assertLess(names.index("Restore the saved SENSEX history"), names.index("Update SENSEX end-of-day data"))
+    def test_the_checkouts_do_not_keep_credentials_in_the_token_job(self):
+        for x in STEPS:
+            if x.get("uses", "").startswith("actions/checkout"):
+                self.assertIs(x["with"]["persist-credentials"], False)
 
 
 class Behaviour(unittest.TestCase):
-    """Runs the real run: commands in order with GitHub's rule that a failed step stops the job (no step here overrides it)."""
+    """Runs the real run: commands of BOTH jobs in order, with GitHub's rule that a failed step stops the job, against a throw-away git remote."""
 
     def setUp(self):
         self._t = tempfile.TemporaryDirectory()
         self.addCleanup(self._t.cleanup)
-        self.root = Path(self._t.name)
+        self.base = Path(self._t.name)
+        self.root = self.base / "work"
+        self.root.mkdir()
         shutil.copy(ROOT / "validate_sensex_output.py", self.root / "validate_sensex_output.py")
-        (self.root / "out").mkdir()
+        self.git = lambda *a, cwd: subprocess.run(["git", "-c", "init.defaultBranch=stocklens-data", "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), cwd=str(cwd), capture_output=True, text=True, check=True)
+        self.remote = self.base / "remote.git"
+        self.git("init", "-q", "--bare", str(self.remote), cwd=self.base)
+        seed = self.base / "seed"
+        seed.mkdir()
+        self.git("init", "-q", cwd=seed)
+        (seed / "historical").mkdir()
+        (seed / "historical" / "historical.json").write_text('{"benchmark": "NIFTY 50 untouched"}')
+        self.git("add", "-A", cwd=seed)
+        self.git("commit", "-qm", "seed", cwd=seed)
+        self.git("push", "-q", str(self.remote), "HEAD:stocklens-data", cwd=seed)
+
+    def saved(self, doc):
+        """Put a SENSEX file on the data branch, as an earlier run would have."""
+        w = self.base / ("w%d" % len(list(self.base.iterdir())))
+        self.git("clone", "-q", "-b", "stocklens-data", str(self.remote), str(w), cwd=self.base)
+        (w / "sensex").mkdir(exist_ok=True)
+        (w / "sensex" / "sensex_history.json").write_text(json.dumps(doc))
+        self.git("add", "-A", cwd=w)
+        self.git("commit", "-qm", "saved", cwd=w)
+        self.git("push", "-q", "origin", "HEAD:stocklens-data", cwd=w)
+
+    def branch_file(self, path):
+        r = subprocess.run(["git", "--git-dir", str(self.remote), "show", "stocklens-data:" + path], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else None
 
     def fake_updater(self, body):
         (self.root / "sensex_data_updater.py").write_text(body, encoding="utf-8")
 
-    def run_job(self, restored=None, flag_seen=None):
-        if restored is not None:
-            (self.root / "out" / "sensex_history.json").write_text(json.dumps(restored), encoding="utf-8")
-        executed = []
+    def run_steps(self, steps, cwd, executed):
         env = dict(os.environ)
         env.pop("UPSTOX_ANALYTICS_TOKEN", None)
-        for s in STEPS:
-            if "run" in s:
-                if s["run"].startswith("pip "):
+        for x in steps:
+            if "run" in x:
+                if x["run"].startswith("pip ") or x.get("name") == "Look for the data branch":
                     continue
-                script = s["run"].replace("python ", '"%s" ' % sys.executable)
+                script = x["run"].replace("python ", '"%s" ' % sys.executable).replace("${{ github.run_id }}", "1")
                 e = dict(env)
-                e.update({k: str(x) for k, x in (s.get("env") or {}).items() if "secrets." not in str(x)})
-                r = subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=str(self.root), env=e, capture_output=True, text=True, timeout=120)
-                executed.append((s["name"], r.returncode))
+                e.update({k: str(val) for k, val in (x.get("env") or {}).items() if "${{" not in str(val)})
+                r = subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=str(cwd), env=e, capture_output=True, text=True, timeout=120)
+                executed.append((x["name"], r.returncode))
                 if r.returncode != 0:
-                    return executed, False, r
-            elif s["uses"].startswith("actions/cache/save"):
-                executed.append(("SAVE", 0))
-        return executed, True, None
+                    return False, r
+            elif x["uses"].startswith("actions/checkout") and x.get("with", {}).get("ref") == "stocklens-data":
+                self.git("clone", "-q", "-b", "stocklens-data", str(self.remote), str(cwd / "ledger-branch"), cwd=cwd)
+            elif x["uses"].startswith("actions/upload-artifact"):
+                (self.base / "artifact").mkdir(exist_ok=True)
+                shutil.copy(cwd / "out" / "sensex_history.json", self.base / "artifact" / "sensex_history.json")
+                executed.append(("HANDOVER", 0))
+            elif x["uses"].startswith("actions/download-artifact"):
+                (cwd / "handoff").mkdir()
+                shutil.copy(self.base / "artifact" / "sensex_history.json", cwd / "handoff" / "sensex_history.json")
+        return True, None
 
-    def test_success_saves_and_a_good_file_validates(self):
-        self.fake_updater("import json, pathlib\npathlib.Path('out').mkdir(exist_ok=True)\npathlib.Path('out/sensex_history.json').write_text(json.dumps(%r))\n" % fresh_doc())
-        ex, ok, r = self.run_job()
-        self.assertTrue(ok, r.stdout if r else "")
-        self.assertEqual(ex, [("Update SENSEX end-of-day data", 0), ("Validate the SENSEX file", 0), ("SAVE", 0)])
+    def run_workflow(self, main=True):
+        executed = []
+        ok, r = self.run_steps(STEPS, self.root, executed)
+        if not ok or not main:
+            return executed, ok, r
+        save_root = self.base / "save"
+        save_root.mkdir()
+        shutil.copy(ROOT / "validate_sensex_output.py", save_root / "validate_sensex_output.py")
+        ok, r = self.run_steps(SAVE, save_root, executed)
+        return executed, ok, r
+
+    def writer(self, doc):
+        return "import json, pathlib\npathlib.Path('out').mkdir(exist_ok=True)\npathlib.Path('out/sensex_history.json').write_text(json.dumps(%r))\n" % doc
+
+    def test_first_run_saves_only_the_sensex_file_on_the_data_branch(self):
+        doc = fresh_doc()
+        self.fake_updater(self.writer(doc))
+        ex, ok, r = self.run_workflow()
+        self.assertTrue(ok, (r.stdout + r.stderr) if r else "")
+        self.assertEqual(ex, [("Restore the saved SENSEX history", 0), ("Update SENSEX end-of-day data", 0), ("Validate the SENSEX file", 0), ("HANDOVER", 0),
+                              ("Verify nothing saved would be lost", 0), ("Commit to the data branch", 0)])
+        self.assertEqual(json.loads(self.branch_file("sensex/sensex_history.json")), doc)
+        self.assertEqual(self.branch_file("historical/historical.json"), '{"benchmark": "NIFTY 50 untouched"}')     # NIFTY 50 history untouched
+        names = subprocess.run(["git", "--git-dir", str(self.remote), "show", "--name-status", "--format=", "stocklens-data"], capture_output=True, text=True).stdout.split()
+        self.assertEqual(names, ["A", "sensex/sensex_history.json"])
+
+    def test_the_saved_file_is_restored_for_the_updater(self):
+        old = fresh_doc()
+        self.saved(old)
+        self.fake_updater("import json, sys\nd = json.load(open('out/sensex_history.json'))\nsys.exit(0 if d['candles'] else 4)\n")
+        ex, ok, r = self.run_workflow(main=False)
+        self.assertEqual(ex[1], ("Update SENSEX end-of-day data", 0))
+        self.assertTrue((self.root / "saved" / "sensex_history.json").exists())
+
+    def test_an_unchanged_file_makes_no_commit(self):
+        doc = fresh_doc()
+        self.saved(doc)
+        before = subprocess.run(["git", "--git-dir", str(self.remote), "rev-parse", "stocklens-data"], capture_output=True, text=True).stdout
+        self.fake_updater("pass\n")                                                       # the restored file stays as it was
+        ex, ok, r = self.run_workflow()
+        self.assertTrue(ok, (r.stdout + r.stderr) if r else "")
+        self.assertEqual(subprocess.run(["git", "--git-dir", str(self.remote), "rev-parse", "stocklens-data"], capture_output=True, text=True).stdout, before)
+
+    def test_a_file_that_loses_saved_dates_is_never_saved(self):
+        old = fresh_doc()
+        self.saved(old)
+        shorter = copy.deepcopy(old)
+        shorter["candles"] = shorter["candles"][1:]
+        shorter["first_date"], shorter["candle_count"] = shorter["candles"][0]["date"], len(shorter["candles"])
+        self.fake_updater(self.writer(shorter))
+        ex, ok, r = self.run_workflow()
+        self.assertFalse(ok)
+        self.assertEqual(ex[-1], ("Validate the SENSEX file", 1))
+        self.assertIn("would be lost", r.stdout)
+        self.assertEqual(json.loads(self.branch_file("sensex/sensex_history.json")), old)
 
     def test_a_failing_updater_stops_before_validation_and_before_the_save(self):
+        old = fresh_doc()
+        self.saved(old)
         self.fake_updater("import sys\nsys.exit(1)\n")
-        ex, ok, r = self.run_job(restored=good())
+        ex, ok, r = self.run_workflow()
         self.assertFalse(ok)
-        self.assertEqual(ex, [("Update SENSEX end-of-day data", 1)])
-        self.assertNotIn("SAVE", [n for n, _ in ex])
+        self.assertEqual(ex, [("Restore the saved SENSEX history", 0), ("Update SENSEX end-of-day data", 1)])
+        self.assertEqual(json.loads(self.branch_file("sensex/sensex_history.json")), old)
 
     def test_a_failing_validation_stops_before_the_save(self):
-        bad = good()
+        bad = fresh_doc()
         bad["kind"] = "something_else"
-        self.fake_updater("import json, pathlib\npathlib.Path('out/sensex_history.json').write_text(json.dumps(%r))\n" % bad)
-        ex, ok, r = self.run_job()
+        self.fake_updater(self.writer(bad))
+        ex, ok, r = self.run_workflow()
         self.assertFalse(ok)
-        self.assertEqual(ex, [("Update SENSEX end-of-day data", 0), ("Validate the SENSEX file", 1)])
-        self.assertNotIn("SAVE", [n for n, _ in ex])
+        self.assertEqual(ex[-1], ("Validate the SENSEX file", 1))
+        self.assertIsNone(self.branch_file("sensex/sensex_history.json"))
 
     def test_an_updater_that_writes_nothing_fails_validation(self):
         self.fake_updater("pass\n")
-        ex, ok, _ = self.run_job()
+        ex, ok, _ = self.run_workflow()
         self.assertFalse(ok)
         self.assertEqual(ex[-1], ("Validate the SENSEX file", 1))
 
-    def test_the_update_step_sees_the_false_flag_and_no_token(self):
-        self.fake_updater("import os, sys\nsys.exit(0 if os.environ.get('SENSEX_PUBLIC_DISPLAY_APPROVED') == 'false' and not os.environ.get('UPSTOX_ANALYTICS_TOKEN') else 3)\n")
-        ex, ok, _ = self.run_job()
-        self.assertEqual(ex[0], ("Update SENSEX end-of-day data", 0))                 # exit 3 would mean a wrong flag or a token leaked into the test run
+    def test_a_branch_run_verifies_but_saves_nothing(self):
+        self.fake_updater(self.writer(fresh_doc()))
+        ex, ok, r = self.run_workflow(main=False)
+        self.assertTrue(ok)
+        self.assertEqual(ex[-1], ("HANDOVER", 0))
+        self.assertIsNone(self.branch_file("sensex/sensex_history.json"))
 
-    def test_the_validation_step_gets_no_secret_and_no_flag(self):
-        self.assertNotIn("env", step("Validate the SENSEX"))
-        self.assertNotIn("env", step("Restore"))
-        self.assertNotIn("env", step("Save the SENSEX"))
+    def test_the_commit_step_refuses_anything_but_the_one_file(self):
+        self.fake_updater(self.writer(fresh_doc()))
+        executed = []
+        self.assertTrue(self.run_steps(STEPS, self.root, executed)[0])
+        save_root = self.base / "save"
+        save_root.mkdir()
+        shutil.copy(ROOT / "validate_sensex_output.py", save_root / "validate_sensex_output.py")
+        pre = [x for x in SAVE if x.get("name") != "Commit to the data branch"]
+        self.assertTrue(self.run_steps(pre, save_root, executed)[0])
+        (save_root / "ledger-branch" / "historical" / "historical.json").write_text("tampered")
+        self.git("add", "-A", cwd=save_root / "ledger-branch")                          # something outside sensex/ is staged
+        ok, r = self.run_steps([step("Commit to the data branch", SAVE)], save_root, executed)
+        self.assertFalse(ok)
+        self.assertIn("only sensex/sensex_history.json", r.stdout)
+        self.assertEqual(self.branch_file("historical/historical.json"), '{"benchmark": "NIFTY 50 untouched"}')
+
+    def test_the_update_step_sees_the_true_flag_and_no_real_token(self):
+        self.fake_updater("import os, sys\nsys.exit(0 if os.environ.get('SENSEX_PUBLIC_DISPLAY_APPROVED') == 'true' and not os.environ.get('UPSTOX_ANALYTICS_TOKEN') else 3)\n")
+        ex, ok, _ = self.run_workflow(main=False)
+        self.assertEqual(ex[1], ("Update SENSEX end-of-day data", 0))
+
+    def test_the_other_steps_get_no_secret_and_no_flag(self):
+        for name in ("Validate the SENSEX", "Restore", "Look for the data branch"):
+            self.assertNotIn("env", step(name))
+        for x in SAVE:
+            self.assertNotIn("env", x)
 
 
 class Validator(unittest.TestCase):
@@ -255,22 +341,21 @@ class Validator(unittest.TestCase):
 
     def test_the_updaters_own_output_is_valid(self):
         self.assertEqual(self.check(good()), [])
+        self.assertEqual(self.check(good(approved=False)), [])
 
     def test_constants_agree_with_the_updater(self):
         self.assertEqual((v.KIND, v.SCHEMA_VERSION, v.KEY, v.LABEL), (sx.KIND, sx.SCHEMA_VERSION, sx.VERIFIED_KEY, sx.LABEL))
         self.assertEqual(v.TOP_KEYS, set(good()))
+        self.assertEqual(set(good()["latest"]), {"date", "close", "prev_close", "change_pct"})          # the existing schema (v1), unchanged
         self.assertEqual(v.MAX_STALE_DAYS, sx.MAX_STALE_DAYS)
         self.assertEqual(v.DEFAULT_PATH.as_posix().split("/out/")[-1], "sensex_history.json")
-        self.assertEqual(sx.OUT_FILE.name, "sensex_history.json")
         self.assertEqual(v.DEFAULT_PATH.parent.name, sx.OUT_FILE.parent.name)
 
-    def test_an_approved_file_is_refused(self):
-        for val in (True, "true", "false", 1, 0, None):
+    def test_the_approval_flag_must_be_a_boolean(self):
+        for val in ("true", "false", 1, 0, None):
             d = good()
             d["public_display_approved"] = val
             self.assertTrue(any("public_display_approved" in m for m in self.check(d)), repr(val))
-        d = good(approved=True)
-        self.assertTrue(any("public_display_approved" in m for m in self.check(d)))
         d = good()
         del d["public_display_approved"]
         self.assertTrue(self.check(d))
@@ -331,8 +416,9 @@ class Validator(unittest.TestCase):
             "first_date": bad(lambda d: d.update(first_date="2026-09-01")), "last_date": bad(lambda d: d.update(last_date="2026-10-02")),
             "as_of": bad(lambda d: d.update(as_of="2026-10-02")),
             "latest date": bad(lambda d: d["latest"].update(date="2026-10-02")), "latest close": bad(lambda d: d["latest"].update(close=1.0)),
-            "latest prev": bad(lambda d: d["latest"].update(prev_close=1.0)), "latest change": bad(lambda d: d["latest"].update(change_pct=9.99)),
+            "latest prev": bad(lambda d: d["latest"].update(prev_close=1.0)), "latest change_pct": bad(lambda d: d["latest"].update(change_pct=9.99)),
             "latest fields": bad(lambda d: d["latest"].pop("change_pct")), "latest not dict": bad(lambda d: d.update(latest=5)),
+            "change without previous": bad(lambda d: d["latest"].update(prev_close=None)),
             "freshness source": bad(lambda d: d["freshness_detail"].update(source_date="2026-10-02")),
         }
         for name, d in cases.items():
@@ -341,6 +427,49 @@ class Validator(unittest.TestCase):
     def test_a_non_object_is_refused(self):
         for d in ([], "x", 5, None, [good()]):
             self.assertTrue(self.check(d))
+
+
+class Previous(unittest.TestCase):
+    def setUp(self):
+        self._t = tempfile.TemporaryDirectory()
+        self.addCleanup(self._t.cleanup)
+        self.dir = Path(self._t.name)
+        self.old, self.new = self.dir / "old.json", self.dir / "new.json"
+
+    def write(self, p, d):
+        p.write_text(d if isinstance(d, str) else json.dumps(d), encoding="utf-8")
+
+    def test_no_previous_file_is_fine(self):
+        self.write(self.new, good())
+        self.assertEqual(v.against_previous(self.new, self.dir / "absent.json"), [])
+
+    def test_the_same_or_a_longer_history_is_fine(self):
+        self.write(self.old, good())
+        self.write(self.new, good())
+        self.assertEqual(v.against_previous(self.new, self.old), [])
+        shorter = good()
+        shorter["candles"] = shorter["candles"][:-1]
+        self.write(self.old, shorter)
+        self.assertEqual(v.against_previous(self.new, self.old), [])
+
+    def test_lost_dates_earlier_end_other_key_or_a_foreign_previous_file_are_refused(self):
+        self.write(self.old, good())
+        lost = good()
+        lost["candles"] = lost["candles"][1:]
+        self.write(self.new, lost)
+        self.assertTrue(any("would be lost" in m for m in v.against_previous(self.new, self.old)))
+        earlier = good()
+        earlier["as_of"] = "2026-10-01"
+        self.write(self.new, earlier)
+        self.assertTrue(any("earlier than the saved file" in m for m in v.against_previous(self.new, self.old)))
+        other = good()
+        other["instrument"]["instrument_key"] = "BSE_INDEX|OTHER"
+        self.write(self.new, other)
+        self.assertTrue(any("instrument key" in m for m in v.against_previous(self.new, self.old)))
+        self.write(self.new, good())
+        for foreign in ("{{{", "[1]", '{"kind": "x"}'):
+            self.write(self.old, foreign)
+            self.assertTrue(v.against_previous(self.new, self.old), foreign)
 
 
 class ValidatorCommand(unittest.TestCase):
@@ -369,26 +498,30 @@ class ValidatorCommand(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("larger than the safety limit", r.stdout)
 
-    def test_a_valid_file_passes_and_prints_no_prices_or_contents(self):
-        d = good()
+    def test_a_valid_file_passes(self):
         p = self.dir / "ok.json"
-        p.write_text(json.dumps(d), encoding="utf-8")
-        self.assertEqual(v.check_file(p, TODAY), [])
-        real = v.check_file
-        import contextlib
-        import io
-        buf = io.StringIO()
-        with mock.patch.object(v, "check_file", lambda path: real(path, TODAY)), contextlib.redirect_stdout(buf):
-            code = v.main([str(p)])
-        self.assertEqual(code, 0)
-        self.assertEqual(buf.getvalue().strip(), "SENSEX output is valid.")
-        p.write_text(json.dumps(fresh_doc()), encoding="utf-8")                    # and through the real command with the real clock
+        p.write_text(json.dumps(fresh_doc()), encoding="utf-8")
         r = self.run_main([str(p)])
         self.assertEqual((r.returncode, r.stdout.strip()), (0, "SENSEX output is valid."), r.stdout + r.stderr)
+        r = self.run_main([str(p), "--previous", str(self.dir / "absent.json")])
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "SENSEX output is valid."), r.stdout + r.stderr)
+        r = self.run_main([str(p), "--previous", str(p)])
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_shorter_file_fails_against_the_previous_one(self):
+        old, new = self.dir / "old.json", self.dir / "new.json"
+        d = fresh_doc()
+        old.write_text(json.dumps(d), encoding="utf-8")
+        d["candles"] = d["candles"][1:]
+        d["first_date"], d["candle_count"] = d["candles"][0]["date"], len(d["candles"])
+        new.write_text(json.dumps(d), encoding="utf-8")
+        self.assertEqual(self.run_main([str(new)]).returncode, 0)
+        r = self.run_main([str(new), "--previous", str(old)])
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("would be lost", r.stdout)
 
     def test_failures_print_no_prices_credentials_or_contents(self):
         d = good()
-        d["public_display_approved"] = True
         d["candles"][3]["close"] = 0
         d["secret_note"] = "SECRET-TOKEN-abc123"
         p = self.dir / "bad.json"
@@ -397,35 +530,34 @@ class ValidatorCommand(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         out = r.stdout + r.stderr
         self.assertNotIn("SECRET-TOKEN-abc123", out)
-        for c in d["candles"]:
-            self.assertNotIn(str(int(c["close"])), out)
         self.assertNotRegex(out, r"\b8\d{4}(\.\d+)?\b")
-        self.assertIn("public_display_approved", out)
+        self.assertIn("malformed candle", out)
 
     def test_bad_arguments_are_rejected(self):
-        self.assertEqual(self.run_main(["a", "b"]).returncode, 2)
+        for args in (["a", "b"], ["--previous"], ["--other", "x"], ["a", "--prev", "b"]):
+            self.assertEqual(self.run_main(args).returncode, 2, args)
 
     def test_it_is_standard_library_only_and_read_only(self):
         code = re.sub(r'""".*?"""', "", (ROOT / "validate_sensex_output.py").read_text(), flags=re.S)
-        self.assertEqual(sorted(re.findall(r"^(?:import|from) (\w+)", code, flags=re.M)), ["datetime", "json", "math", "pathlib", "re", "sys"])
+        self.assertEqual(sorted(set(re.findall(r"^(?:import|from) (\w+)", code, flags=re.M))), ["datetime", "json", "math", "pathlib", "re", "sys"])
         for needle in ("requests", "urllib", "socket", "http", "subprocess", "environ", "getenv", "token", "TOKEN", "write_text", "write_bytes", "open(", "unlink", "rename", "replace("):
             self.assertNotIn(needle, code, needle)
 
 
 class Protection(unittest.TestCase):
-    def test_exactly_one_workflow_runs_the_updater_and_the_publishing_workflows_do_not(self):
+    def test_exactly_one_workflow_runs_the_updater(self):
         runners = [p.name for p in (ROOT / ".github" / "workflows").glob("*.yml") if "sensex_data_updater" in p.read_text()]
         self.assertEqual(runners, ["sensex_data.yml"])
         for name in ("update.yml", "market_data.yml"):
             t = (ROOT / ".github" / "workflows" / name).read_text()
             self.assertNotIn("sensex_data_updater", t)
             self.assertNotIn("validate_sensex_output", t)
-            self.assertNotIn("sensex_history", t)
+            self.assertNotIn("UPSTOX_ANALYTICS_TOKEN }}\n          SENSEX", t)
 
-    def test_the_publishing_workflows_still_carry_only_the_guard(self):
+    def test_the_publishing_workflows_carry_the_guard_once(self):
         for name in ("update.yml", "market_data.yml"):
             t = (ROOT / ".github" / "workflows" / name).read_text()
-            self.assertEqual(t.count("python sensex_publish.py guard --site _site"), 1)
+            self.assertEqual(t.count("sensex_publish.py guard --site _site"), 1)
 
     def test_other_workflows_do_not_mention_sensex_at_all(self):
         for p in (ROOT / ".github" / "workflows").glob("*.yml"):
