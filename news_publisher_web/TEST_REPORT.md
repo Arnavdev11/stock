@@ -90,7 +90,9 @@ Python 3.13, headless Chrome). **Every result below was actually executed.** Win
   - the token absent from the page;
   - no storage in either page;
   - no request to any host other than `api.github.com`, and none at all from the News Admin;
-  - the CSP blocking fetch and images to other hosts;
+  - fetch and images to other hosts failing. **Correction (13 December):** this is not proof that the CSP blocked them,
+    because the test's request router blocked every non-GitHub request too. Only the static CSP checks are conclusive;
+    see SECURITY.md "How strong the CSP evidence is".
   - a stale export refused when the clock is moved 97 hours on.
 
 ## Files and SHA-256

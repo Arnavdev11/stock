@@ -39,3 +39,29 @@ Open each page from a local folder, using **File → Open** in Edge. Open DevToo
 5. Revoke or keep the token as you prefer.
 
 Record the result (date, Edge version, pass or fail per step) in this file.
+
+## Results: run by the owner on 12 December 2026 (Windows, Edge; version not recorded)
+
+These are the owner's own Edge runs, recorded from the owner's reports. Only E1 and E2 have screenshots in the record. The
+full guide and record are kept outside the repository. The guide replaced step 4 of the dry run above (a fake token sent
+to the real GitHub) with Edge's DevTools **Offline** setting, and the fake-token test against the real GitHub (E13) was
+skipped by the owner.
+
+| Test | Result |
+|---|---|
+| E1 checksums of both pages | PASS |
+| E2 News Admin opens with no network | PASS |
+| E3 vault, item, key, signed export | PASS |
+| E4 private fields excluded from the export | PASS |
+| E5 lock and unlock (the export-number and reopen parts were not run in Edge) | PASS, partial |
+| E6 News Admin storage empty | PASS |
+| E7 Publisher checks the export; key id matches | PASS |
+| E8 tampered export refused | PASS |
+| E9 classic token refused | PASS |
+| **E10 network failure** | **Application behaviour: PASS.** Observed only: the error was shown, no token was held, and the GET failed with `net::ERR_INTERNET_DISCONNECTED`. **Test isolation: FAIL.** An unauthenticated CORS `OPTIONS` preflight to `api.github.com/repos/Arnavdev11/stocklens-news` reached `20.207.73.85:443` (204). It carried no `Authorization` value, and nothing was written |
+| E11 CSP, News Admin | INCONCLUSIVE (Offline mode was on); Publisher half not run |
+| E12 Publisher storage empty (5 checks) | PASS |
+| E13 fake token against the real GitHub | SKIPPED |
+| E14 clean-up | DEFERRED |
+
+**Lesson for future runs:** DevTools "Offline" does not stop CORS preflights. Don't use it as an isolation method.

@@ -1,17 +1,23 @@
 # Replay protection: how the website build knows the last accepted publication
 
-Status: **design plus a tested development prototype** (`news_admin/publication.py`). Nothing here is wired into
-`update.yml`, `market_data.yml` or any other production workflow. That wiring is a later production step that needs your
-separate approval; section 7 lists exactly what it would add.
+**Status:** implemented in the website build, but **dormant**.
+* `update.yml` and `market_data.yml` run the news steps only when `news_trust.json` (your public signing key) is committed
+  to `Arnavdev11/stock`. It isn't committed yet, so today nothing about news runs or is published.
+* The display gate `NEWS_PUBLIC_DISPLAY_APPROVED` is `"false"` in both workflows.
+
+The decision code is `news_admin/publication.py`, and the workflow step is `news_publisher_web/ci/news_step.sh`.
+
+The owner's decisions are in force: R1 (no automatic replay fallback), R3 option A (only `update.yml` accepts) and R2
+(no persistent third anchor yet). Section 6 lists what was deferred.
 
 ## 1. The problem
 
 Anyone who holds the Publisher's token can write any file to `Arnavdev11/stocklens-news`. That includes an **older export
 that was validly signed**, such as one that still holds an item you later withdrew. Its signature is genuine, so checking
-signatures alone would accept it again. A sequence number or timestamp that is kept only in `stocklens-news` doesn't help
-either, because the same token can rewrite it.
+signatures alone would accept it again. A sequence number or timestamp kept only in `stocklens-news` doesn't help either,
+because the same token can rewrite it.
 
-So the website build needs a record of the **last accepted publication**, kept somewhere that the news token cannot write.
+So the website build keeps a record of the **last accepted publication**, somewhere the news token cannot write.
 
 ## 2. What is signed
 
@@ -27,141 +33,179 @@ together with a signed counter:
   "public_key": "<the signer's public key, SPKI, base64 (informational; the build uses its own pinned copy)>" }
 ```
 
-* **`sequence`** is chosen by the News Admin as `max(last sequence in the vault + 1, current time in milliseconds)`.
-  Each new export therefore carries a higher number than every earlier one, even if an older vault file was reopened
-  (the clock still moves forward). It is inside the signed payload, so nobody without the private key can raise it.
-* **`exported_at`** is used for freshness (section 4, rule 5).
-* **`audience`** binds the signature to this website, so it can't be reused for anything else.
-* **Canonical form:** JSON with keys sorted, no whitespace, UTF-8, and only JSON's own escaping. JavaScript and Python
-  produce the same bytes, and the tests check this.
-* The Publisher commits the export file **byte for byte** to `news/approved_news.json`. Nothing is merged or rewritten
-  in transit, so the signature covers exactly what the website build reads.
+* **`sequence`** is `max(last sequence in the vault + 1, current time in milliseconds)`, so every new export carries a
+  higher number. It is signed, so nobody without the private key can raise it.
+* **`exported_at`** is used for freshness: a new publication must be no more than `max_age_hours` (96) old.
+* **`audience`** binds the signature to this website.
+* **Canonical form:** keys sorted, no whitespace, UTF-8. JavaScript and Python produce the same bytes, and the tests
+  check this.
+* **Committed byte for byte:** the Publisher commits the export file unchanged to `news/approved_news.json`.
 
 ## 3. Where the trusted state lives (none of it is writable with the news token)
 
 | Source | What it holds | Who can write it |
 |---|---|---|
-| **Trust file** `news_trust.json` in `Arnavdev11/stock` (future production file) | Pinned public key and `key_id`, `audience`, `minimum_sequence`, `max_age_hours` (96) | Only you, by a commit to `Arnavdev11/stock` |
-| **Live anchor** `https://getstocklens.in/out/news_state.json` | `sequence` and `payload_sha256` of the last accepted publication, `key_id`, `accepted_at` | Only the website's own deploy (`update.yml` / `market_data.yml` in `Arnavdev11/stock`) |
-| **Cache anchor**: an Actions cache entry in `Arnavdev11/stock`, key `news-anchor-<sequence>` | The same JSON as the live anchor | Only workflows running in `Arnavdev11/stock` |
-| **Live snapshot** `https://getstocklens.in/out/news.json` | The last accepted signed publication (only while display is on) | Only the website's own deploy |
+| **Trust file** `news_trust.json` in `Arnavdev11/stock` (not committed yet) | Pinned public key and `key_id`, `audience`, `minimum_sequence`, `max_age_hours`; in **version 2** also `bootstrap_payload_sha256` and `bootstrap_expires_at` (both `null`, or both set) | Only you, by a commit to `Arnavdev11/stock` |
+| **Live anchor** `out/news_state.json` on the published site | `sequence` and `payload_sha256` of the last accepted publication, `key_id`, `accepted_at` | Only the website's own deploy |
+| **Cache anchor**: an Actions cache entry in `Arnavdev11/stock`, key `news-anchor-<sequence>-<run id>` | The same JSON as the live anchor | Only `update.yml` saves it, and only when it accepts a new publication |
+| **Live publication** `out/news.json` on the published site | The last accepted signed publication (only while display is on) | Only the website's own deploy |
 
-The news token is scoped to `stocklens-news` alone, so it can't write any of these.
+**Trust file versions:**
+* **Version 1** (what the News Admin's **Download the public key (news_trust.json)** produces) has no bootstrap. On its
+  own it never lets news start. That is fail-closed, as intended.
+* **Version 2** adds the two bootstrap fields.
 
-## 4. How the build decides (the function `decide()` in `news_admin/publication.py`)
+## 4. How the build decides (`decide()` in `news_admin/publication.py`)
 
-**Inputs**
-* The candidate: `news/approved_news.json` from `stocklens-news`, read with the read-only deploy key.
-* The trust file.
-* The live anchor, with its fetch status: `ok`, `absent` (HTTP 404) or `error`.
-* The cache anchor, with its status: `ok`, `absent` or `error`.
-* The live snapshot (optional).
-* The current time.
+**Modes (R3 option A)**
+* **`accept`:** used only by `update.yml`. It may accept a new publication.
+* **`carry-forward`:** used by `market_data.yml`.
+  * It never reads a candidate: the workflow doesn't check out `stocklens-news`, has no deploy key, and the command
+    refuses a `--candidate` argument.
+  * It never creates an anchor.
+  * It only re-deploys the live publication when that publication passes every check **and** matches the effective
+    anchor exactly.
+  * It always carries the anchor forward.
 
 **Rules, in order**
 
-1. **No trust file** means news isn't set up yet. The build does nothing with news.
-2. **Effective anchor**: the anchor with the higher sequence among those whose status is `ok`. If two anchors have the
-   same sequence but different hashes, that is a conflict: the build accepts nothing new and keeps the higher record.
-3. **No anchor could be read** (every status is `error`, or one is `error` and the other `absent`) means the build can't
-   tell what was last accepted. The decision is **abort**: the news step fails, the deploy doesn't run, and the live site
-   (with its anchor) stays exactly as it is. The next scheduled run tries again.
-4. The candidate must pass full validation:
-   * at most 4 MB, strict JSON with no duplicate keys, and the exact envelope and payload keys;
-   * the right format, version and audience, and a `key_id` equal to the trust file's;
-   * `payload_sha256` correct, and the signature valid against the pinned public key;
-   * `count` equal to the number of items, and at most 5,000 items;
-   * every item has exactly the 13 public fields and passes `validate_public()`, so any private or unknown field is
-     refused;
+1. **No trust file:** news isn't set up, and nothing about news runs. The workflows check this before any news step.
+2. **Effective anchor:** the higher sequence of the readable anchors.
+   * If two anchors have the same sequence but different hashes, nothing new is accepted. This is existing behaviour; its
+     final handling is deferred.
+3. **No anchor can be read** (every status is `error`, or one is `error` and the other `absent`): **abort**.
+   * The news step exits with code 2 and the deploy doesn't run, so the live site and its anchor stay unchanged.
+   * This is existing behaviour, kept as is (R5 deferred).
+4. **The candidate must pass full validation:**
+   * size;
+   * strict canonical JSON and the exact envelope;
+   * format, version and audience;
+   * the pinned key, the recomputed `payload_sha256` and the signature;
+   * `count`, and the 13 public fields per item (private or unknown fields are refused);
    * no repeated ids.
-5. **Accept the candidate** only in one of these cases:
-   * `sequence > anchor.sequence`, `sequence >= minimum_sequence`, and the export is fresh: `exported_at` is no more than
-     96 hours old and no more than 10 minutes in the future. This is a new publication.
-   * `sequence == anchor.sequence` and `payload_sha256 == anchor.payload_sha256`. This is the same publication deployed
-     again; no freshness check applies.
-   * There is no anchor at all (both `absent`, which only happens before the first publication), `sequence >=
-     minimum_sequence`, and the export is fresh. This is the first publication.
-6. **Everything else is refused**:
-   * a lower sequence (**replay or rollback**);
+5. **Accept** (in `accept` mode only):
+   * **New publication:** `sequence > anchor.sequence`, `sequence >= minimum_sequence`, and fresh (no more than 96
+     hours old, no more than 10 minutes in the future).
+   * **Same publication again:** `sequence == anchor.sequence` and the same hash.
+   * **No anchor at all (R1):** **only** the owner-named bootstrap publication is accepted. Its SHA-256 of the canonical
+     payload, **recomputed from the verified content**, must equal `bootstrap_payload_sha256`. The build time must be
+     before `bootstrap_expires_at`, and `sequence >= minimum_sequence` must hold.
+   * Without a valid bootstrap, nothing is accepted: news **fails closed**, and the rest of the site deploys normally.
+   * Once an anchor exists, the bootstrap fields are ignored.
+6. **Everything else is refused:**
+   * a lower sequence (replay or rollback);
    * an equal sequence with a different hash;
    * a stale new export;
-   * an invalid file.
+   * an invalid file;
+   * no anchor and no valid bootstrap.
 
-   When the candidate is refused, the build falls back to the live snapshot. It uses that snapshot only if it is valid
-   **and** exactly matches the anchor (same sequence and hash). If it doesn't, no news is deployed.
-7. **Output**
-   * `out/news_state.json`: the new anchor if the candidate was accepted, otherwise the unchanged effective anchor.
-     It is always deployed when an anchor exists, so the chain of anchors never breaks.
-   * `out/news.json`: the accepted candidate or the fallback snapshot. It is deployed only when the display gate
-     `NEWS_PUBLIC_DISPLAY_APPROVED` is `"true"`. Separately, the website filters it to the last 30 days.
-   * A new cache entry `news-anchor-<sequence>` whenever a new sequence is accepted.
-   * Readable reasons for every decision, written to the build log.
+   **After a refusal:** the build re-deploys the live publication, but only if it is valid **and** matches the anchor
+   exactly. Otherwise no news is deployed.
+7. **Output:**
+   * `out/news_state.json`: the new or carried anchor, deployed whenever an anchor exists.
+   * `out/news.json`: deployed only when the display gate is exactly `"true"`. It is `"false"` today.
+   * In `update.yml`, a new cache anchor when a new publication is accepted. It is saved in the **build job**, before
+     the deploy job, as planned in section 7.
+   * Readable reasons for every decision, in the build log.
 
-**What this means:** with the news token alone, an attacker can delay updates by writing garbage or an old file. That is
-a denial of service, which shows up in the build log. They can never make the website go back to an older
-publication, and never show content that you didn't sign.
+**What this means:**
+* With the news token alone, an attacker can only delay updates (a denial of service, visible in the log).
+* They can't make the website go back to an older publication, show anything you didn't sign, or start news without
+  your bootstrap.
 
 ## 5. Why two anchors
 
-* **The live anchor** survives a cache being evicted. Caches that go unused for 7 days are removed; this one is read
-  twice a day.
-* **The cache anchor** covers the case where the live fetch fails or returns a stale copy. The fetch adds a unique query
-  string so the CDN doesn't serve its cache, and in any case the higher of the two anchors wins.
-* The deploy is aborted only when **both** anchors can't be read.
+* **The live anchor** survives a cache being evicted.
+* **The cache anchor** covers a live fetch that fails or returns a stale copy. The fetch also adds a unique query string.
+* **The higher anchor wins.** The deploy is aborted only when **no** anchor can be read.
 
-## 6. Limits that remain (stated plainly)
+**A known gap:** `actions/cache/restore` doesn't report a cache-service error separately; it looks like a miss
+(`absent`). With R1 this is safe: if both anchors look absent, news fails closed and is never accepted automatically.
 
-* **Losing both anchors.** If the live state file and the cache entry are both lost, for example because someone deploys
-  the site by a path that doesn't carry the state, the build starts again from `minimum_sequence`. A replay is then
-  possible only of an export that is **at most 96 hours old**, and only once. To close this, raise `minimum_sequence` in
-  the trust file.
-* **A signed export that was never published.** If you export, decide not to publish, and someone later gets both that
-  file and the token, they can publish it within 96 hours. To avoid this, delete exports you don't use. Making a new
-  export (a higher sequence) also supersedes it at once.
-* **A concurrent deploy.** `update.yml` (group `stocklens-ledger`) and `market_data.yml` (group `stocklens-market`) are in
-  different concurrency groups, so they can deploy at the same time. The production change must run their news steps
-  under one shared group; otherwise a tightly timed swap could roll back exactly one step.
-* **Control of your GitHub account or of the `getstocklens.in` DNS.** Anyone who controls your GitHub account can change
-  `Arnavdev11/stock` itself, and with it the trust file, the build and the site. No design within this repository can
-  stop that; two-factor authentication with a passkey can.
-* **The signing key.** It is protected by your vault password. Anyone who has the vault file **and** its password can
-  sign new news.
+## 6. Limits that remain, and deferred decisions
 
-## 7. What the later production step would add (not done; needs your approval)
+* **Losing both anchors (R2 deferred).** Both anchors are temporary.
+  * **How they get lost:** the deployed state file disappears if any deploy path omits it, and cache entries are deleted
+    by hand or evicted after 7 days unused.
+  * **Effect:** since R1, losing both **no longer opens a replay window**. News simply stays off until you commit a
+    fresh bootstrap (a version 2 trust file naming the current publication, with a near expiry).
+  * **Cost:** that commit is a production change each time. A persistent third anchor would make this rarer, and it is
+    deferred.
+* **Concurrent deploys (R3 option A, residual).** `update.yml` (group `stocklens-ledger`) and `market_data.yml` (group
+  `stocklens-market`) can still run at the same time; the concurrency groups were not changed.
+  * **What can happen:** if a manual `market_data.yml` run reads anchor N, `update.yml` then deploys N+1, and
+    `market_data.yml` deploys last, the site shows N, with live anchor N, until the next `update.yml` run.
+  * **It heals itself:** the cache anchor N+1 is higher, so N+1 is accepted again.
+  * **An attacker can't cause this:** `market_data.yml` never reads a candidate, and `update.yml` requires a sequence
+    above the highest anchor. The exception would need a cache-save failure **and** this race **and** a stolen token at
+    the same time.
+  * **Operating rule:** don't start `market_data.yml` by hand while `update.yml` is running. The same race already
+    exists today for the market data files.
+* **A signed export that was never published.** If someone gets both that file and the token, they can publish it
+  within 96 hours, while it is newer than the anchor. Delete unused exports; a newer export supersedes it.
+* **Deferred, with existing behaviour kept:**
+  * **R4, the order of the cache save:** the save happens in the build job, before the deploy, as originally planned.
+    The open questions (a failed deploy after the save, CDN lag) are still to be decided.
+  * **R5, unreadable anchors:** the build aborts the whole deploy, so the market data isn't published either until an
+    anchor can be read.
+  * **Conflicting anchors:** existing behaviour (nothing new is accepted).
+  * **An invalid trust file:** the command fails, so the build stops and nothing is deployed until the file is fixed.
+    `test_news_workflows.py` loads a committed trust file, so the test run catches a malformed one before it is merged.
+  * **Bootstrap window:** no maximum distance of `bootstrap_expires_at` into the future is enforced. Choose a near
+    expiry, such as 24 hours.
+* **Control of your GitHub account or of the `getstocklens.in` DNS** defeats these controls. Use passkey two-factor
+  authentication.
+* **The signing key** is protected by your vault password. **Never** use the Edge-test key `k_b23562049910c864` or its
+  test vault for real publishing; the tests refuse it in `news_trust.json`.
 
-The additional permissions required are **none**:
-* The live anchor is read over anonymous HTTPS from the public site.
-* Actions cache read and save need no `GITHUB_TOKEN` permission.
-* The read-only deploy key was already part of the approved design.
+## 7. What is in the workflows now, and what you still need to do
 
-The workflow changes needed later:
-1. A new file `news_trust.json` in `Arnavdev11/stock` holding your public key. The News Admin shows it under
-   **Publishing key → Copy public key**.
-2. In `update.yml` and `market_data.yml`, inside the existing build step:
-   * read the live anchor with `curl` (status 200 / 404 / other);
-   * restore the newest `news-anchor-` cache;
-   * check out `stocklens-news` with the deploy key, sparse, `persist-credentials: false`;
-   * run `python -m news_admin.publication decide …`;
-   * if it exits with code 2 (abort), stop before the deploy;
-   * if a new sequence was accepted, save the cache entry.
-3. Both workflows run their news steps under one shared concurrency group.
-4. A test in `Arnavdev11/stock` that fails if any workflow deploying Pages is missing the news step, so the anchor chain
-   can't be broken by mistake.
+**Implemented (dormant until `news_trust.json` exists), between "Build site folder" and "Upload Pages artifact":**
+* **Both workflows:**
+  * check that `news_trust.json` exists;
+  * restore the newest `news-anchor-` cache (read-only);
+  * run `news_publisher_web/ci/news_step.sh`. It reads the live `news_state.json` and `news.json` with `curl`
+    (200 = ok, 404 = absent, anything else = error), runs `decide`, and stops the deploy on exit code 2.
+* **`update.yml` only:**
+  * check out `Arnavdev11/stocklens-news` with the secret `NEWS_REPO_DEPLOY_KEY`, sparse (`news/approved_news.json`
+    only), without persisted credentials, and without stopping the build if it fails;
+  * use `accept` mode;
+  * save a new cache anchor.
+* **`market_data.yml`:** `carry-forward` mode only, with no news-repository access and no cache save.
+* **No new permissions.**
+* **`test_news_workflows.py`** fails if:
+  * any workflow other than `update.yml` can accept;
+  * `market_data.yml` gains news-repository access or a cache save;
+  * the display gate is opened;
+  * a workflow that deploys Pages lacks the news step;
+  * a test key is trusted.
 
-## 8. How this is tested now (development only)
+**Still to do, each by you or with your separate approval:**
+1. Create the private `Arnavdev11/stocklens-news` repository.
+2. Add its read-only deploy key: the public half in `stocklens-news`, the private half as the Actions secret
+   `NEWS_REPO_DEPLOY_KEY` in `Arnavdev11/stock`.
+3. Create the **real** publishing key in your real vault, and make the first real export.
+4. Commit `news_trust.json`, version 2, naming that first publication's `payload_sha256` with a near expiry.
+5. Publish it with the Publisher. The next `update.yml` run accepts it, and the anchor chain starts.
+6. Separately approve the website's news sections and opening the display gate, including the decision on NSE and BSE
+   rights.
 
-`tests/test_news_publication.py` builds real signatures with the browser's own WebCrypto code (run in Node.js). It then
-checks each rule above with the Python verifier:
+## 8. How this is tested
 
-* valid publications are accepted;
-* replays and rollbacks are refused;
-* an equal sequence with a different hash is refused;
-* stale and future exports are refused;
-* conflicting anchors are handled as described;
-* abort happens when the anchor can't be read;
-* the first publication works with and without `minimum_sequence`;
-* the fallback to the live snapshot works;
-* the display gate is respected;
-* tampered payloads, hashes, signatures, keys and audiences are refused;
-* private fields and unknown fields are refused;
-* repeated ids are refused.
+* **`test_news_publication.py`:**
+  * signatures made by the News Admin's own WebCrypto code, checked by the Python verifier;
+  * replay, rollback, conflicts, stale and future exports, abort, the floor, the display gate and tampering;
+  * private, unknown and repeated fields;
+  * **R1:**
+    * no automatic first publication;
+    * an exact bootstrap before its expiry is accepted; refused at and after expiry;
+    * old, newer and unpublished exports are refused against a named bootstrap;
+    * a claimed digest doesn't help;
+    * no anchor loss reopens a window;
+    * the version 2 trust-file checks;
+  * **R3:** carry-forward never accepts, and re-deploys only the exact anchored and verified publication.
+* **`test_news_workflows.py`:**
+  * the structure of both workflows;
+  * `news_step.sh` run end to end against a local-only server on 127.0.0.1 standing in for the site: bootstrap,
+    expired bootstrap, replay, carry-forward, a mismatched live publication, an unreadable anchor (exit 2), and the
+    cache-anchor fallback.

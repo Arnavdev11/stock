@@ -250,12 +250,14 @@ class IsolationTests(unittest.TestCase):
         with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
             self.assertNotIn("news_admin", f.read())
 
-    def test_no_workflow_and_no_site_file_uses_the_publisher_or_the_news_repository_yet(self):
+    def test_no_workflow_publishes_the_pages_and_the_site_has_no_news_display_yet(self):
+        # The website build's news step is checked in test_news_workflows.py. No workflow copies the News Admin or the Publisher page,
+        # and index.html has no news section yet (a later, separately approved step).
         wfdir = os.path.join(ROOT, ".github", "workflows")
         for name in sorted(os.listdir(wfdir)):
             with open(os.path.join(wfdir, name), encoding="utf-8") as f:
                 wf = f.read()
-            for needle in ("news_publisher_web", "StockLensNewsPublisher", "news_admin.publication", "stocklens-news", "news_trust", "NEWS_REPO_DEPLOY_KEY"):
+            for needle in ("StockLensNewsPublisher", "StockLensNewsAdmin", "news_admin_web/", ".slnvault"):
                 with self.subTest(workflow=name, needle=needle):
                     self.assertNotIn(needle, wf)
         with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:

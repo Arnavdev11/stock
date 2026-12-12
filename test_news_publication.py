@@ -55,9 +55,19 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(problems, [])
         return PB.state_text(doc, NOW)
 
-    def decide(self, candidate, live=("absent", None), cache=("absent", None), snapshot=None, display=True, trust=None):
+    def decide(self, candidate, live=("absent", None), cache=("absent", None), snapshot=None, display=True, trust=None, now=NOW, mode="accept"):
         return PB.decide(self.trust_text if trust is None else trust, None if candidate is None else self.f[candidate], live, cache,
-                         None if snapshot is None else self.f[snapshot], NOW, display)
+                         None if snapshot is None else self.f[snapshot], now, display, mode)
+
+    def digest(self, name):
+        return json.loads(self.f[name])["payload_sha256"]
+
+    def trust_v2(self, bootstrap=None, expires="2026-12-13T13:00:00+05:30", **extra):
+        """version 2 trust file; bootstrap = fixture name (its digest is named) or None (both fields null)"""
+        t = dict(json.loads(self.trust_text), version=2,
+                 bootstrap_payload_sha256=self.digest(bootstrap) if bootstrap else None, bootstrap_expires_at=expires if bootstrap else None)
+        t.update(extra)
+        return json.dumps(t)
 
     # ------------------------------------------------------------------------------------------ the file itself
     def test_browser_signatures_verify_in_python(self):
@@ -120,12 +130,115 @@ class PublicationTests(unittest.TestCase):
                 PB.load_trust(json.dumps(bad))
 
     # ------------------------------------------------------------------------------------------ replay decisions
-    def test_first_publication_is_accepted_and_writes_the_anchor(self):
-        r = self.decide("p100")
-        self.assertEqual((r["action"], r["accepted"], r["new_anchor"]), ("accept", 100, True))
-        st = PB.parse_state(r["state"])
-        self.assertEqual(st["sequence"], 100)
-        self.assertEqual(r["news"], self.f["p100"].decode())
+    # ------------------------------------------------------------------------------------------ R1: no automatic first publication
+    def test_no_anchor_and_no_bootstrap_fails_closed_even_for_a_fresh_valid_export(self):
+        for trust in (self.trust_text, self.trust_v2(None)):                       # version 1, and version 2 with null bootstrap
+            for name in ("p100", "p200", "p500_empty"):
+                r = self.decide(name, trust=trust)
+                self.assertEqual((r["action"], r["news"], r["state"], r["new_anchor"]), ("none", None, None, False), name)
+                self.assertIn("no owner-named bootstrap", " ".join(r["reasons"]))
+
+    def test_the_owner_named_bootstrap_is_accepted_before_its_expiry_and_writes_the_anchor(self):
+        r = self.decide("p200", trust=self.trust_v2("p200"))
+        self.assertEqual((r["action"], r["accepted"], r["new_anchor"]), ("accept", 200, True))
+        self.assertEqual(PB.parse_state(r["state"])["sequence"], 200)
+        self.assertEqual(r["news"], self.f["p200"].decode())
+
+    def test_the_bootstrap_is_refused_at_and_after_its_expiry(self):
+        for expires in ("2026-12-12T13:00:00+05:30", "2026-12-12T12:59:59+05:30", "2026-01-01T00:00:00+05:30"):
+            r = self.decide("p200", trust=self.trust_v2("p200", expires=expires))
+            self.assertEqual(r["action"], "none", expires)
+            self.assertIn("bootstrap expired", " ".join(r["reasons"]))
+
+    def test_only_the_exact_named_publication_is_accepted_old_newer_or_unpublished_ones_are_refused(self):
+        trust = self.trust_v2("p200")
+        for name in ("p100", "p200_other", "p500_empty", "p800_unicode"):          # older, same number, newer unpublished, other
+            r = self.decide(name, trust=trust)
+            self.assertEqual(r["action"], "none", name)
+            self.assertIn("not the owner-named bootstrap", " ".join(r["reasons"]), name)
+
+    def test_the_digest_is_recomputed_a_claimed_digest_does_not_help(self):
+        doc = json.loads(self.f["p100"])
+        doc["payload_sha256"] = self.digest("p200")                                # claims the named digest, content is p100
+        forged = PB.canonical(doc).encode()
+        self.f["forged_claim"] = forged
+        try:
+            r = self.decide("forged_claim", trust=self.trust_v2("p200"))
+            self.assertEqual(r["action"], "none")
+            self.assertIn("changed after signing", " ".join(r["reasons"]))
+        finally:
+            del self.f["forged_claim"]
+
+    def test_the_bootstrap_cannot_pass_other_checks(self):
+        for name in ("p600_private", "p900_otherkey", "p700_dupe"):
+            t = self.trust_v2(None)
+            t = json.loads(t)
+            t["bootstrap_payload_sha256"], t["bootstrap_expires_at"] = self.digest(name), "2026-12-13T13:00:00+05:30"
+            self.assertEqual(self.decide(name, trust=json.dumps(t))["action"], "none", name)
+        r = self.decide("p100", trust=self.trust_v2("p100", minimum_sequence=150))
+        self.assertIn("below the trusted minimum", " ".join(r["reasons"]))
+
+    def test_the_bootstrap_is_ignored_once_an_anchor_exists(self):
+        trust = self.trust_v2("p100")                                              # names an OLDER publication
+        r = self.decide("p100", live=("ok", self.state_of("p200")), trust=trust)
+        self.assertEqual(r["action"], "none")
+        self.assertIn("replay", " ".join(r["reasons"]))
+        self.assertEqual(self.decide("p200", live=("ok", self.state_of("p200")), trust=trust)["action"], "accept")
+
+    def test_anchor_loss_after_normal_operation_does_not_reopen_a_replay_window(self):
+        # U1: the site ran with an anchor, both anchors are lost, a thief replays a recent older or unpublished export
+        for trust in (self.trust_text, self.trust_v2(None), self.trust_v2("p200", expires="2026-12-12T08:00:00+05:30")):
+            for name in ("p100", "p200", "p500_empty"):
+                self.assertEqual(self.decide(name, trust=trust)["action"], "none", name)
+
+    def test_trust_file_version_2_checks(self):
+        t = json.loads(self.trust_v2("p200"))
+        bad = [dict(t, bootstrap_expires_at=None), dict(t, bootstrap_payload_sha256=None), dict(t, bootstrap_payload_sha256="ABC"),
+               dict(t, bootstrap_payload_sha256=t["bootstrap_payload_sha256"].upper()), dict(t, bootstrap_expires_at="2026-12-13"),
+               dict(t, bootstrap_expires_at="2026-12-13T13:00:00Z"), dict(t, version=3), dict(t, version=1),
+               {k: v for k, v in t.items() if k != "bootstrap_expires_at"}, dict(json.loads(self.trust_text), bootstrap_payload_sha256=None)]
+        for b in bad:
+            with self.assertRaises(ValueError, msg=json.dumps(b)[:120]):
+                PB.load_trust(json.dumps(b))
+        self.assertIsNone(PB.load_trust(self.trust_text)["bootstrap"])
+        self.assertIsNone(PB.load_trust(self.trust_v2(None))["bootstrap"])
+        self.assertEqual(PB.load_trust(json.dumps(t))["bootstrap"][0], self.digest("p200"))
+
+    # ------------------------------------------------------------------------------------------ R3: carry-forward mode (market_data.yml)
+    def test_carry_forward_never_accepts_a_candidate(self):
+        for trust in (self.trust_text, self.trust_v2("p300_stale"), self.trust_v2("p200")):
+            for live in (("absent", None), ("ok", self.state_of("p100"))):
+                r = self.decide("p200", live=live, trust=trust, mode="carry-forward")
+                self.assertNotEqual(r["action"], "accept")
+                self.assertFalse(r["new_anchor"])
+                self.assertIn("carry-forward mode", " ".join(r["reasons"]))
+
+    def test_carry_forward_redeploys_only_the_exact_anchored_verified_publication(self):
+        anchor = self.state_of("p200")
+        r = self.decide(None, live=("ok", anchor), snapshot="p200", mode="carry-forward")
+        self.assertEqual((r["action"], r["accepted"], r["news"]), ("keep", 200, self.f["p200"].decode()))
+        self.assertEqual(r["state"].strip(), anchor.strip(), "the anchor is carried unchanged")
+        for snap in ("p100", "p200_other", "p900_otherkey", "p600_private"):         # older, same number other content, wrong key, invalid
+            r = self.decide(None, live=("ok", anchor), snapshot=snap, mode="carry-forward")
+            self.assertEqual((r["action"], r["news"]), ("none", None), snap)
+            self.assertEqual(PB.parse_state(r["state"])["sequence"], 200, "the anchor is still carried")
+
+    def test_carry_forward_uses_the_higher_anchor_so_a_stale_live_copy_is_not_redeployed(self):
+        r = self.decide(None, live=("ok", self.state_of("p100")), cache=("ok", self.state_of("p200")), snapshot="p100", mode="carry-forward")
+        self.assertEqual((r["action"], r["news"]), ("none", None))
+        self.assertEqual(PB.parse_state(r["state"])["sequence"], 200)
+
+    def test_carry_forward_without_any_anchor_deploys_no_news_and_no_state(self):
+        r = self.decide(None, snapshot="p200", trust=self.trust_v2("p200"), mode="carry-forward")
+        self.assertEqual((r["action"], r["news"], r["state"]), ("none", None, None))
+
+    def test_carry_forward_keeps_the_existing_abort_when_no_anchor_can_be_read(self):
+        r = self.decide(None, live=("error", None), cache=("absent", None), mode="carry-forward")
+        self.assertEqual(r["action"], "abort")
+
+    def test_unknown_mode_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.decide("p200", mode="publish")
 
     def test_newer_publication_is_accepted(self):
         r = self.decide("p200", live=("ok", self.state_of("p100")))
@@ -182,7 +295,11 @@ class PublicationTests(unittest.TestCase):
         r = self.decide("p100", trust=json.dumps(t))
         self.assertEqual(r["action"], "none")
         self.assertIn("below the trusted minimum", " ".join(r["reasons"]))
-        self.assertEqual(self.decide("p200", trust=json.dumps(t))["action"], "accept")
+        anchor = ("ok", self.state_of("p100"))
+        self.assertEqual(self.decide("p200", live=anchor, trust=json.dumps(t))["action"], "accept")
+        t2 = json.loads(self.trust_v2("p100"))
+        t2["minimum_sequence"] = 150
+        self.assertEqual(self.decide("p100", trust=json.dumps(t2))["action"], "none", "a bootstrap below the floor is refused")
 
     def test_abort_when_the_last_accepted_state_cannot_be_read(self):
         for live, cache in ((("error", None), ("error", None)), (("error", None), ("absent", None)), (("absent", None), ("error", None)),
@@ -209,7 +326,7 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual((r["action"], r["news"]), ("none", None))
 
     def test_display_gate(self):
-        r = self.decide("p100", display=False)
+        r = self.decide("p100", display=False, trust=self.trust_v2("p100"))
         self.assertEqual(r["action"], "accept")
         self.assertIsNone(r["news"])
         self.assertIsNotNone(r["state"], "the anchor is deployed even while display is off")
@@ -232,6 +349,23 @@ class PublicationTests(unittest.TestCase):
         r = run("verify", "--trust", paths["trust"], "--file", paths["p200"])
         self.assertEqual(r.returncode, 0)
         self.assertTrue(json.loads(r.stdout)["valid"])
+        # carry-forward refuses a candidate argument outright, and redeploys the anchored live publication
+        r = run("decide", "--mode", "carry-forward", "--trust", paths["trust"], "--candidate", paths["p200"], "--out", out)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("not allowed in carry-forward mode", r.stderr)
+        r = run("decide", "--mode", "carry-forward", "--trust", paths["trust"], "--live-state", anchor, "--live-state-status", "ok",
+                "--live-snapshot", paths["p200"], "--display-approved", "true", "--out", out, "--now", "2026-12-12T13:00:00+05:30")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        res = json.loads(r.stdout)
+        self.assertEqual((res["action"], res["mode"], res["new_anchor"]), ("keep", "carry-forward", False))
+        with open(os.path.join(out, "news.json"), "rb") as f:
+            self.assertEqual(f.read(), self.f["p200"])
+        # first publication without a bootstrap: no news, no state (R1)
+        out2 = os.path.join(self.tmp, "site2")
+        r = run("decide", "--trust", paths["trust"], "--candidate", paths["p200"], "--display-approved", "true", "--out", out2, "--now", "2026-12-12T13:00:00+05:30")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["action"], "none")
+        self.assertFalse(os.path.exists(os.path.join(out2, "news.json")) or os.path.exists(os.path.join(out2, "news_state.json")))
 
 
 class P256Tests(unittest.TestCase):
