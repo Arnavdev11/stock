@@ -1,6 +1,6 @@
 # StockLens News Admin (offline page): user guide
 
-One file, `StockLensNewsAdmin.html`, opened in Microsoft Edge on your computer.
+One file, `StockLensNewsAdmin-Final.html`, opened in Microsoft Edge on your computer. It is version 1.0.1, the version shown in the page's header.
 
 - **No installation.** There is no Python, no server, no background program and no network port.
 - **No internet.** The page's own security policy makes the browser block every connection it tries to make.
@@ -12,7 +12,7 @@ One file, `StockLensNewsAdmin.html`, opened in Microsoft Edge on your computer.
 1. **Check the file.** In PowerShell, in the folder that holds it, run:
 
    ```
-   Get-FileHash .\StockLensNewsAdmin.html -Algorithm SHA256
+   Get-FileHash .\StockLensNewsAdmin-Final.html -Algorithm SHA256
    ```
 
    The hash must match the one you were given. Check it again whenever you get a new version.
@@ -24,9 +24,10 @@ One file, `StockLensNewsAdmin.html`, opened in Microsoft Edge on your computer.
 
 ## 2. Open the page and create a vault
 
-1. Right-click `StockLensNewsAdmin.html`, then **Open with → Microsoft Edge**.
+1. Right-click `StockLensNewsAdmin-Final.html`, then **Open with → Microsoft Edge**.
 2. Under **Create a new vault**, type the admin password twice. It needs at least 12 characters; a phrase of 5–6 random words
    is best. **It cannot be recovered.**
+3. If Edge offers to save the password, choose **Never**. Keep the password in a password manager you trust instead.
 
 ![Start screen](docs/01-start.png)
 
@@ -89,6 +90,16 @@ What happens on import:
    Pending.
 
 ![Item review](docs/04-item.png)
+
+Other decisions:
+- **Reject** needs a private reason. Rejected items are listed under **Rejected**, and **Restore to pending** brings one back.
+- **Move back to pending** withdraws an approval.
+- **Activity** lists every action with its time (added, edited, approved, rejected, restored, unapproved). It never records
+  your notes or reasons.
+- **Add one item** enters a single announcement or headline by hand. All four kinds are supported: NSE/BSE announcement,
+  company press release, official press release and media news.
+
+![Activity](docs/09-activity.png)
 
 ![Pending list](docs/03-pending.png)
 

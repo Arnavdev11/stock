@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
 
 const ROOT = path.join(__dirname, "..");
-const NA = require(path.join(ROOT, "news_admin_web", "src", "core.js"));
+const NA = require("./news_admin_web_load.js")();
 const V = NA.vault;
 const DIRECTORY = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "news_admin", "stock_directory_sample.json"), "utf8"));
 const PW = "correct horse battery 42";

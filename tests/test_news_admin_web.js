@@ -7,7 +7,7 @@ const fs = require("fs"), path = require("path"), crypto = require("crypto");
 
 const ROOT = path.join(__dirname, "..");
 const WEB = path.join(ROOT, "news_admin_web");
-const NA = require(path.join(WEB, "src", "core.js"));
+const NA = require("./news_admin_web_load.js")();
 const SAMPLES = path.join(WEB, "samples");
 const DIRECTORY = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "news_admin", "stock_directory_sample.json"), "utf8"));
 const NOW = new Date("2026-12-12T13:00:00+05:30");

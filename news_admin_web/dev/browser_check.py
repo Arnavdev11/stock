@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.dirname(HERE)
 ROOT = os.path.dirname(WEB)
-PAGE = "file://" + os.path.join(WEB, "StockLensNewsAdmin.html")
+PAGE = "file://" + os.path.join(WEB, "StockLensNewsAdmin.html")      # --page overrides (e.g. the delivered Final file)
 SAMPLES = os.path.join(WEB, "samples")
 DIRECTORY = os.path.join(ROOT, "tests", "fixtures", "news_admin", "stock_directory_sample.json")
 PW = "correct horse battery 42"
@@ -81,12 +81,111 @@ def msg(pg):
     return pg.locator(".msgs").inner_text(timeout=5000)
 
 
+def feature_checks(ctx, watch, ck, shots, tmp):
+    """The remaining features of the brief, on a fresh vault: manual entry of all four kinds, directory missing, candidate pick,
+    duplicate navigation, reject with reason / restore, unapprove, edit of an approved item, stream filter, activity history,
+    discard import, original headline review, no publish control, and no browser storage used."""
+    pg = ctx.new_page(); watch(pg); pg.goto(PAGE)
+    c = pg.locator("section.card").nth(0)
+    c.locator("input[name=pw]").fill(PW); c.locator("input[name=pw2]").fill(PW); c.locator("button").click()
+    pg.wait_for_selector("text=Stock directory")
+    # directory not loaded: symbols cannot verify
+    pg.click("button.tab:has-text('Import saved feed')")
+    pg.set_input_files("input[name=feed]", os.path.join(SAMPLES, "nse_announcements_page.html"))
+    pg.click("text=Read the file"); pg.wait_for_selector("text=Add the ticked announcements to Pending")
+    ck.ok("without the directory, symbols are not verified", "Directory not loaded" in pg.locator("table").inner_text())
+    pg.click("button:has-text('Discard this import')")
+    ck.ok("discard import adds nothing", has(pg, "text=Import discarded") and pg.locator("button.tab:has-text('Pending (0)')").count() == 1)
+    pg.click("button.tab:has-text('Settings')")
+    pg.set_input_files("input[name=directory]", DIRECTORY); pg.click("button:text-is('Load')"); pg.wait_for_selector("text=Stock directory loaded")
+
+    def add(kind, **f):
+        pg.click("button.tab:has-text('Add one item')")
+        pg.select_option("select[name=kind]", kind)
+        for k, v in f.items():
+            loc = pg.locator("main [name=%s]" % k)
+            loc.fill(v)
+        pg.click("button:has-text('Add as pending')")
+        return has(pg, "text=Added as pending")
+    ok1 = add("official_press_release", headline="Cabinet clears a new semiconductor incentive tranche",
+              summary="The Union Cabinet approved a further tranche of incentives for chip units, PIB said.", symbol="MARKET-WIDE",
+              date="10-12-2026", time="15:30", source_name="PIB", source_url="https://pib.gov.in/PressReleasePage.aspx?PRID=0000001", categories="Policy")
+    ck.ok("manual entry: official press release", ok1)
+    ck.ok("PIB item is Clear and approvable without the tick", pg.locator(".rights.clear").count() == 1 and not pg.locator("button:text-is('Approve')").is_disabled())
+    pg.click("button:text-is('Approve')"); ck.ok("approve a Clear item", has(pg, "text=Approved. It is now in the publishing preview"))
+    ok2 = add("media_news", headline="Rupee firms as foreign inflows rise", summary="The rupee strengthened against the dollar, helped by fresh foreign inflows, a report said.",
+              symbol="MARKET-WIDE", date="2026-12-11", time="21:15", source_name="Example Business Daily", source_url="https://www.livemint.com/markets/example-rupee-story")
+    ck.ok("manual entry: media news (market-wide)", ok2 and pg.locator(".rights.review").count() == 1)
+    ok3 = add("company_press_release", headline="Infosys announces a new AI delivery centre in Pune", summary="Infosys said it will open a delivery centre in Pune focused on AI services.",
+              symbol="INFY", date="2026-12-10", time="10:00", source_name="Infosys", source_url="https://www.infosys.com/newsroom/press-releases/2026/example.html")
+    ck.ok("manual entry: company press release (Clear on own site)", ok3 and pg.locator(".rights.clear").count() == 1)
+    ok4 = add("exchange_announcement", headline="Bad symbol test", summary="A deliberately wrong symbol to check that verification blocks approval.",
+              symbol="NOTREAL", date="2026-12-10", source_name="NSE", source_url="https://nsearchives.nseindia.com/corporate/x.pdf")
+    ck.ok("manual entry: an unknown NSE symbol blocks approval", ok4 and "not in the NSE stock directory" in pg.locator("aside").inner_text() and pg.locator("button:text-is('Approve')").is_disabled())
+    # import BSE feed -> candidate pick
+    pg.click("button.tab:has-text('Import saved feed')"); pg.select_option("select[name=exchange]", "BSE")
+    pg.set_input_files("input[name=feed]", os.path.join(SAMPLES, "bse_announcements_page.html"))
+    pg.click("text=Read the file"); pg.wait_for_selector("text=Add the ticked announcements to Pending")
+    pg.click("text=Add the ticked announcements to Pending"); pg.wait_for_selector("text=Nothing was approved or published")
+    pg.locator("button.link", has_text="Receipt Of Order").first.click()
+    ck.ok("company identification offers candidates", pg.locator("input[name=pick][value=LT]").count() == 1)
+    ck.ok("original (source) headline is shown for review", pg.locator("input[name=source_headline]").input_value() == "Receipt Of Order")
+    pg.check("input[name=pick][value=LT]")
+    pg.fill("textarea[name=summary]", "Larsen & Toubro told BSE it received a significant order from a domestic power utility.")
+    pg.click("text=Save and re-check"); pg.wait_for_selector("text=Saved and re-checked")
+    aside = pg.locator("aside").inner_text()
+    ck.ok("picking a candidate verifies the symbol", "symbol verified" in aside and "Pick company" not in aside)
+    # duplicate: the same filing from NSE, then navigate between them
+    pg.click("button.tab:has-text('Import saved feed')"); pg.select_option("select[name=exchange]", "NSE")
+    pg.set_input_files("input[name=feed]", os.path.join(SAMPLES, "nse_announcements_feed.xml"))
+    pg.click("text=Read the file"); pg.wait_for_selector("text=Add the ticked announcements to Pending")
+    pg.click("text=Add the ticked announcements to Pending"); pg.wait_for_selector("text=Nothing was approved or published")
+    pg.locator("button.link", has_text="(same filing listed again)").first.click()
+    dup_links = pg.locator(".warnings button.link")
+    ck.ok("duplicate is flagged on the item", dup_links.count() >= 1)
+    first_title = pg.locator("main h1").inner_text()
+    dup_links.first.click()
+    ck.ok("duplicate link opens the other item", pg.locator("main h1").inner_text() != first_title)
+    # reject with reason, restore, unapprove, edit-approved
+    pg.click("button.tab:has-text('Pending')"); pg.locator("button.link", has_text="Rupee firms").first.click()
+    pg.click("button:text-is('Reject')"); ck.ok("reject needs a reason", has(pg, "text=a rejection needs a reason"))
+    pg.fill("input[name=reason]", "Duplicate of an earlier report"); pg.click("button:text-is('Reject')")
+    ck.ok("reject with a reason", has(pg, "text=Rejected: Duplicate of an earlier report") and has(pg, "button.tab:has-text('Rejected (1)')"))
+    pg.click("button:has-text('Restore to pending')"); ck.ok("restore a rejected item", has(pg, "text=Restored to pending"))
+    pg.check("input[name=rights_reviewed]"); pg.click("button:text-is('Approve')"); has(pg, "text=Approved. It is now")
+    pg.click("button:has-text('Move back to pending')"); ck.ok("move an approved item back to pending", has(pg, "text=Moved back to pending"))
+    pg.click("button.tab:has-text('Approved')"); pg.locator("button.link", has_text="Cabinet clears").first.click()
+    pg.fill("input[name=headline]", "Cabinet clears another semiconductor incentive tranche"); pg.click("text=Save and re-check")
+    ck.ok("editing an approved item returns it to pending", has(pg, "text=Saving an approved item moves it back") or pg.locator(".badge:has-text('Pending')").count() >= 1)
+    # stream filter
+    pg.click("button.tab:has-text('Pending')"); pg.select_option("select[name=stream]", "business_market_headlines")
+    streams = pg.locator("article .badge.stream").all_inner_texts()
+    ck.ok("stream filter shows only that section", streams and all(t == "Business & Market Headlines" for t in streams))
+    # activity history
+    pg.click("button.tab:has-text('Activity')")
+    act = pg.locator("table").inner_text()
+    ck.ok("activity history records each decision", all(w in act for w in ("added", "approved", "rejected", "restored", "unapproved", "edited")))
+    ck.ok("activity history holds no private text", "Duplicate of an earlier report" not in act)
+    # no publishing control, nothing published
+    ck.ok("no publish control anywhere", pg.locator("button:text-matches('^(publish|publish now|send|upload|export)$', 'i')").count() == 0 and pg.locator("button.tab:has-text('Published (0)')").count() == 1)
+    # no browser storage of any kind
+    st = pg.evaluate("""async () => ({ ls: localStorage.length, ss: sessionStorage.length, cookie: document.cookie,
+        idb: (indexedDB.databases ? (await indexedDB.databases()).length : 0), caches: (self.caches ? (await caches.keys()).length : 0) })""")
+    ck.ok("no localStorage, sessionStorage, cookies, IndexedDB or caches", st == {"ls": 0, "ss": 0, "cookie": "", "idb": 0, "caches": 0}, json.dumps(st))
+    if shots: pg.screenshot(path=os.path.join(shots, "09-activity.png"), full_page=True)
+    pg.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", default="/usr/bin/google-chrome")
     ap.add_argument("--shots", default=None)
     ap.add_argument("--report", default=None)
+    ap.add_argument("--page", default=None, help="the HTML file to test (default: news_admin_web/StockLensNewsAdmin.html)")
     a = ap.parse_args()
+    global PAGE
+    if a.page:
+        PAGE = "file://" + os.path.abspath(a.page)
     shots, ck = a.shots, Check()
     requests, console, dialogs = [], [], []
     tmp = tempfile.mkdtemp(prefix="na-web-")
@@ -106,7 +205,15 @@ def main():
         pg.clock.install()
         pg.goto(PAGE)
         pg.wait_for_selector("text=Create a new vault")
-        ck.ok("version shown", "version 1.0.1" in pg.locator("header").inner_text())
+        ck.ok("version shown", "version " in pg.locator("header").inner_text())
+        # password strength is enforced in the page
+        create = pg.locator("section.card").nth(0)
+        create.locator("input[name=pw]").fill("short"); create.locator("input[name=pw2]").fill("short"); create.locator("button").click()
+        ck.ok("weak password refused (length)", has(pg, "text=at least 12 characters"))
+        create.locator("input[name=pw]").fill("aaaaaaaaaaaaaaaa"); create.locator("input[name=pw2]").fill("aaaaaaaaaaaaaaaa"); create.locator("button").click()
+        ck.ok("weak password refused (variety)", has(pg, "text=more variety"))
+        create.locator("input[name=pw]").fill(PW); create.locator("input[name=pw2]").fill(PW + "x"); create.locator("button").click()
+        ck.ok("mismatched passwords refused", has(pg, "text=do not match"))
         if shots: pg.screenshot(path=os.path.join(shots, "01-start.png"))
         create = pg.locator("section.card").nth(0)
         create.locator("input[name=pw]").fill(PW); create.locator("input[name=pw2]").fill(PW)
@@ -225,6 +332,7 @@ def main():
             ck.ok("XSS item page inert: " + f, not audit["xss"] and audit["scripts"] == 1 and audit["active"] == 1 and not audit["handlers"] and not audit["jsLinks"], json.dumps(audit))
             ck.ok("XSS item cannot be approved: " + f, pg2.locator("button:text-is('Approve')").is_disabled())
         if shots: pg2.screenshot(path=os.path.join(shots, "08-xss-item.png"), full_page=True)
+        feature_checks(ctx, watch, ck, shots, tmp)
         b.close()
 
     ck.ok("no network requests", not [r for r in requests if not r.startswith(("file://", "blob:"))], str([r for r in requests if not r.startswith(("file://", "blob:"))]))

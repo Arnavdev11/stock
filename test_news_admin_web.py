@@ -62,18 +62,46 @@ process.stdout.write(JSON.stringify(out));
 """
 
 
+FINAL = os.path.join(WEB, "StockLensNewsAdmin-Final.html")
+
+
+def run_node(suite, html=None):
+    env = dict(os.environ)
+    env.pop("NA_HTML", None)
+    if html:
+        env["NA_HTML"] = html                       # run the suite against the code inside a built page, not the source
+    return subprocess.run([NODE, os.path.join(ROOT, "tests", suite)], capture_output=True, text=True, timeout=900, cwd=ROOT, env=env)
+
+
 class NodeSuiteTests(unittest.TestCase):
     @needs_node
     def test_node_suite_passes(self):
-        r = subprocess.run([NODE, os.path.join(ROOT, "tests", "test_news_admin_web.js")], capture_output=True, text=True, timeout=600, cwd=ROOT)
+        r = run_node("test_news_admin_web.js")
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
         self.assertIn("# fail 0", r.stdout)
 
     @needs_node
     def test_node_security_suite_passes(self):
-        r = subprocess.run([NODE, os.path.join(ROOT, "tests", "test_news_admin_web_security.js")], capture_output=True, text=True, timeout=900, cwd=ROOT)
+        r = run_node("test_news_admin_web_security.js")
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
         self.assertIn("# fail 0", r.stdout)
+
+    @needs_node
+    def test_both_node_suites_pass_against_the_delivered_final_page(self):
+        for suite in ("test_news_admin_web.js", "test_news_admin_web_security.js"):
+            with self.subTest(suite=suite):
+                r = run_node(suite, FINAL)
+                self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
+                self.assertIn("# fail 0", r.stdout)
+
+    def test_the_final_page_is_the_built_page(self):
+        with open(FINAL, "rb") as a, open(os.path.join(WEB, "StockLensNewsAdmin.html"), "rb") as b:
+            self.assertEqual(a.read(), b.read())
+
+    def test_version_1_0_1_is_kept_untouched(self):
+        import hashlib
+        with open(os.path.join(WEB, "backup", "StockLensNewsAdmin-1.0.1.html"), "rb") as f:
+            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), "34e6b9d4f25ee7a7b4e851bbce2412657011fe08d3eb133c0ae557f67f07238b")
 
     def test_the_previous_page_is_kept_untouched_as_a_backup(self):
         import hashlib
