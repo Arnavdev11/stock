@@ -9,13 +9,15 @@
  *   feeds       saved NSE/BSE feed files (RSS/Atom XML, saved HTML pages) -> drafts; untrusted input, parsed as text only
  *   items       draft -> pending item; approve / reject / restore / edit; publishing preview (public fields only)
  *   vault       encrypted vault file (PBKDF2-SHA256 600,000 -> AES-256-GCM), WebCrypto only
+ *   publication signed snapshot for publishing: canonical JSON, envelope checks, signature check, diff, duplicates
+ *   signing     ECDSA P-256 signing key kept wrapped inside the vault; signs exports
  *
  * The rules are a port of the Python news_admin package (phase 1); the tests check both against the same cases.
  */
 (function (root) {
   "use strict";
   var NA = {};
-  NA.VERSION = "1.0.1";
+  NA.VERSION = "1.1.0";
   NA.SCHEMA_VERSION = 1;
 
   // ------------------------------------------------------------------------------------------------ text
@@ -724,6 +726,7 @@
     if (!st || st.schema_version !== NA.SCHEMA_VERSION || !Array.isArray(st.items) || !Array.isArray(st.events)) throw new Error("the vault's contents are not a News Admin database");
     st.items.forEach(function (it) { var bad = I.checkItem(it); if (bad.length) throw new Error("the vault holds a malformed item (" + bad[0] + ")"); });
     if (st.directory !== null) D.fromDoc(st.directory);
+    if (st.signing !== undefined) G.checkRecord(st.signing);
     return st;
   };
 
@@ -1102,7 +1105,7 @@
   async function wrapNew(password, raw) {
     var salt = rand(V.SALT_BYTES), iv = rand(V.IV_BYTES);
     var wrapped = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: KEY_AAD }, await kek(password, salt, V.ITERATIONS), raw));
-    var dataKey = await subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+    var dataKey = await subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt", "wrapKey", "unwrapKey"]);
     raw.fill(0);
     return { dataKey: dataKey, kdf: { name: "PBKDF2", hash: "SHA-256", iterations: V.ITERATIONS, salt: b64(salt) }, key: { iv: b64(iv), wrapped: b64(wrapped) } };
   }
@@ -1174,7 +1177,7 @@
     var doc = parseDoc(text);
     if (typeof password !== "string" || !password || password.length > V.MAX_PASSWORD) throw new Error("cannot open: wrong password or damaged file");
     var raw = await unwrapRaw(doc, password);
-    var dataKey = await subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+    var dataKey = await subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt", "wrapKey", "unwrapKey"]);
     raw.fill(0);
     var gz;
     try { gz = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: doc._bytes.dataIv, additionalData: aad(doc) }, dataKey, doc._bytes.ciphertext)); }
@@ -1187,6 +1190,229 @@
   };
   /* in-memory lock: state sealed with the same key, then the caller drops key and state */
   V.lockInMemory = async function (key, state) { return V.seal(key, state); };
+
+
+  // ------------------------------------------------------------------------------------------------ publication (signed snapshots)
+  /*
+   * A publication is a full snapshot of the approved public records, signed with the owner's ECDSA P-256 key:
+   *   {format, version, payload:{audience, key_id, sequence, exported_at, count, items}, payload_sha256, signature, public_key}
+   * The file text is the canonical JSON of that object (keys sorted, no whitespace), so a reader can insist on the exact bytes:
+   * no duplicate keys, no extra whitespace, nothing a second parser could read differently. The website build (Python) applies
+   * the same rules and decides about replay against state the news token cannot write (REPLAY_PROTECTION.md).
+   */
+  var P = NA.publication = {
+    FORMAT: "stocklens-news-publication", VERSION: 1, AUDIENCE: "getstocklens.in",
+    MAX_BYTES: 4 * 1024 * 1024, MAX_ITEMS: 5000, MAX_AGE_HOURS: 96, MAX_FUTURE_MINUTES: 10,
+    TOP_KEYS: ["format", "version", "payload", "payload_sha256", "signature", "public_key"],
+    PAYLOAD_KEYS: ["audience", "key_id", "sequence", "exported_at", "count", "items"],
+    KEY_ID_RE: /^k_[0-9a-f]{16}$/, SHA_RE: /^[0-9a-f]{64}$/, SPKI_B64_LEN: 124, SIG_BYTES: 64
+  };
+  /* canonical JSON: sorted keys, no whitespace; only strings, safe integers, booleans, null, arrays and plain objects */
+  P.canonical = function canon(v) {
+    if (v === null) return "null";
+    if (typeof v === "string") return JSON.stringify(v);
+    if (typeof v === "boolean") return v ? "true" : "false";
+    if (typeof v === "number") { if (!Number.isSafeInteger(v)) throw new Error("canonical: only safe integers are allowed"); return String(v); }
+    if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+    if (typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) {
+      return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}";
+    }
+    throw new Error("canonical: unsupported value");
+  };
+  P.keyIdOf = async function (spkiBytes) { return "k_" + (await NA.sha256Hex(spkiBytes)).slice(0, 16); };
+  /* newest first; ties by id, so every export of the same items has the same order */
+  P.sortItems = function (items) {
+    return items.slice().sort(function (a, b) {
+      var x = String(a.published_at), y = String(b.published_at);
+      return x < y ? 1 : x > y ? -1 : (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    });
+  };
+  /* text -> {doc, problems}. Structure and every record only; no cryptography (see P.verify). */
+  P.parse = function (text) {
+    if (typeof text !== "string") return { doc: null, problems: ["not_text"] };
+    if (utf8(text).length > P.MAX_BYTES) return { doc: null, problems: ["too_large: over " + P.MAX_BYTES + " bytes"] };
+    var doc;
+    try { doc = JSON.parse(text); } catch (e) { return { doc: null, problems: ["not_json: the file is not valid JSON"] }; }
+    var p = P.shapeProblems(doc);
+    if (p.length) return { doc: null, problems: p };
+    var canonical;
+    try { canonical = P.canonical(doc); } catch (e) { return { doc: null, problems: ["not_canonical: " + e.message] }; }
+    if (canonical !== text) return { doc: null, problems: ["not_canonical: the file is not in the exact signed form (edited, re-formatted or holds duplicate keys)"] };
+    return { doc: doc, problems: [] };
+  };
+  P.shapeProblems = function (doc) {
+    if (!exactKeys(doc, P.TOP_KEYS)) return ["envelope: the top-level fields must be exactly " + P.TOP_KEYS.join(", ")];
+    var p = [];
+    if (doc.format !== P.FORMAT) p.push("format: not a StockLens news publication");
+    if (doc.version !== P.VERSION) p.push("version: unsupported");
+    if (typeof doc.payload_sha256 !== "string" || !P.SHA_RE.test(doc.payload_sha256)) p.push("payload_sha256: not a SHA-256 hex digest");
+    if (typeof doc.signature !== "string" || !B64_RE.test(doc.signature) || doc.signature.length !== 88) p.push("signature: not a 64-byte base64 signature");
+    if (typeof doc.public_key !== "string" || !B64_RE.test(doc.public_key) || doc.public_key.length !== P.SPKI_B64_LEN) p.push("public_key: not a P-256 public key");
+    var pl = doc.payload;
+    if (!exactKeys(pl, P.PAYLOAD_KEYS)) { p.push("payload: the fields must be exactly " + P.PAYLOAD_KEYS.join(", ")); return p; }
+    if (pl.audience !== P.AUDIENCE) p.push("audience: this publication is not for " + P.AUDIENCE);
+    if (typeof pl.key_id !== "string" || !P.KEY_ID_RE.test(pl.key_id)) p.push("key_id: not valid");
+    if (!Number.isSafeInteger(pl.sequence) || pl.sequence < 1) p.push("sequence: must be a positive integer");
+    if (typeof pl.exported_at !== "string" || !STAMP_RE.test(pl.exported_at)) p.push("exported_at: not an IST timestamp");
+    if (!Array.isArray(pl.items)) { p.push("items: must be a list"); return p; }
+    if (pl.items.length > P.MAX_ITEMS) p.push("items: more than " + P.MAX_ITEMS);
+    if (pl.count !== pl.items.length) p.push("count: does not match the number of items");
+    var seen = new Set();
+    for (var i = 0; i < pl.items.length && p.length < 20; i++) {
+      var bad = I.validatePublic(pl.items[i]);
+      if (bad.length) p.push("item " + (i + 1) + ": " + bad.join("; "));
+      else if (seen.has(pl.items[i].id)) p.push("item " + (i + 1) + ": repeated id " + pl.items[i].id);
+      else seen.add(pl.items[i].id);
+    }
+    return p;
+  };
+  function spkiOk(u8) {
+    // DER SubjectPublicKeyInfo of an uncompressed P-256 point: fixed 26-byte prefix + 0x04 + X + Y
+    var pre = "3059301306072a8648ce3d020106082a8648ce3d030107034200";
+    return u8.length === 91 && hex(u8.slice(0, 26)) === pre && u8[26] === 4;
+  }
+  /* -> problems ([] when the hash, key id, optional pinned key and signature all check) */
+  P.verify = async function (doc, pinnedPublicKey) {
+    var p = [], spki;
+    try { spki = unb64(doc.public_key); } catch (e) { return ["public_key: not base64"]; }
+    if (!spkiOk(spki)) return ["public_key: not an uncompressed P-256 key"];
+    if (pinnedPublicKey && doc.public_key !== pinnedPublicKey) return ["public_key: not the expected signing key"];
+    if (await P.keyIdOf(spki) !== doc.payload.key_id) return ["key_id: does not match the public key"];
+    var bytes = utf8(P.canonical(doc.payload));
+    if (await NA.sha256Hex(bytes) !== doc.payload_sha256) return ["payload_sha256: the items were changed after signing"];
+    var ok = false;
+    try {
+      var pub = await subtle.importKey("spki", spki, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      ok = await subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, unb64(doc.signature), bytes);
+    } catch (e) { ok = false; }
+    if (!ok) p.push("signature: not valid for this content and key");
+    return p;
+  };
+  /* new vs published: "new" | "same" | "older" | "conflict" */
+  P.compareSequence = function (doc, remote) {
+    if (!remote) return "new";
+    var a = doc.payload.sequence, b = remote.payload.sequence;
+    if (a > b) return "new";
+    if (a === b) return doc.payload_sha256 === remote.payload_sha256 ? "same" : "conflict";
+    return "older";
+  };
+  P.diff = function (items, oldItems) {
+    var old = new Map((oldItems || []).map(function (r) { return [r.id, r]; })), now = new Set();
+    var out = { added: [], changed: [], unchanged: [], removed: [] };
+    items.forEach(function (r) {
+      now.add(r.id);
+      var o = old.get(r.id);
+      if (!o) out.added.push(r);
+      else if (P.canonical(o) === P.canonical(r)) out.unchanged.push(r);
+      else out.changed.push({ before: o, after: r });
+    });
+    (oldItems || []).forEach(function (r) { if (!now.has(r.id)) out.removed.push(r); });
+    return out;
+  };
+  /* likely duplicates among public records: same link, or the same company (or both market-wide in one stream) with the same
+     or nearly the same headline (at least 80% of words shared) within 3 days */
+  function wordSet(s) { return new Set(T.words(s)); }
+  function similar(a, b) {
+    var x = wordSet(a), y = wordSet(b);
+    if (!x.size || !y.size) return false;
+    var inter = 0; x.forEach(function (w) { if (y.has(w)) inter++; });
+    return inter / (x.size + y.size - inter) >= 0.8;
+  }
+  P.possibleDuplicates = function (items) {
+    var out = [];
+    for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) {
+      var a = items[i], b = items[j], reason = null;
+      if (DUP.normaliseUrl(a.url) === DUP.normaliseUrl(b.url)) reason = "same_link";
+      else if (a.stream === b.stream && a.symbol === b.symbol && similar(a.headline, b.headline)) {
+        var da = dayOf(a.published_at), db = dayOf(b.published_at);
+        if (da !== null && db !== null && Math.abs(da - db) <= DUP.WINDOW_DAYS) reason = "similar_headline_within_3_days";
+      }
+      if (reason) out.push({ a: a, b: b, reason: reason });
+      if (out.length >= 200) return out;
+    }
+    return out;
+  };
+  P.ageProblems = function (doc, now) {
+    var t = Date.parse(doc.payload.exported_at), n = (now || new Date()).getTime();
+    if (t > n + P.MAX_FUTURE_MINUTES * 60000) return ["exported_at: in the future (check this computer's clock)"];
+    if (n - t > P.MAX_AGE_HOURS * 3600000) return ["stale: exported more than " + P.MAX_AGE_HOURS + " hours ago; the website would refuse it. Make a new export"];
+    return [];
+  };
+
+  // ------------------------------------------------------------------------------------------------ signing key (inside the vault)
+  /*
+   * The ECDSA P-256 private key is created by WebCrypto and immediately wrapped (AES-256-GCM, WebCrypto wrapKey) with the vault's
+   * data key. Only the wrapped bytes are kept, inside the encrypted vault; the private key's plain bytes never reach JavaScript.
+   * While the vault is open the key is unwrapped as a non-extractable CryptoKey that can only sign. It is never exported, shown
+   * or written anywhere else. The public key (SPKI) and its id are public.
+   */
+  var G = NA.signing = { FORMAT: "stocklens-news-signing-key", VERSION: 1, ALGORITHM: "ECDSA-P256-SHA256",
+    KEYS: ["format", "version", "algorithm", "key_id", "public_key", "wrapped_private", "iv", "created_at", "last_sequence"],
+    MAX_WRAPPED_B64: 400 };
+  var EC = { name: "ECDSA", namedCurve: "P-256" }, SIGN = { name: "ECDSA", hash: "SHA-256" };
+  function wrapAad(keyId, publicKey) { return utf8("stocklens-news signing key v1|" + keyId + "|" + publicKey); }
+  G.checkRecord = function (r) {
+    if (!exactKeys(r, G.KEYS) || r.format !== G.FORMAT || r.version !== G.VERSION || r.algorithm !== G.ALGORITHM ||
+      typeof r.key_id !== "string" || !P.KEY_ID_RE.test(r.key_id) || typeof r.public_key !== "string" || r.public_key.length !== P.SPKI_B64_LEN || !B64_RE.test(r.public_key) ||
+      typeof r.wrapped_private !== "string" || r.wrapped_private.length > G.MAX_WRAPPED_B64 || !B64_RE.test(r.wrapped_private) ||
+      typeof r.iv !== "string" || !B64_RE.test(r.iv) || unb64(r.iv).length !== V.IV_BYTES || typeof r.created_at !== "string" || !STAMP_RE.test(r.created_at) ||
+      !Number.isSafeInteger(r.last_sequence) || r.last_sequence < 0)
+      throw new Error("the vault holds a damaged signing key record");
+    return r;
+  };
+  async function selfTest(priv, publicKey) {
+    var msg = rand(32), sig = await subtle.sign(SIGN, priv, msg);
+    var pub = await subtle.importKey("spki", unb64(publicKey), EC, false, ["verify"]);
+    if (!(await subtle.verify(SIGN, pub, sig, msg))) throw new Error("the signing key does not match its public key");
+  }
+  /* vault key -> {record (goes into state.signing), signer} */
+  G.create = async function (vaultKey, now) {
+    var pair = await subtle.generateKey(EC, true, ["sign", "verify"]);
+    var spki = new Uint8Array(await subtle.exportKey("spki", pair.publicKey)), publicKey = b64(spki), keyId = await P.keyIdOf(spki), iv = rand(V.IV_BYTES);
+    var wrapped = new Uint8Array(await subtle.wrapKey("pkcs8", pair.privateKey, vaultKey.dataKey, { name: "AES-GCM", iv: iv, additionalData: wrapAad(keyId, publicKey) }));
+    pair = null;                                           // the extractable original is dropped; only the wrapped form is kept
+    var record = { format: G.FORMAT, version: G.VERSION, algorithm: G.ALGORITHM, key_id: keyId, public_key: publicKey,
+      wrapped_private: b64(wrapped), iv: b64(iv), created_at: DT.stamp(now), last_sequence: 0 };
+    return { record: record, signer: await G.unlock(vaultKey, record) };
+  };
+  /* -> signer {privateKey: non-extractable CryptoKey (sign only), keyId, publicKey} */
+  G.unlock = async function (vaultKey, record) {
+    G.checkRecord(record);
+    var priv;
+    try {
+      priv = await subtle.unwrapKey("pkcs8", unb64(record.wrapped_private), vaultKey.dataKey,
+        { name: "AES-GCM", iv: unb64(record.iv), additionalData: wrapAad(record.key_id, record.public_key) }, EC, false, ["sign"]);
+    } catch (e) { throw new Error("the signing key could not be unlocked (damaged record)"); }
+    await selfTest(priv, record.public_key);
+    if (await P.keyIdOf(unb64(record.public_key)) !== record.key_id) throw new Error("the signing key record is damaged (key id)");
+    return { privateKey: priv, keyId: record.key_id, publicKey: record.public_key };
+  };
+  G.nextSequence = function (record, now) { return Math.max(record.last_sequence + 1, (now || new Date()).getTime()); };
+  /* state + signer -> {text, doc}. Signs every item that is ready to publish (the whole snapshot) and advances the sequence. */
+  G.exportPublication = async function (st, signer, now) {
+    var rec = G.checkRecord(st.signing);
+    if (rec.key_id !== signer.keyId) throw new Error("the unlocked signing key is not this vault's key");
+    var items = P.sortItems(S.publicPreview(st));
+    if (items.length > P.MAX_ITEMS) throw new Error("more than " + P.MAX_ITEMS + " items are ready; a publication holds at most " + P.MAX_ITEMS);
+    var seq = G.nextSequence(rec, now);
+    var payload = { audience: P.AUDIENCE, key_id: rec.key_id, sequence: seq, exported_at: DT.stamp(now), count: items.length, items: items };
+    var bytes = utf8(P.canonical(payload));
+    var sig = new Uint8Array(await subtle.sign(SIGN, signer.privateKey, bytes));
+    var doc = { format: P.FORMAT, version: P.VERSION, payload: payload, payload_sha256: await NA.sha256Hex(bytes), signature: b64(sig), public_key: rec.public_key };
+    var text = P.canonical(doc);
+    var parsed = P.parse(text);
+    if (parsed.problems.length) throw new Error("the export failed its own check: " + parsed.problems[0]);
+    var vp = await P.verify(parsed.doc, rec.public_key);
+    if (vp.length) throw new Error("the export failed its own check: " + vp[0]);
+    rec.last_sequence = seq;
+    event(st, null, "exported", "publication " + seq + ": " + items.length + " item" + (items.length === 1 ? "" : "s"), now);
+    return { text: text, doc: doc };
+  };
+  /* the public half, as the website's future trust file (news_trust.json) */
+  G.trustFile = function (record) {
+    return JSON.stringify({ format: "stocklens-news-trust", version: 1, audience: P.AUDIENCE, key_id: record.key_id, public_key: record.public_key,
+      minimum_sequence: 0, max_age_hours: P.MAX_AGE_HOURS }, null, 2) + "\n";
+  };
 
   root.NA = NA;
   if (typeof module !== "undefined" && module.exports) module.exports = NA;

@@ -103,12 +103,18 @@ Other decisions:
 
 ![Pending list](docs/03-pending.png)
 
-## 7. Publishing preview
+## 7. Publishing (version 1.1.0, development)
 
-This shows approved items exactly as a later export would contain them: public fields only. Your notes, source text and rights
-reviews never appear. Publishing is switched off.
+The **Publishing** tab lists what is ready: approved items, as public fields only. Your notes, source text and rights reviews
+never appear.
 
-![Publishing preview](docs/05-preview.png)
+- **Create the publishing key** (once), then **Save vault**. The private key stays inside the encrypted vault. It can only
+  sign while the vault is open, and it can't be copied out.
+- **Export for publishing** downloads one signed file holding every item that is ready.
+- This page still never connects to the internet. Sending the file to GitHub is done with the separate Publisher page; see
+  `news_publisher_web/README.md`.
+
+![Publishing](../news_publisher_web/docs/10-admin-publishing.png)
 
 ## 8. Lock and reopen
 

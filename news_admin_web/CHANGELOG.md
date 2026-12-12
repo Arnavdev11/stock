@@ -1,5 +1,26 @@
 # StockLens News Admin (offline page): change log
 
+## 1.1.0, development (12 December 2026), branch `feat/news-admin-github-publisher`
+
+**Not a delivered release.** `StockLensNewsAdmin-Final.html` stays the audited 1.0.1 page. This version is built as
+`StockLensNewsAdmin.html`.
+
+**Added:**
+- **Publishing tab**, replacing "Publishing preview":
+  - creates an ECDSA P-256 publishing key, kept wrapped inside the vault and unwrapped non-extractable and sign-only while
+    the vault is open;
+  - **Export for publishing** downloads a signed, canonical snapshot with a sequence number that only goes up;
+  - **Download the public key** gives `news_trust.json`.
+- `NA.publication` (canonical JSON, strict envelope checks, signature check, diff, duplicates, age) and `NA.signing` in
+  `core.js`.
+
+**Changed:**
+- The vault's data key is imported with `wrapKey` and `unwrapKey` as well, to wrap the signing key. Vault files from 1.0.x
+  still open.
+- A vault holding a damaged signing-key record is refused.
+
+**Unchanged:** the CSP (`connect-src 'none'`), the vault format, the KDF policy, import, review and approval rules.
+
 ## Final stage (12 December 2026), branch `feat/news-admin-final`
 
 **Delivered page:** `StockLensNewsAdmin-Final.html`, page version 1.0.1. It is byte-for-byte identical to the audited 1.0.1

@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.join(ROOT, "news_admin")
 CORE = {"__init__.py", "categories.py", "duplicates.py", "parsing.py", "process.py", "rights.py", "schema.py", "symbols.py", "text.py", "xlsx.py"}
 APP = {"vault.py", "store.py", "web.py", "pages.py", "__main__.py"}
+BUILD = {"publication.py"}                       # website-side check of signed publications (development prototype, not wired)
 APP_ALLOWED = {
     "vault.py": {"cryptography"},
     "store.py": {"sqlite3"},
@@ -43,7 +44,20 @@ def sources(only=None):
 class IsolationTests(unittest.TestCase):
     def test_the_package_has_the_expected_modules(self):
         names = {n for n, _ in sources()}
-        self.assertEqual(names, CORE | APP)
+        self.assertEqual(names, CORE | APP | BUILD)
+
+    def test_the_publication_checker_uses_the_standard_library_only_and_opens_no_connection(self):
+        for name, src in sources(BUILD):
+            for node in ast.walk(ast.parse(src)):
+                mods = []
+                if isinstance(node, ast.Import):
+                    mods = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                    mods = [node.module or ""]
+                for m in mods:
+                    with self.subTest(module=name, imports=m):
+                        top = m.split(".")[0]
+                        self.assertIn(top, {"argparse", "base64", "binascii", "datetime", "hashlib", "json", "os", "re", "sys"}, m)
 
     def test_app_modules_import_nothing_beyond_their_allowance(self):
         for name, src in sources(APP):

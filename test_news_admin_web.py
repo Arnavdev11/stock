@@ -94,9 +94,35 @@ class NodeSuiteTests(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
                 self.assertIn("# fail 0", r.stdout)
 
-    def test_the_final_page_is_the_built_page(self):
-        with open(FINAL, "rb") as a, open(os.path.join(WEB, "StockLensNewsAdmin.html"), "rb") as b:
+    def test_the_final_page_is_still_the_audited_1_0_1(self):
+        # StockLensNewsAdmin-Final.html stays the delivered, audited 1.0.1 page; development (1.1.0, signed export) is
+        # StockLensNewsAdmin.html and is not yet a delivered release.
+        with open(FINAL, "rb") as a, open(os.path.join(WEB, "backup", "StockLensNewsAdmin-1.0.1.html"), "rb") as b:
             self.assertEqual(a.read(), b.read())
+
+    @needs_node
+    def test_both_node_suites_pass_against_the_development_page(self):
+        for suite in ("test_news_admin_web.js", "test_news_admin_web_security.js"):
+            with self.subTest(suite=suite):
+                r = run_node(suite, os.path.join(WEB, "StockLensNewsAdmin.html"))
+                self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
+                self.assertIn("# fail 0", r.stdout)
+
+    @needs_node
+    def test_publisher_suite_passes_on_the_sources_and_on_both_built_pages(self):
+        pub = os.path.join(ROOT, "news_publisher_web", "StockLensNewsPublisher.html")
+        for label, env in (("sources", {}), ("built admin page", {"NA_HTML": os.path.join(WEB, "StockLensNewsAdmin.html")}), ("built publisher page", {"NP_HTML": pub})):
+            with self.subTest(run=label):
+                e = dict(os.environ)
+                e.pop("NA_HTML", None); e.pop("NP_HTML", None); e.update(env)
+                r = subprocess.run([NODE, os.path.join(ROOT, "tests", "test_news_publisher_web.js")], capture_output=True, text=True, timeout=900, cwd=ROOT, env=e)
+                self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
+                self.assertIn("# fail 0", r.stdout)
+
+    @needs_node
+    def test_publisher_page_is_up_to_date(self):
+        r = subprocess.run([NODE, os.path.join(ROOT, "news_publisher_web", "build.js"), "--check"], capture_output=True, text=True, timeout=120, cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_version_1_0_1_is_kept_untouched(self):
         import hashlib
@@ -223,6 +249,19 @@ class IsolationTests(unittest.TestCase):
         self.assertNotIn("StockLensNewsAdmin", wf)
         with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
             self.assertNotIn("news_admin", f.read())
+
+    def test_no_workflow_and_no_site_file_uses_the_publisher_or_the_news_repository_yet(self):
+        wfdir = os.path.join(ROOT, ".github", "workflows")
+        for name in sorted(os.listdir(wfdir)):
+            with open(os.path.join(wfdir, name), encoding="utf-8") as f:
+                wf = f.read()
+            for needle in ("news_publisher_web", "StockLensNewsPublisher", "news_admin.publication", "stocklens-news", "news_trust", "NEWS_REPO_DEPLOY_KEY"):
+                with self.subTest(workflow=name, needle=needle):
+                    self.assertNotIn(needle, wf)
+        with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+            page = f.read()
+        for needle in ("news_state.json", "out/news.json", "stocklens-news", "api.github.com"):
+            self.assertNotIn(needle, page)
 
 
 if __name__ == "__main__":

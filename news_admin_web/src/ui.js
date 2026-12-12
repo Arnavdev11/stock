@@ -9,7 +9,7 @@
   var NA = window.NA, T = NA.text, I = NA.items, S = NA.state, DT = NA.dates, C = NA.categories;
   var IDLE_MS = 15 * 60 * 1000;
   var app = { key: null, state: null, dirty: false, view: "pending", stream: "", itemId: null, flash: "", error: "", lockedBlob: null,
-    lastSealed: null, importResult: null, idleTimer: null, busy: false };
+    lastSealed: null, importResult: null, idleTimer: null, busy: false, signer: null, signerError: "" };
 
   // ---------------------------------------------------------------------------------------------- tiny DOM helpers (text only)
   function el(tag, attrs) {
@@ -61,6 +61,13 @@
     finally { app.busy = false; document.body.classList.remove("busy"); render(); }
   }
   function touch() { app.dirty = true; }
+  /* the signing key is unwrapped (non-extractable, sign-only) whenever the vault is open, and dropped when it locks */
+  async function unlockSigner() {
+    app.signer = null; app.signerError = "";
+    if (!app.state || !app.state.signing) return;
+    try { app.signer = await NA.signing.unlock(app.key, app.state.signing); }
+    catch (e) { app.signerError = String(e && e.message || e); }
+  }
 
   // ---------------------------------------------------------------------------------------------- vault actions
   function stampName() { return DT.stamp().slice(0, 16).replace(/[-:]/g, "").replace("T", "-"); }
@@ -95,7 +102,7 @@
   async function lockNow() {
     if (!app.key) return;
     app.lockedBlob = await NA.vault.lockInMemory(app.key, app.state);
-    app.key = null; app.state = null; app.itemId = null; app.importResult = null;
+    app.key = null; app.state = null; app.itemId = null; app.importResult = null; app.signer = null;
     clearTimeout(app.idleTimer);
     say("Locked. Your data is encrypted in memory; enter the password to continue.");
   }
@@ -131,6 +138,7 @@
           var res = await NA.vault.open(text, pw);
           wipeSecrets(open);
           app.key = res.key; app.state = res.state; app.lastSealed = text; app.dirty = false; app.view = "pending";
+          await unlockSigner();
           say("Opened " + f.name + ".");
           resetIdle();
         }).then(function () { wipeSecrets(open); });
@@ -148,7 +156,7 @@
       run(async function () {
         var res = await NA.vault.open(app.lockedBlob, pw);
         wipeSecrets(s);
-        app.key = res.key; app.state = res.state; app.lockedBlob = null; say("Unlocked."); resetIdle();
+        app.key = res.key; app.state = res.state; app.lockedBlob = null; await unlockSigner(); say("Unlocked."); resetIdle();
       }).then(function () { wipeSecrets(s); });
     }));
     s.appendChild(button("Close without saving", function () {
@@ -161,7 +169,7 @@
   function nav() {
     var c = S.counts(app.state), n = el("nav");
     [["pending", "Pending (" + c.pending + ")"], ["approved", "Approved (" + c.approved + ")"], ["rejected", "Rejected (" + c.rejected + ")"],
-      ["published", "Published (" + c.published + ")"], ["import", "Import saved feed"], ["add", "Add one item"], ["preview", "Publishing preview"],
+      ["published", "Published (" + c.published + ")"], ["import", "Import saved feed"], ["add", "Add one item"], ["preview", "Publishing"],
       ["activity", "Activity"], ["settings", "Settings"]].forEach(function (v) {
       n.appendChild(button(v[1], function () { app.view = v[0]; app.itemId = null; say(""); render(); }, app.view === v[0] && !app.itemId ? "tab on" : "tab"));
     });
@@ -360,12 +368,51 @@
   }
 
   function previewView() {
-    var recs = S.publicPreview(app.state), held = S.heldBack(app.state);
-    return el("div", null, el("h1", { text: "Publishing preview" }),
-      el("p", { cls: "notice", text: "Publishing is switched off. This only shows what a later export would contain: approved items, public fields only. Nothing is written or sent." }),
-      el("p", { text: recs.length + " item" + (recs.length === 1 ? "" : "s") + " ready." }),
-      held.length ? el("div", { cls: "box problems" }, el("h3", { text: "Approved but held back" }), el("ul", null, held.map(function (h) { return el("li", { text: (h[0].headline || h[0].id) + ": " + h[1].join("; ") }); }))) : null,
-      el("pre", { text: JSON.stringify(recs, null, 2) }));
+    var recs = S.publicPreview(app.state), held = S.heldBack(app.state), rec = app.state.signing || null;
+    var wrap = el("div", null, el("h1", { text: "Publishing" }),
+      el("p", { cls: "notice", text: "This page never connects to the internet. “Export for publishing” only downloads a signed file. Sending it to GitHub is done separately, with the StockLens News Publisher page, after you check it there." }),
+      el("p", { text: recs.length + " item" + (recs.length === 1 ? "" : "s") + " ready (approved, rights settled, public fields only)." }),
+      held.length ? el("div", { cls: "box problems" }, el("h3", { text: "Approved but held back" }), el("ul", null, held.map(function (h) { return el("li", { text: (h[0].headline || h[0].id) + ": " + h[1].join("; ") }); }))) : null);
+    var keyCard = el("section", { cls: "card" }, el("h2", { text: "Publishing key" }));
+    if (!rec) {
+      keyCard.appendChild(el("p", { text: "Exports are signed so that the website accepts only news that came from this vault. Create the key once. Its private half stays inside this encrypted vault and is never shown or exported; save the vault afterwards." }));
+      keyCard.appendChild(button("Create the publishing key", function () {
+        run(async function () {
+          var made = await NA.signing.create(app.key);
+          app.state.signing = made.record; app.signer = made.signer; app.signerError = ""; touch();
+          say("Publishing key created (" + made.record.key_id + "). Use “Save vault” now: without the saved vault the key is lost.");
+        });
+      }));
+    } else {
+      keyCard.appendChild(el("p", null, "Key ", el("code", { text: rec.key_id }), " · created " + DT.pretty(rec.created_at.slice(0, 16)) + " · last export " + (rec.last_sequence ? String(rec.last_sequence) : "none")));
+      keyCard.appendChild(el("p", { cls: "muted", text: "Check that the Publisher page shows this same key id before publishing." }));
+      if (app.signerError) keyCard.appendChild(el("p", { cls: "error", text: app.signerError }));
+      keyCard.appendChild(button("Download the public key (news_trust.json)", function () {
+        download(NA.signing.trustFile(rec), "news_trust.json", "application/json");
+        say("Downloaded news_trust.json: the public key only. It is safe to share and is what the website will check signatures against.");
+        render();
+      }, "ghost"));
+    }
+    wrap.appendChild(keyCard);
+    var exp = el("section", { cls: "card" }, el("h2", { text: "Export for publishing" }),
+      el("p", { text: "Makes one signed file holding every item that is ready, a full snapshot. Items you move back to pending or reject disappear from the website with the next export. A website accepts an export for 96 hours; export just before publishing." }));
+    if (!recs.length) exp.appendChild(el("p", { cls: "notice", text: "Nothing is ready: an export now would remove every item from the website." }));
+    var ok = el("input", { type: "checkbox", name: "confirm_export" });
+    exp.appendChild(el("label", { cls: "check" }, ok, " I have checked these " + recs.length + " item" + (recs.length === 1 ? "" : "s") + " and want to sign them"));
+    exp.appendChild(button("Export for publishing", function () {
+      run(async function () {
+        if (!app.signer) throw new Error(rec ? "the publishing key is not unlocked" : "create the publishing key first");
+        if (!ok.checked) throw new Error("tick the box to confirm the export");
+        var out = await NA.signing.exportPublication(app.state, app.signer);
+        touch();
+        var name = "stocklens-news-publication-" + out.doc.payload.sequence + ".json";
+        download(out.text, name, "application/json");
+        say("Downloaded " + name + " (" + out.doc.payload.count + " items, signed by " + out.doc.payload.key_id + "). Save the vault too. Open the file in the Publisher page to send it; delete it if you decide not to.");
+      });
+    }, null, !app.signer));
+    wrap.appendChild(exp);
+    wrap.appendChild(el("details", null, el("summary", { text: "Show the public records" }), el("pre", { text: JSON.stringify(recs, null, 2) })));
+    return wrap;
   }
 
   function activityView() {
