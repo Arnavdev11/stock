@@ -48,6 +48,7 @@ def good_headline(**kw):
 def approved(item, ticked=True):
     it = copy.deepcopy(item)
     it["state"] = "approved"
+    it["approved_at"] = "2026-12-12T00:25:00+05:30"
     if ticked and it["rights"]["status"] == R.REVIEW:
         it["rights_review"] = {"ticked": True, "at": "2026-12-12T00:20:00+05:30", "note": ""}
     return it
@@ -209,7 +210,7 @@ class PublishTests(unittest.TestCase):
         it = approved(Q.prepare(good_announcement(), DIRECTORY, now=NOW))
         for state in ("pending", "rejected", "withdrawn"):
             with self.subTest(state=state):
-                x = dict(it, state=state)
+                x = dict(it, state=state, rejection_reason="not needed" if state == "rejected" else None)
                 self.assertTrue(any(p.startswith("not_approved") for p in SC.publish_problems(x)))
 
     def test_an_item_with_problems_is_not_publishable_even_if_marked_approved(self):

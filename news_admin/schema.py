@@ -34,18 +34,18 @@ KIND_SOURCE_TYPE = {
     "official_press_release": "government_regulator",
     "media_news": "media",
 }
-STATES = ("pending", "approved", "rejected", "withdrawn")
+STATES = ("pending", "approved", "rejected", "published", "withdrawn")
 SYMBOL_STATUSES = ("verified", "market_wide", "candidates", "not_found", "conflict", "missing")
 RIGHTS_STATUSES = (BLOCKED, REVIEW, CLEAR)
 
 PUBLIC_FIELDS = ("schema_version", "id", "stream", "headline", "summary", "categories", "company", "symbol", "source_name",
                  "source_type", "url", "published_at", "approved_at")
 PRIVATE_ONLY = ("source_text", "source_headline", "note", "rights", "rights_review", "problems", "warnings", "duplicates", "origin",
-                "added_at", "state", "symbol_candidates", "category_suggestions", "rejection_reason", "routine")
+                "added_at", "state", "symbol_candidates", "category_suggestions", "rejection_reason", "routine", "published_on")
 ITEM_KEYS = ("schema_version", "id", "kind", "stream", "source_type", "state", "headline", "source_headline", "summary", "categories",
              "category_suggestions", "routine", "company", "market_wide", "symbol_status", "symbol_candidates", "source_name", "source_url",
              "source_text", "published_at", "time_known", "added_at", "note", "rights", "rights_review", "problems", "warnings",
-             "duplicates", "origin")
+             "duplicates", "origin", "approved_at", "rejection_reason", "published_on")
 
 ID_RE = re.compile(r"^n_[0-9a-f]{20}$")
 PUBLISHED_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}\+05:30)?$")
@@ -113,6 +113,14 @@ def check_item(item):
     rr = item["rights_review"]
     if rr is not None and not (isinstance(rr, dict) and rr.get("ticked") is True and _valid_stamp(rr.get("at"), STAMP_RE)):
         p.append("rights_review must be null or {ticked: true, at, note}")
+    if item["approved_at"] is not None and not _valid_stamp(item["approved_at"], STAMP_RE):
+        p.append("approved_at not valid")
+    if item["state"] in ("approved", "published") and item["approved_at"] is None:
+        p.append("an approved item needs approved_at")
+    if item["state"] == "rejected" and not (isinstance(item["rejection_reason"], str) and item["rejection_reason"].strip()):
+        p.append("a rejected item needs a rejection reason")
+    if item["published_on"] is not None and not _valid_stamp(item["published_on"], STAMP_RE):
+        p.append("published_on not valid")
     return p
 
 
@@ -139,7 +147,7 @@ def publish_problems(item, approved_at=None):
     if item["published_at"] is None:
         p.append("publication_date_missing")
     if not p:
-        rec = public_record(item, approved_at or item["added_at"])
+        rec = public_record(item, approved_at or item["approved_at"])
         p += ["public_record: " + x for x in validate_public(rec)]
     return p
 

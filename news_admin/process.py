@@ -180,6 +180,9 @@ def prepare(draft, directory, existing=(), now=None, rights_downgrade=False):
         "warnings": [],
         "duplicates": [],
         "origin": dict(draft.get("origin") or {"input": "unknown", "row": 0}),
+        "approved_at": None,
+        "rejection_reason": None,
+        "published_on": None,
     }
     if rights["status"] == R.BLOCKED:
         problems += [r for r in rights["reasons"] if r not in problems]

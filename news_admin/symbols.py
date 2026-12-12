@@ -146,3 +146,21 @@ class Directory:
         else:
             res["problems"].append("symbol_required: corporate announcements need a verified NSE symbol")
         return res
+
+
+class MissingDirectory:
+    """Stands in until the owner loads stock_directory.json: nothing verifies, and every announcement says why."""
+    built_on = None
+
+    def __len__(self):
+        return 0
+
+    def candidates(self, name, limit=MAX_CANDIDATES):
+        return []
+
+    def resolve(self, symbol="", isin="", name="", market_wide_allowed=False):
+        sym = (symbol or "").strip().upper()
+        if market_wide_allowed and (market_wide_word(sym) or (not sym and not (isin or "").strip())):
+            return {"status": "market_wide", "company": None, "candidates": [], "problems": []}
+        return {"status": "not_found" if (sym or isin) else "missing", "company": None, "candidates": [],
+                "problems": ["directory_not_loaded: load stock_directory.json in Settings to verify NSE symbols"]}
