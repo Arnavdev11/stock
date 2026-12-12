@@ -18,6 +18,30 @@ Python 3.13, headless Chrome). **Every result below was actually executed.** Win
 | `news_admin_web/dev/browser_check.py` on 1.1.0 and on the Final 1.0.1 | 59 / 59 each |
 | `build.js --check` (both pages) | up to date |
 
+## Update: 13 December 2026 (R1, R3 option A, R10), commit `2fec122`
+
+All results below were run in the Linux development environment. GitHub Actions has **not** run these changes: the GitHub
+CLI token available there was invalid, so no pull request or workflow run could be started. The two HTML pages are
+**unchanged**, with the same SHA-256 as below, so the owner's Edge results still apply to them.
+
+| Suite | Result |
+|---|---|
+| `test_news_publication.py` (R1 bootstrap and expiry, the exact recomputed digest, carry-forward, command line) | 39 / 39 pass |
+| `test_news_workflows.py` (workflow structure; `news_step.sh` run end to end against a stand-in site on 127.0.0.1) | 17 pass, 1 skipped (no `news_trust.json` committed: dormant) |
+| Full Python suite | 2,310 run, OK, 2 skipped (the existing skip on `main`, and the dormant-trust-file check) |
+| All 33 `tests/test_*.js` files | pass |
+| `build.js --check` (both pages) | up to date |
+
+**Existing tests adjusted:**
+* `test_cache_isolation.py`: the news anchor is a separate cache, outside the saved-data rules.
+* `test_cache_provenance.py`: the step count goes from 30 to 35, for the five news steps.
+* `test_fundamentals_cache_recovery.py`: the only explicit cache save is the news anchor's.
+* `test_news_admin_web.py`: the old "no workflow mentions news" guard is narrowed to "no workflow publishes the pages;
+  `index.html` has no news display".
+
+**Manual Edge results (owner, 12 December):** see EDGE_TEST.md. E10 is application behaviour PASS and test isolation FAIL;
+E11 is inconclusive.
+
 ## What the new tests cover
 
 - **Signing key:**
