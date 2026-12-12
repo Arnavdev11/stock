@@ -1,0 +1,1041 @@
+/*
+ * StockLens News Admin (offline page) - core logic. No DOM, no network: the same file runs in the browser and in Node.js tests.
+ *
+ *   text        limits, HTML/control-character checks, the 8-consecutive-word copy check
+ *   categories  the 14 categories and the keyword rules that suggest them
+ *   rights      Blocked / Review / Clear
+ *   directory   NSE symbol verification against stock_directory.json (schema 1)
+ *   dates       publication date/time parsing (day-first, IST)
+ *   feeds       saved NSE/BSE feed files (RSS/Atom XML, saved HTML pages) -> drafts; untrusted input, parsed as text only
+ *   items       draft -> pending item; approve / reject / restore / edit; publishing preview (public fields only)
+ *   vault       encrypted vault file (PBKDF2-SHA256 600,000 -> AES-256-GCM), WebCrypto only
+ *
+ * The rules are a port of the Python news_admin package (phase 1); the tests check both against the same cases.
+ */
+(function (root) {
+  "use strict";
+  var NA = {};
+  NA.VERSION = "1.0.0";
+  NA.SCHEMA_VERSION = 1;
+
+  // ------------------------------------------------------------------------------------------------ text
+  var T = NA.text = {
+    MAX_SOURCE_TEXT: 1000, MAX_HEADLINE: 160, MAX_SUMMARY: 280, MAX_SUMMARY_LINES: 2, MIN_SUMMARY: 20,
+    MAX_SOURCE_NAME: 80, MAX_URL: 500, MAX_NOTE: 500, MAX_COMPANY: 120, COPY_RUN: 8
+  };
+  var HTML_RE = /<\s*\/?\s*[A-Za-z!?]|&(#\d+|#x[0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]{1,30});/;
+  var CTRL_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
+  var WORD_RE = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)?/gu;
+
+  T.clean = function (v) {
+    if (v === null || v === undefined) return "";
+    var s = String(v).normalize("NFC").replace(/\r\n?/g, "\n").replace(/ /g, " ").replace(/​/g, "").replace(/\t/g, " ");
+    return s.split("\n").map(function (l) { return l.replace(/ {2,}/g, " ").trim(); }).join("\n").trim();
+  };
+  T.oneLine = function (v) { return T.clean(v).replace(/\s+/g, " ").trim(); };
+  T.hasHtml = function (s) { return HTML_RE.test(s || ""); };
+  T.hasCtrl = function (s) { return CTRL_RE.test(s || ""); };
+  T.words = function (s) {
+    var m = String(s || "").normalize("NFKC").match(WORD_RE) || [];
+    return m.map(function (w) { return w.replace(/’/g, "'").toLowerCase(); });
+  };
+  T.normaliseHeadline = function (s) { return T.words(s).join(" "); };
+  T.copiedRuns = function (own, source, run) {
+    run = run || T.COPY_RUN;
+    var a = T.words(own), b = T.words(source);
+    if (a.length < run || b.length < run) return [];
+    var grams = new Set();
+    for (var i = 0; i + run <= b.length; i++) grams.add(b.slice(i, i + run).join("\u0001"));
+    var hits = [], k = 0;
+    while (k <= a.length - run) {
+      if (grams.has(a.slice(k, k + run).join("\u0001"))) {
+        var j = k + run;
+        while (j < a.length && grams.has(a.slice(j - run + 1, j + 1).join("\u0001"))) j++;
+        hits.push(a.slice(k, j).join(" "));
+        k = j;
+      } else k++;
+    }
+    return hits;
+  };
+  T.summaryProblems = function (s) {
+    if (!s) return ["summary_missing: add your own reviewed summary (at most 2 lines)"];
+    var p = [];
+    if (s.length > T.MAX_SUMMARY) p.push("summary_too_long: " + s.length + " characters, the limit is " + T.MAX_SUMMARY);
+    var lines = s.split("\n");
+    if (lines.length > T.MAX_SUMMARY_LINES) p.push("summary_too_many_lines: " + lines.length + " lines, the limit is " + T.MAX_SUMMARY_LINES);
+    if (lines.some(function (l) { return !l.trim(); })) p.push("summary_blank_line: remove the empty line");
+    if (s.length < T.MIN_SUMMARY) p.push("summary_too_short: at least " + T.MIN_SUMMARY + " characters");
+    if (T.hasHtml(s)) p.push("summary_has_html: plain text only");
+    if (T.hasCtrl(s)) p.push("summary_has_control_characters");
+    if (/https?:\/\/|www\./i.test(s)) p.push("summary_has_link: put the link in the source link field only");
+    return p;
+  };
+  T.headlineProblems = function (h) {
+    if (!h) return ["headline_missing"];
+    var p = [];
+    if (h.length > T.MAX_HEADLINE) p.push("headline_too_long: " + h.length + " characters, the limit is " + T.MAX_HEADLINE);
+    if (h.indexOf("\n") >= 0) p.push("headline_has_line_break");
+    if (T.hasHtml(h)) p.push("headline_has_html: plain text only");
+    if (T.hasCtrl(h)) p.push("headline_has_control_characters");
+    return p;
+  };
+
+  // ------------------------------------------------------------------------------------------------ categories
+  var C = NA.categories = {};
+  C.CATEGORIES = ["Financial Results", "Orders and Contracts", "Acquisitions and Mergers", "Fundraising", "Dividends and Corporate Actions",
+    "Insider and Promoter Transactions", "Credit Ratings", "Management Changes", "Capex and Expansion", "Legal and Regulatory",
+    "Bulk and Block Deals", "Government and Policy", "Economy and Markets", "Other Material Announcements"];
+  C.FALLBACK = { corporate_announcements: "Other Material Announcements", business_market_headlines: "Economy and Markets" };
+  C.HEADLINE_ONLY = ["Government and Policy", "Economy and Markets"];
+  var ALIASES = {
+    "results": "Financial Results", "financial results": "Financial Results", "earnings": "Financial Results",
+    "orders": "Orders and Contracts", "order": "Orders and Contracts", "contracts": "Orders and Contracts", "order win": "Orders and Contracts",
+    "acquisition": "Acquisitions and Mergers", "acquisitions": "Acquisitions and Mergers", "merger": "Acquisitions and Mergers", "m&a": "Acquisitions and Mergers",
+    "fundraise": "Fundraising", "fund raising": "Fundraising", "fundraising": "Fundraising",
+    "dividend": "Dividends and Corporate Actions", "dividends": "Dividends and Corporate Actions", "corporate actions": "Dividends and Corporate Actions",
+    "corporate action": "Dividends and Corporate Actions",
+    "insider": "Insider and Promoter Transactions", "promoter": "Insider and Promoter Transactions", "insider trading": "Insider and Promoter Transactions",
+    "rating": "Credit Ratings", "ratings": "Credit Ratings", "credit rating": "Credit Ratings",
+    "management": "Management Changes", "management change": "Management Changes", "kmp": "Management Changes",
+    "capex": "Capex and Expansion", "expansion": "Capex and Expansion",
+    "legal": "Legal and Regulatory", "regulatory": "Legal and Regulatory", "regulation": "Legal and Regulatory",
+    "deals": "Bulk and Block Deals", "bulk deal": "Bulk and Block Deals", "block deal": "Bulk and Block Deals",
+    "policy": "Government and Policy", "government": "Government and Policy",
+    "economy": "Economy and Markets", "markets": "Economy and Markets", "market": "Economy and Markets", "macro": "Economy and Markets",
+    "other": "Other Material Announcements"
+  };
+  C.RULES = [
+    ["Financial Results", "results_words", /\b(financial results?|quarterly results?|q[1-4]\s?(fy)?\d{0,4} results?|audited results?|unaudited results?|net profit|earnings)\b/i],
+    ["Orders and Contracts", "order_words", /\b(order (win|received|inflow|book)|receipt of (an? )?orders?|(receives?|received|bags?|bagged|wins?|won|secures?|secured) (an? |the )?([\w-]+ ){0,3}(orders?|contracts?)|award of order|letter of (award|intent)|contracts? (worth|won|awarded)|work orders?|purchase orders?|bagging)\b/i],
+    ["Acquisitions and Mergers", "acquisition_words", /\b(acquisitions?|acquires?|acquired|to acquire|takeover|amalgamation|merger|merge|demerger|scheme of arrangement|stake purchase|regulation 29|sast)\b/i],
+    ["Fundraising", "fundraise_words", /\b(fund ?rais(e|ing)|qip|qualified institutions? placement|preferential (issue|allotment)|rights issue|ncds?|non-convertible debentures?|commercial paper|ipo|offer for sale|allotment of (equity|warrants|securities))\b/i],
+    ["Dividends and Corporate Actions", "corporate_action_words", /\b(dividend|bonus issue|bonus shares|stock split|sub-?division|buy-?back|record date|book closure|face value)\b/i],
+    ["Insider and Promoter Transactions", "insider_words", /\b(insider trading|promoters? (buy|sell|sold|bought|pledge|stake)|pledge|encumbrance|regulation 7|regulation 31|creation of pledge|release of pledge)\b/i],
+    ["Credit Ratings", "rating_words", /\b(credit ratings?|rating (upgrade|downgrade|reaffirmed|assigned|action)|crisil|icra|care ratings|india ratings|brickwork|acuite|outlook (revised|stable|positive|negative))\b/i],
+    ["Management Changes", "management_words", /\b(change in (directors?|kmp|management)|appoint(s|ed|ment)? (of )?(an? )?(new )?(ceo|cfo|md|managing director|chairman|director|company secretary|whole-?time director|kmp)|resign(s|ed|ation)|cessation|re-?appointment)\b/i],
+    ["Capex and Expansion", "capex_words", /\b(capex|capital expenditure|new (plant|facility|factory|unit)|capacity (expansion|addition)|commission(s|ed|ing) (of )?(a |the )?(plant|unit|facility|capacity)|greenfield|brownfield|expansion)\b/i],
+    ["Legal and Regulatory", "legal_words", /\b(sebi order|show cause|penalty|litigation|court|tribunal|nclt|nclat|arbitration|settlement order|adjudication|regulatory action|tax demand|gst demand|income tax (demand|search))\b/i],
+    ["Bulk and Block Deals", "deal_words", /\b(bulk deals?|block deals?)\b/i],
+    ["Government and Policy", "policy_words", /\b(ministry|cabinet|government of india|govt\.?|union budget|(trade|industrial|fiscal|tax|government) policy|pib|gazette notification|rbi (policy|circular|guidelines)|sebi (circular|consultation|board meeting)|gst council)\b/i],
+    ["Economy and Markets", "economy_words", /\b(gdp|inflation|cpi|wpi|repo rate|monetary policy|iip|fii|fpi|dii|sensex|nifty|rupee|bond yields?|crude oil|trade deficit|current account|forex reserves)\b/i]
+  ];
+  var ROUTINE_RE = /\b(trading window|closure of trading window|newspaper (advertisement|publication)|analysts?\/?institutional investor meet|investor meet|copy of newspaper|loss of share certificates?|duplicate share certificates?)\b/i;
+  C.canonical = function (name) {
+    var s = String(name || "").trim().replace(/\s+/g, " ");
+    for (var i = 0; i < C.CATEGORIES.length; i++) if (s.toLowerCase() === C.CATEGORIES[i].toLowerCase()) return C.CATEGORIES[i];
+    return ALIASES[s.toLowerCase()] || null;
+  };
+  C.parseList = function (value) {
+    var out = [], unknown = [];
+    var parts = Array.isArray(value) ? value : String(value || "").split(/[;,|\n]/);
+    parts.forEach(function (part) {
+      part = String(part).trim();
+      if (!part) return;
+      var c = C.canonical(part);
+      if (c === null) unknown.push(part); else if (out.indexOf(c) < 0) out.push(c);
+    });
+    return { categories: out, unknown: unknown };
+  };
+  C.suggest = function (stream) {
+    var blob = Array.prototype.slice.call(arguments, 1).filter(Boolean).join(" \n ");
+    var fired = {};
+    C.RULES.forEach(function (r) {
+      if (stream === "corporate_announcements" && C.HEADLINE_ONLY.indexOf(r[0]) >= 0) return;
+      if (!fired[r[0]] && r[2].test(blob)) fired[r[0]] = r[1];
+    });
+    var out = C.CATEGORIES.filter(function (c) { return fired[c]; }).map(function (c) { return { category: c, rule: fired[c] }; });
+    return out.length ? out : [{ category: C.FALLBACK[stream], rule: "fallback" }];
+  };
+  C.isRoutine = function () { return Array.prototype.some.call(arguments, function (t) { return ROUTINE_RE.test(t || ""); }); };
+
+  // ------------------------------------------------------------------------------------------------ rights
+  var R = NA.rights = { BLOCKED: "blocked", REVIEW: "review", CLEAR: "clear" };
+  R.EXCHANGE_HOSTS = ["nseindia.com", "nseindia.in", "nsearchives.nseindia.com", "archives.nseindia.com", "nsearchives.nseindia.in", "bseindia.com"];
+  R.PIB_HOSTS = ["pib.gov.in", "pib.nic.in"];
+  R.SEBI_HOSTS = ["sebi.gov.in"];
+  R.SHORTENER_HOSTS = ["bit.ly", "t.co", "tinyurl.com", "goo.gl", "ow.ly", "buff.ly", "lnkd.in", "rb.gy", "cutt.ly", "is.gd", "shorturl.at"];
+  R.REDIRECT_HOSTS = ["google.com", "news.google.com", "l.facebook.com", "lm.facebook.com", "out.reddit.com"];
+  R.MEDIA_HOSTS = ["economictimes.indiatimes.com", "indiatimes.com", "livemint.com", "business-standard.com", "moneycontrol.com",
+    "thehindubusinessline.com", "financialexpress.com", "reuters.com", "bloomberg.com", "ndtvprofit.com", "cnbctv18.com", "zeebiz.com",
+    "thehindu.com", "hindustantimes.com", "businesstoday.in", "fortuneindia.com", "outlookbusiness.com", "indianexpress.com"];
+  R.TERMS = {
+    nse: "NSE terms of use, Clause 8: no display, publication or hyperlinking of NSE content without NSE's prior written permission. Clause 9: no systematic or automated collection.",
+    bse: "BSE disseminates announcements 'as is'; its disclaimer bars reproduction without prior written permission.",
+    sebi: "SEBI website policy: linking is free (open in a new window, never framed); reproducing text needs permission by email and attribution.",
+    pib: "PIB: material may be reproduced free of charge without prior approval, with attribution; third-party material inside a release is excluded.",
+    media: "Publisher's terms apply. Show only your own headline wording and summary with a link; never the article text or images.",
+    government: "Government or regulator source whose reuse terms are not recorded here: check the site's copyright or reuse policy.",
+    company: "Company press release on the company's own site: link and attribute; do not copy the release text.",
+    unknown: "Unknown source: check who published it and their reuse terms before approving."
+  };
+  function hostOf(url) { try { return new URL(url).hostname.toLowerCase().replace(/\.$/, ""); } catch (e) { return ""; } }
+  function hostIn(h, list) { return list.some(function (d) { return h === d || h.slice(-(d.length + 1)) === "." + d; }); }
+  R.hostOf = hostOf;
+  R.linkProblems = function (url) {
+    if (!url) return ["link_missing: every item needs the original https link"];
+    var u;
+    try { u = new URL(url); } catch (e) { return ["link_not_valid: " + String(url).slice(0, 80)]; }
+    var p = [];
+    if (u.protocol !== "https:") p.push("link_not_https: the original link must start with https://");
+    var h = u.hostname.toLowerCase();
+    if (!h || h.indexOf(".") < 0) p.push("link_has_no_host");
+    if (u.username || u.password) p.push("link_has_credentials");
+    if (/\s/.test(url)) p.push("link_has_spaces");
+    if (hostIn(h, R.SHORTENER_HOSTS) || (hostIn(h, R.REDIRECT_HOSTS) && (u.pathname.indexOf("/url") === 0 || u.search.indexOf("url=") >= 0)))
+      p.push("link_not_original: use the original page, not a shortened or redirect link");
+    return p;
+  };
+  R.family = function (sourceType, url, sourceName) {
+    var h = hostOf(url), n = String(sourceName || "").trim().toLowerCase();
+    if (hostIn(h, ["bseindia.com"]) || ["bse", "bse ltd", "bse limited"].indexOf(n) >= 0) return "bse";
+    if (hostIn(h, R.EXCHANGE_HOSTS) || ["nse", "national stock exchange", "nse india"].indexOf(n) >= 0) return "nse";
+    if (hostIn(h, R.SEBI_HOSTS) || n === "sebi") return "sebi";
+    if (hostIn(h, R.PIB_HOSTS) || n === "pib" || n === "press information bureau") return "pib";
+    if (sourceType === "media" || hostIn(h, R.MEDIA_HOSTS)) return "media";
+    if (sourceType === "government_regulator") return "government";
+    if (sourceType === "company_release") return "company";
+    return "unknown";
+  };
+  R.assess = function (sourceType, url, sourceName, copyProblems, downgrade) {
+    var reasons = [];
+    if (!String(sourceName || "").trim()) reasons.push("attribution_missing: add the source name");
+    reasons = reasons.concat(R.linkProblems(url)).concat(copyProblems || []);
+    var fam = R.family(sourceType, url, sourceName), note = R.TERMS[fam];
+    if (reasons.length) return { status: R.BLOCKED, family: fam, reasons: reasons, terms_note: note };
+    var h = hostOf(url), clear = false;
+    if (fam === "pib" && hostIn(h, R.PIB_HOSTS)) clear = true;
+    else if (fam === "company" && sourceType === "company_release" && !(hostIn(h, R.EXCHANGE_HOSTS) || hostIn(h, R.MEDIA_HOSTS) ||
+      hostIn(h, R.SHORTENER_HOSTS) || hostIn(h, R.PIB_HOSTS) || hostIn(h, R.SEBI_HOSTS))) clear = true;
+    if (clear && !downgrade) return { status: R.CLEAR, family: fam, reasons: [], terms_note: note };
+    return { status: R.REVIEW, family: fam, reasons: [clear && downgrade ? "downgraded_by_owner" : "rights_unclear_for_" + fam], terms_note: note };
+  };
+
+  // ------------------------------------------------------------------------------------------------ directory
+  var D = NA.directory = { MAX_CANDIDATES: 3 };
+  var ISIN_RE = /^IN[A-Z0-9]{9}[0-9]$/, SYMBOL_RE = /^[A-Z0-9][A-Z0-9&\-]{0,19}$/;
+  D.SYMBOL_RE = SYMBOL_RE;
+  var MARKET_WIDE = ["MARKET-WIDE", "MARKET WIDE", "MARKETWIDE", "MARKET", "-", "NA", "N/A", "NONE"];
+  var NAME_NOISE = ["LTD", "LIMITED", "LT", "CO", "COMPANY", "CORP", "CORPN", "CORPORATION", "INC", "PVT", "PRIVATE", "THE", "AND", "OF", "INDIA", "IND"];
+  var ABBREV = { SERV: "SERVICES", SERVICE: "SERVICES", INDS: "INDUSTRIES", INDUS: "INDUSTRIES", TECH: "TECHNOLOGIES", TECHNOLOGY: "TECHNOLOGIES",
+    MGMT: "MANAGEMENT", FIN: "FINANCE", FINANCIAL: "FINANCE", INTL: "INTERNATIONAL", ENGG: "ENGINEERING", PHARMA: "PHARMACEUTICALS", CHEM: "CHEMICALS" };
+  function nameTokens(name) {
+    return String(name || "").toUpperCase().replace(/&/g, " & ").replace(/[^A-Z0-9& ]/g, " ").split(/\s+/).filter(Boolean)
+      .map(function (t) { return ABBREV[t] || t; }).filter(function (t) { return NAME_NOISE.indexOf(t) < 0 && t !== "&"; });
+  }
+  D.marketWideWord = function (v) { return MARKET_WIDE.indexOf(String(v || "").trim().toUpperCase()) >= 0; };
+  D.fromDoc = function (doc) {
+    if (!doc || doc.schema_version !== 1 || doc.kind !== "stock_directory" || !Array.isArray(doc.symbols)) throw new Error("not a stock_directory document (schema_version 1)");
+    if (doc.symbols.length === 0 || doc.symbols.length > 20000) throw new Error("the stock directory is empty or too large");
+    var bySym = {}, byIsin = {}, tokens = {};
+    doc.symbols.forEach(function (e) {
+      if (!e || typeof e !== "object" || Object.keys(e).sort().join(",") !== "isin,name,symbol") throw new Error("each directory entry must hold exactly symbol, isin and name");
+      if (typeof e.symbol !== "string" || !SYMBOL_RE.test(e.symbol) || typeof e.isin !== "string" || !ISIN_RE.test(e.isin) || typeof e.name !== "string" || !e.name.trim())
+        throw new Error("unusable directory entry: " + JSON.stringify(e).slice(0, 80));
+      if (bySym[e.symbol]) throw new Error("duplicate symbol in the directory: " + e.symbol);
+      var entry = { symbol: e.symbol, isin: e.isin, name: e.name };
+      bySym[e.symbol] = entry;
+      if (!byIsin[e.isin]) byIsin[e.isin] = entry;
+      tokens[e.symbol] = nameTokens(e.name);
+    });
+    return { kind: "directory", builtOn: doc.built_on || null, size: doc.symbols.length, bySymbol: bySym, byIsin: byIsin, tokens: tokens };
+  };
+  D.missing = function () { return { kind: "missing", size: 0, builtOn: null }; };
+  D.candidates = function (dir, name, limit) {
+    limit = limit || D.MAX_CANDIDATES;
+    if (!dir || dir.kind !== "directory") return [];
+    var want = nameTokens(name);
+    if (!want.length) return [];
+    var scored = [];
+    Object.keys(dir.tokens).forEach(function (sym) {
+      var toks = dir.tokens[sym];
+      if (!toks.length) return;
+      var score = 0;
+      want.forEach(function (w) {
+        if (toks.indexOf(w) >= 0) score += 1;
+        else if (w.length >= 4 && toks.some(function (t) { return t.indexOf(w) === 0 || (t.length >= 4 && w.indexOf(t) === 0); })) score += 0.6;
+      });
+      if (score <= 0) return;
+      var share = score / want.length, cover = score / toks.length;
+      if (share < 0.5) return;
+      scored.push([-(share + cover), sym]);
+    });
+    scored.sort(function (a, b) { return a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0); });
+    return scored.slice(0, limit).map(function (s) { var e = dir.bySymbol[s[1]]; return { symbol: e.symbol, isin: e.isin, name: e.name }; });
+  };
+  D.resolve = function (dir, symbol, isin, name, marketWideAllowed) {
+    var sym = String(symbol || "").trim().toUpperCase(), isinV = String(isin || "").trim().toUpperCase();
+    var res = { status: "missing", company: null, candidates: [], problems: [] };
+    if (D.marketWideWord(sym) || (!sym && !isinV && D.marketWideWord(name))) {
+      if (marketWideAllowed) { res.status = "market_wide"; return res; }
+      res.problems.push("symbol_required: corporate announcements need a verified NSE symbol; market-wide is only for headlines");
+      return res;
+    }
+    if (!dir || dir.kind !== "directory") {
+      if (marketWideAllowed && !sym && !isinV) { res.status = "market_wide"; return res; }
+      res.status = (sym || isinV) ? "not_found" : "missing";
+      res.problems.push("directory_not_loaded: load stock_directory.json in Settings to verify NSE symbols");
+      return res;
+    }
+    var bySym = sym ? dir.bySymbol[sym] : null, byIsin = isinV ? dir.byIsin[isinV] : null;
+    if (isinV && !ISIN_RE.test(isinV)) res.problems.push("isin_not_valid: " + isinV);
+    if (sym && !bySym) res.problems.push("symbol_not_in_directory: " + sym + " is not in the NSE stock directory");
+    if (isinV && ISIN_RE.test(isinV) && !byIsin) res.problems.push("isin_not_in_directory: " + isinV);
+    if (bySym && byIsin && bySym.symbol !== byIsin.symbol) {
+      res.status = "conflict";
+      res.problems.push("symbol_isin_conflict: " + sym + " is " + bySym.name + ", but ISIN " + isinV + " is " + byIsin.symbol);
+      return res;
+    }
+    var hit = bySym || byIsin;
+    if (hit && !res.problems.length) { res.status = "verified"; res.company = { symbol: hit.symbol, isin: hit.isin, name: hit.name }; return res; }
+    if (hit && !bySym && sym) res.candidates = [{ symbol: hit.symbol, isin: hit.isin, name: hit.name }];
+    if (!res.candidates.length && name) res.candidates = D.candidates(dir, name);
+    if (res.candidates.length) res.status = "candidates";
+    else if (sym || isinV) res.status = "not_found";
+    else if (marketWideAllowed) res.status = "market_wide";
+    else res.problems.push("symbol_required: corporate announcements need a verified NSE symbol");
+    return res;
+  };
+
+  // ------------------------------------------------------------------------------------------------ dates (IST)
+  var DT = NA.dates = {};
+  var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
+    january: 1, february: 2, march: 3, april: 4, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function validYmd(y, m, d) {
+    if (!(y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1)) return false;
+    var dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return d <= dim;
+  }
+  function parseTime(s) {
+    s = String(s || "").trim().replace(/\b(IST|hrs\.?|hours)\b/ig, "").trim();
+    if (!s) return null;
+    var m = s.match(/^(\d{1,2})[:.](\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?$/) || s.match(/^(\d{1,2})\s*([AaPp][Mm])$/);
+    if (!m) return undefined;
+    var h, mi, se, ap;
+    if (m.length === 3) { h = +m[1]; mi = 0; se = 0; ap = m[2]; } else { h = +m[1]; mi = +m[2]; se = m[3] ? +m[3] : 0; ap = m[4]; }
+    if (ap) { if (h < 1 || h > 12) return undefined; ap = ap.toLowerCase(); if (ap === "pm" && h !== 12) h += 12; if (ap === "am" && h === 12) h = 0; }
+    if (h > 23 || mi > 59 || se > 59) return undefined;
+    return [h, mi, se];
+  }
+  function toIst(y, mo, d, h, mi, se, offsetMinutes) {
+    // a wall-clock time at UTC+offset -> the same instant in IST
+    var ms = Date.UTC(y, mo - 1, d, h, mi, se) - offsetMinutes * 60000 + 330 * 60000;
+    var t = new Date(ms);
+    return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds()];
+  }
+  /* -> {published_at, time_known, problem}. Day-first (03/04/2026 is 3 April). An explicit UTC offset is converted to IST. */
+  DT.parseWhen = function (dateValue, timeValue) {
+    var s = T.oneLine(dateValue).replace(/\b(IST|hrs\.?)\b/ig, "").trim();
+    if (!s) return { published_at: null, time_known: false, problem: "date_missing: add the publication date" };
+    var y, mo, d, tm = null, off = null, m;
+    var rest = "";
+    if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?)(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/))) {
+      y = +m[1]; mo = +m[2]; d = +m[3]; rest = m[4] || "";
+      if (m[5]) off = m[5] === "Z" ? 0 : (m[5][0] === "-" ? -1 : 1) * (+m[5].replace(/[^0-9]/g, "").slice(0, 2) * 60 + +m[5].replace(/[^0-9]/g, "").slice(2));
+    } else if ((m = s.match(/^(?:[A-Za-z]{3},?\s+)?(\d{1,2})[\s\-\/.]([A-Za-z]{3,9})[\s\-\/.,]+(\d{4})(?:\s+(.*?))?$/))) {
+      d = +m[1]; mo = MONTHS[m[2].toLowerCase()]; y = +m[3]; rest = m[4] || "";
+    } else if ((m = s.match(/^([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})(?:\s+(.*?))?$/))) {
+      mo = MONTHS[m[1].toLowerCase()]; d = +m[2]; y = +m[3]; rest = m[4] || "";
+    } else if ((m = s.match(/^(\d{1,2})[\-\/.](\d{1,2})[\-\/.](\d{4})(?:\s+(.*?))?$/))) {
+      d = +m[1]; mo = +m[2]; y = +m[3]; rest = m[4] || "";
+    } else if ((m = s.match(/^(\d{4})\/(\d{2})\/(\d{2})(?:\s+(.*?))?$/))) {
+      y = +m[1]; mo = +m[2]; d = +m[3]; rest = m[4] || "";
+    } else {
+      return { published_at: null, time_known: false, problem: "date_not_readable: '" + s.slice(0, 40) + "' (use DD-MM-YYYY, DD-Mon-YYYY or YYYY-MM-DD)" };
+    }
+    if (!mo || !validYmd(y, mo, d)) {
+      if (y && (y < 2000 || y > 2100)) return { published_at: null, time_known: false, problem: "date_out_of_range: " + y };
+      return { published_at: null, time_known: false, problem: "date_not_readable: '" + s.slice(0, 40) + "'" };
+    }
+    rest = rest.trim();
+    if (rest) {
+      var tz = rest.match(/\s*(GMT|UTC|Z|[+-]\d{2}:?\d{2})$/i);
+      if (tz) {
+        var z = tz[1].toUpperCase();
+        off = (z === "GMT" || z === "UTC" || z === "Z") ? 0 : (z[0] === "-" ? -1 : 1) * (+z.replace(/[^0-9]/g, "").slice(0, 2) * 60 + +z.replace(/[^0-9]/g, "").slice(2));
+        rest = rest.slice(0, tz.index).trim();
+      }
+      tm = parseTime(rest);
+      if (tm === undefined) return { published_at: null, time_known: false, problem: "time_not_readable: '" + rest.slice(0, 20) + "' (use HH:MM, 24-hour, IST)" };
+    }
+    if (timeValue !== undefined && timeValue !== null && String(timeValue).trim()) {
+      var t2 = parseTime(timeValue);
+      if (t2 === undefined || t2 === null) return { published_at: null, time_known: false, problem: "time_not_readable: '" + String(timeValue).slice(0, 20) + "' (use HH:MM, 24-hour, IST)" };
+      tm = t2;
+    }
+    if (!tm) return { published_at: y + "-" + pad(mo) + "-" + pad(d), time_known: false, problem: null };
+    var v = off === null ? [y, mo, d, tm[0], tm[1], tm[2]] : toIst(y, mo, d, tm[0], tm[1], tm[2], off);
+    return { published_at: v[0] + "-" + pad(v[1]) + "-" + pad(v[2]) + "T" + pad(v[3]) + ":" + pad(v[4]) + ":" + pad(v[5]) + "+05:30", time_known: true, problem: null };
+  };
+  DT.stamp = function (date) {
+    var t = new Date((date || new Date()).getTime() + 330 * 60000);
+    return t.getUTCFullYear() + "-" + pad(t.getUTCMonth() + 1) + "-" + pad(t.getUTCDate()) + "T" + pad(t.getUTCHours()) + ":" + pad(t.getUTCMinutes()) + ":" + pad(t.getUTCSeconds()) + "+05:30";
+  };
+  DT.pretty = function (p) {
+    if (!p) return "no date";
+    var m = p.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/);
+    if (!m) return p;
+    var names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return (+m[3]) + " " + names[+m[2] - 1] + " " + m[1] + (m[4] ? ", " + m[4] + " IST" : "");
+  };
+
+  // ------------------------------------------------------------------------------------------------ duplicates
+  var DUP = NA.duplicates = { WINDOW_DAYS: 3 };
+  DUP.normaliseUrl = function (url) {
+    var u;
+    try { u = new URL(String(url || "").trim()); } catch (e) { return String(url || "").trim().toLowerCase(); }
+    var host = u.hostname.toLowerCase().replace(/^www\./, "");
+    var port = u.port && u.port !== "80" && u.port !== "443" ? ":" + u.port : "";
+    var path = u.pathname.replace(/\/+$/, "") || "/";
+    var q = [];
+    u.searchParams.forEach(function (v, k) {
+      var kl = k.toLowerCase();
+      if (kl.indexOf("utm_") === 0 || ["fbclid", "gclid", "mc_cid", "mc_eid"].indexOf(kl) >= 0) return;
+      q.push([k, v]);
+    });
+    q.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0); });
+    return "https://" + host + port + path + (q.length ? "?" + q.map(function (p) { return encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]); }).join("&") : "");
+  };
+  function dayOf(p) { var m = String(p || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null; }
+  function dupKey(it) { return (it.company && it.company.symbol) || (it.market_wide ? "MARKET-WIDE" : null); }
+  DUP.find = function (item, others) {
+    var url = item.source_url ? DUP.normaliseUrl(item.source_url) : "", head = T.normaliseHeadline(item.headline || item.source_headline);
+    var key = dupKey(item), day = dayOf(item.published_at), out = [];
+    others.forEach(function (o) {
+      if (o.id === item.id) return;
+      var reason = null;
+      if (url && o.source_url && url === DUP.normaliseUrl(o.source_url)) reason = "same_link";
+      else if (head && key && key === dupKey(o) && head === T.normaliseHeadline(o.headline || o.source_headline)) {
+        var od = dayOf(o.published_at);
+        if (day !== null && od !== null && Math.abs(day - od) <= DUP.WINDOW_DAYS) reason = "same_symbol_and_headline_within_3_days";
+      }
+      if (reason) out.push({ id: o.id, reason: reason });
+    });
+    return out;
+  };
+
+  // ------------------------------------------------------------------------------------------------ hashing (WebCrypto)
+  var subtle = (root.crypto && root.crypto.subtle) || null;
+  NA.hasCrypto = function () { return !!subtle; };
+  function utf8(s) { return new TextEncoder().encode(s); }
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return (b < 16 ? "0" : "") + b.toString(16); }).join(""); }
+  NA.sha256Hex = async function (data) { return hex(await subtle.digest("SHA-256", typeof data === "string" ? utf8(data) : data)); };
+
+  // ------------------------------------------------------------------------------------------------ items
+  var I = NA.items = {};
+  I.KINDS = ["exchange_announcement", "company_press_release", "official_press_release", "media_news"];
+  I.STREAMS = ["corporate_announcements", "business_market_headlines"];
+  I.SOURCE_TYPES = ["exchange_filing", "company_release", "government_regulator", "media"];
+  I.KIND_STREAM = { exchange_announcement: "corporate_announcements", company_press_release: "corporate_announcements",
+    official_press_release: "business_market_headlines", media_news: "business_market_headlines" };
+  I.KIND_SOURCE_TYPE = { exchange_announcement: "exchange_filing", company_press_release: "company_release",
+    official_press_release: "government_regulator", media_news: "media" };
+  I.STATES = ["pending", "approved", "rejected", "published", "withdrawn"];
+  I.PUBLIC_FIELDS = ["schema_version", "id", "stream", "headline", "summary", "categories", "company", "symbol", "source_name",
+    "source_type", "url", "published_at", "approved_at"];
+  I.PRIVATE_ONLY = ["source_text", "source_headline", "note", "rights", "rights_review", "problems", "warnings", "duplicates", "origin",
+    "added_at", "state", "symbol_candidates", "category_suggestions", "rejection_reason", "routine", "published_on"];
+  I.ITEM_KEYS = ["schema_version", "id", "kind", "stream", "source_type", "state", "headline", "source_headline", "summary", "categories",
+    "category_suggestions", "routine", "company", "market_wide", "symbol_status", "symbol_candidates", "source_name", "source_url",
+    "source_text", "published_at", "time_known", "added_at", "note", "rights", "rights_review", "problems", "warnings", "duplicates",
+    "origin", "approved_at", "rejection_reason", "published_on"];
+  I.DRAFT_KEYS = ["kind", "symbol", "isin", "company", "headline", "source_headline", "summary", "source_name", "source_url", "source_text",
+    "categories", "note", "published_at", "origin", "warnings"];
+  var ID_RE = /^n_[0-9a-f]{20}$/, PUBLISHED_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}\+05:30)?$/, STAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30$/;
+  I.ID_RE = ID_RE; I.PUBLISHED_RE = PUBLISHED_RE; I.STAMP_RE = STAMP_RE;
+
+  I.newDraft = function (fields) {
+    var d = {};
+    I.DRAFT_KEYS.forEach(function (k) { d[k] = ""; });
+    d.published_at = null; d.origin = { input: "form", row: 1 }; d.warnings = [];
+    Object.keys(fields || {}).forEach(function (k) { if (I.DRAFT_KEYS.indexOf(k) >= 0) d[k] = fields[k]; });
+    return d;
+  };
+  I.itemId = async function (kind, url, publishedAt, headline) {
+    var key = [kind, url ? DUP.normaliseUrl(url) : "", String(publishedAt || "").slice(0, 10), T.normaliseHeadline(headline)].join("\u001f");
+    return "n_" + (await NA.sha256Hex(key)).slice(0, 20);
+  };
+  var PROPOSED = /\b(propos(ed|es|al)|in-?principle|subject to (shareholder|regulatory|statutory|requisite)? ?approvals?|plans? to|intends? to|considering|to consider|will consider|board meeting to)\b/i;
+  var DONE = /\b(completed|completes|has acquired|acquired|concluded|consummated|closed the (deal|acquisition))\b/i;
+  var REVENUE = /\brevenues?\b/i;
+
+  /* draft -> pending item, every check applied. `now` is a Date. */
+  I.prepare = async function (draft, dir, existing, now, rightsDowngrade) {
+    now = now || new Date();
+    var problems = [], warnings = (draft.warnings || []).slice();
+    var kind = draft.kind;
+    if (I.KINDS.indexOf(kind) < 0) throw new Error("draft kind must be one of " + I.KINDS.join(", "));
+    var stream = I.KIND_STREAM[kind], sourceType = I.KIND_SOURCE_TYPE[kind];
+    var sourceHeadline = T.oneLine(draft.source_headline), headline = T.oneLine(draft.headline);
+    if (!headline && sourceHeadline) {
+      if (kind === "media_news") problems.push("headline_own_wording_needed: write your own headline for a media item (the publisher's is kept privately)");
+      else { headline = sourceHeadline.slice(0, T.MAX_HEADLINE); warnings.push("headline taken from the published subject; edit it if you want your own wording"); }
+    }
+    var summary = T.clean(draft.summary), sourceText = T.clean(draft.source_text), sourceName = T.oneLine(draft.source_name);
+    var sourceUrl = T.oneLine(draft.source_url), note = T.clean(draft.note);
+    if (sourceText.length > T.MAX_SOURCE_TEXT) throw new Error("source text over " + T.MAX_SOURCE_TEXT + " characters must be refused before processing");
+    if (headline || !sourceHeadline || kind !== "media_news") problems = problems.concat(T.headlineProblems(headline));
+    problems = problems.concat(T.summaryProblems(summary));
+    if (sourceName.length > T.MAX_SOURCE_NAME) problems.push("source_name_too_long");
+    if (T.hasHtml(sourceName)) problems.push("source_name_has_html");
+    if (sourceUrl.length > T.MAX_URL) problems.push("link_too_long");
+    if (note.length > T.MAX_NOTE) problems.push("note_too_long: at most " + T.MAX_NOTE + " characters");
+
+    var res = D.resolve(dir, draft.symbol, draft.isin, draft.company, stream === "business_market_headlines");
+    var marketWide = res.status === "market_wide";
+    if (stream === "corporate_announcements" || res.status === "conflict" || res.status === "not_found") problems = problems.concat(res.problems);
+    else warnings = warnings.concat(res.problems);
+    if (res.status === "candidates") problems.push("pick_company: choose one of " + res.candidates.map(function (c) { return c.symbol; }).join(", ") +
+      (stream === "business_market_headlines" ? " or mark it market-wide" : ""));
+    if (stream === "corporate_announcements" && res.status === "missing" && !res.problems.length) problems.push("symbol_required: corporate announcements need a verified NSE symbol");
+
+    var publishedAt = draft.published_at || null, timeKnown = !!(publishedAt && publishedAt.indexOf("T") > 0);
+    if (!publishedAt) problems.push("publication_date_missing: add the date (and time, IST) the source published it");
+    else {
+      var nowIst = DT.stamp(now);
+      if (timeKnown ? new Date(publishedAt) > now : publishedAt > nowIst.slice(0, 10)) problems.push("publication_in_future: " + publishedAt + " is after now");
+      else if ((dayOf(nowIst) - dayOf(publishedAt)) > 365) warnings.push("old_item: published more than a year ago");
+    }
+    var suggestions = C.suggest(stream, headline, sourceHeadline, sourceText, summary);
+    var given = C.parseList(draft.categories);
+    if (given.unknown.length) problems.push("category_not_known: " + given.unknown.join(", ") + " (use the 14 categories)");
+    var categories = given.categories.length ? given.categories : suggestions.map(function (s) { return s.category; });
+    var routine = C.isRoutine(headline, sourceHeadline, sourceText);
+    if (routine) warnings.push("routine_filing: trading-window, newspaper-advert or investor-meet notices are usually skipped");
+
+    var copy = [], corpus = [sourceText, kind === "media_news" ? sourceHeadline : ""].filter(Boolean).join("\n");
+    [["summary", summary], ["headline", headline]].forEach(function (f) {
+      T.copiedRuns(f[1], corpus).forEach(function (run) { copy.push("copy_check_" + f[0] + ": " + T.COPY_RUN + "+ consecutive words copied from the source: \"" + run.slice(0, 120) + "\""); });
+    });
+    if (kind === "media_news" && headline && sourceHeadline && T.normaliseHeadline(headline) === T.normaliseHeadline(sourceHeadline))
+      copy.push("copy_check_headline: identical to the publisher's headline; reword it");
+    var rights = R.assess(sourceType, sourceUrl, sourceName, copy, rightsDowngrade);
+
+    var item = {
+      schema_version: NA.SCHEMA_VERSION, id: await I.itemId(kind, sourceUrl, publishedAt, headline || sourceHeadline), kind: kind, stream: stream,
+      source_type: sourceType, state: "pending", headline: headline, source_headline: sourceHeadline, summary: summary, categories: categories,
+      category_suggestions: suggestions, routine: routine, company: res.company, market_wide: marketWide, symbol_status: res.status,
+      symbol_candidates: res.candidates, source_name: sourceName, source_url: sourceUrl, source_text: sourceText, published_at: publishedAt,
+      time_known: timeKnown, added_at: DT.stamp(now), note: note, rights: rights, rights_review: null, problems: [], warnings: [], duplicates: [],
+      origin: draft.origin || { input: "unknown", row: 0 }, approved_at: null, rejection_reason: null, published_on: null
+    };
+    if (rights.status === R.BLOCKED) rights.reasons.forEach(function (r) { if (problems.indexOf(r) < 0) problems.push(r); });
+    var src = item.source_headline + " " + item.source_text, own = item.headline + " " + item.summary;
+    if (PROPOSED.test(src) && DONE.test(own) && !DONE.test(src)) warnings.push("status_word: the source describes this as proposed or subject to approval, but your text says completed");
+    if (categories.indexOf("Orders and Contracts") >= 0 && REVENUE.test(own) && !REVENUE.test(src)) warnings.push("order_not_revenue: an order is an order received, not revenue; reword");
+    item.duplicates = DUP.find(item, existing || []);
+    if (item.duplicates.length) warnings.push("possible_duplicate: " + item.duplicates.map(function (d) { return d.id + " (" + d.reason + ")"; }).join(", "));
+    item.problems = Array.from(new Set(problems));
+    item.warnings = Array.from(new Set(warnings));
+    return item;
+  };
+
+  I.canApprove = function (it, reviewTicked) {
+    var why = it.problems.slice();
+    if (it.rights.status === R.BLOCKED && !why.length) why.push("rights_blocked");
+    if (it.rights.status === R.REVIEW && !(reviewTicked || it.rights_review)) why.push("rights_review_needed: tick \"I have reviewed the rights for this item\"");
+    return { ok: !why.length, why: why };
+  };
+
+  I.checkItem = function (it) {
+    if (!it || typeof it !== "object") return ["item must be an object"];
+    var keys = Object.keys(it).sort().join(","), want = I.ITEM_KEYS.slice().sort().join(",");
+    if (keys !== want) return ["keys differ"];
+    var p = [];
+    if (it.schema_version !== NA.SCHEMA_VERSION) p.push("schema_version");
+    if (!ID_RE.test(it.id)) p.push("id not valid");
+    if (I.KINDS.indexOf(it.kind) < 0) p.push("kind not valid");
+    else if (it.stream !== I.KIND_STREAM[it.kind] || it.source_type !== I.KIND_SOURCE_TYPE[it.kind]) p.push("stream/source_type do not match the kind");
+    if (I.STATES.indexOf(it.state) < 0) p.push("state not valid");
+    if (typeof it.market_wide !== "boolean" || typeof it.time_known !== "boolean" || typeof it.routine !== "boolean") p.push("booleans");
+    if (it.company !== null && !(it.company && Object.keys(it.company).sort().join(",") === "isin,name,symbol")) p.push("company");
+    if (it.market_wide && it.company) p.push("a market-wide item cannot name a company");
+    if (!Array.isArray(it.categories) || it.categories.some(function (c) { return C.CATEGORIES.indexOf(c) < 0; })) p.push("categories");
+    if (!it.rights || ["blocked", "review", "clear"].indexOf(it.rights.status) < 0) p.push("rights.status");
+    ["problems", "warnings", "duplicates", "symbol_candidates", "category_suggestions"].forEach(function (k) { if (!Array.isArray(it[k])) p.push(k + " must be a list"); });
+    ["headline", "source_headline", "summary", "source_name", "source_url", "source_text", "note"].forEach(function (k) { if (typeof it[k] !== "string") p.push(k + " must be a string"); });
+    if (typeof it.source_text === "string" && it.source_text.length > T.MAX_SOURCE_TEXT) p.push("source_text too long");
+    if (it.published_at !== null && !PUBLISHED_RE.test(it.published_at)) p.push("published_at");
+    if (!STAMP_RE.test(it.added_at)) p.push("added_at");
+    if (it.rights_review !== null && !(it.rights_review && it.rights_review.ticked === true && STAMP_RE.test(it.rights_review.at))) p.push("rights_review");
+    if (it.approved_at !== null && !STAMP_RE.test(it.approved_at)) p.push("approved_at");
+    if ((it.state === "approved" || it.state === "published") && !it.approved_at) p.push("an approved item needs approved_at");
+    if (it.state === "rejected" && !(typeof it.rejection_reason === "string" && it.rejection_reason.trim())) p.push("a rejected item needs a reason");
+    return p;
+  };
+
+  I.publicRecord = function (it, approvedAt) {
+    return { schema_version: NA.SCHEMA_VERSION, id: it.id, stream: it.stream, headline: it.headline, summary: it.summary,
+      categories: it.categories.slice(), company: it.company ? it.company.name : null, symbol: it.company ? it.company.symbol : null,
+      source_name: it.source_name, source_type: it.source_type, url: it.source_url, published_at: it.published_at, approved_at: approvedAt };
+  };
+  I.validatePublic = function (rec) {
+    if (!rec || typeof rec !== "object") return ["record must be an object"];
+    var keys = Object.keys(rec), extra = keys.filter(function (k) { return I.PUBLIC_FIELDS.indexOf(k) < 0; }),
+      missing = I.PUBLIC_FIELDS.filter(function (k) { return keys.indexOf(k) < 0; });
+    var p = [];
+    if (extra.length) p.push("private_or_unknown_fields: " + extra.join(", "));
+    if (missing.length) p.push("missing_fields: " + missing.join(", "));
+    if (p.length) return p;
+    if (rec.schema_version !== NA.SCHEMA_VERSION) p.push("schema_version");
+    if (!ID_RE.test(rec.id)) p.push("id not valid");
+    if (I.STREAMS.indexOf(rec.stream) < 0) p.push("stream not valid");
+    if (I.SOURCE_TYPES.indexOf(rec.source_type) < 0) p.push("source_type not valid");
+    ["headline", "summary", "source_name", "url"].forEach(function (k) { if (typeof rec[k] !== "string") p.push(k + " must be a string"); });
+    if (p.length) return p;
+    p = p.concat(T.headlineProblems(rec.headline)).concat(T.summaryProblems(rec.summary));
+    if (!rec.source_name.trim() || rec.source_name.length > T.MAX_SOURCE_NAME || T.hasHtml(rec.source_name)) p.push("source_name missing or not plain text");
+    if (rec.url.length > T.MAX_URL) p.push("url too long");
+    p = p.concat(R.linkProblems(rec.url));
+    var cats = rec.categories;
+    if (!Array.isArray(cats) || !cats.length || new Set(cats).size !== cats.length || cats.some(function (c) { return C.CATEGORIES.indexOf(c) < 0; }))
+      p.push("categories must be a non-empty list of distinct known categories");
+    if ((rec.symbol === null) !== (rec.company === null)) p.push("symbol and company must both be set or both be null");
+    if (rec.symbol !== null && !(typeof rec.symbol === "string" && SYMBOL_RE.test(rec.symbol))) p.push("symbol not valid");
+    if (rec.company !== null && !(typeof rec.company === "string" && rec.company.trim() && rec.company.length <= T.MAX_COMPANY && !T.hasHtml(rec.company))) p.push("company not valid");
+    if (rec.stream === "corporate_announcements" && rec.symbol === null) p.push("corporate announcements need a symbol");
+    if (rec.stream === "corporate_announcements" && ["exchange_filing", "company_release"].indexOf(rec.source_type) < 0) p.push("source_type does not belong to corporate announcements");
+    if (rec.stream === "business_market_headlines" && ["government_regulator", "media"].indexOf(rec.source_type) < 0) p.push("source_type does not belong to business and market headlines");
+    if (!PUBLISHED_RE.test(String(rec.published_at))) p.push("published_at not valid");
+    if (!STAMP_RE.test(String(rec.approved_at))) p.push("approved_at not valid");
+    return p;
+  };
+  I.publishProblems = function (it) {
+    var p = I.checkItem(it).map(function (x) { return "malformed: " + x; });
+    if (p.length) return p;
+    if (it.state !== "approved") p.push("not_approved: only approved items are published (state is " + it.state + ")");
+    if (it.problems.length) p.push("has_blocking_problems: " + it.problems.slice(0, 3).join("; "));
+    if (it.rights.status === R.BLOCKED) p.push("rights_blocked");
+    if (it.rights.status === R.REVIEW && !it.rights_review) p.push("rights_review_not_ticked");
+    if (it.stream === "corporate_announcements" && it.symbol_status !== "verified") p.push("symbol_not_verified");
+    if (it.stream === "business_market_headlines" && ["verified", "market_wide"].indexOf(it.symbol_status) < 0) p.push("company_not_settled");
+    if (!it.categories.length) p.push("categories_missing");
+    if (!it.published_at) p.push("publication_date_missing");
+    if (!p.length) p = I.validatePublic(I.publicRecord(it, it.approved_at)).map(function (x) { return "public_record: " + x; });
+    return p;
+  };
+
+  // ------------------------------------------------------------------------------------------------ the in-memory state and its moves
+  var S = NA.state = {};
+  S.empty = function () { return { schema_version: NA.SCHEMA_VERSION, created_at: DT.stamp(), items: [], events: [], directory: null }; };
+  function event(st, id, action, detail, now) { st.events.push({ at: DT.stamp(now), item_id: id || null, action: action, detail: detail || "" }); if (st.events.length > 5000) st.events.shift(); }
+  S.directoryOf = function (st) { try { return st.directory ? D.fromDoc(st.directory) : D.missing(); } catch (e) { return D.missing(); } };
+  S.find = function (st, id) { return st.items.find(function (x) { return x.id === id; }) || null; };
+  S.addDrafts = async function (st, drafts, now) {
+    var dir = S.directoryOf(st), pool = st.items.slice(), known = new Set(st.items.map(function (x) { return x.id; }));
+    var added = [], skipped = [];
+    for (var i = 0; i < drafts.length; i++) {
+      var it = await I.prepare(drafts[i], dir, pool, now);
+      if (known.has(it.id)) { skipped.push(it.id); continue; }
+      var bad = I.checkItem(it);
+      if (bad.length) throw new Error("refused a malformed item: " + bad.join("; "));
+      st.items.push(it); pool.push(it); known.add(it.id); added.push(it);
+      event(st, it.id, "added", (it.origin.input || "") + (it.origin.row ? " row " + it.origin.row : ""), now);
+    }
+    return { added: added, skipped: skipped };
+  };
+  S.EDITABLE = ["headline", "summary", "categories", "symbol", "company", "source_name", "source_url", "source_headline", "source_text", "date", "time", "note", "market_wide"];
+  S.edit = async function (st, id, fields, now) {
+    var old = S.find(st, id);
+    if (!old) throw new Error("no such item");
+    if (old.state === "published") throw new Error("a published item cannot be edited here");
+    Object.keys(fields).forEach(function (k) { if (S.EDITABLE.indexOf(k) < 0) throw new Error("not editable: " + k); });
+    var comp = old.company || {};
+    var draft = I.newDraft({ kind: old.kind, headline: old.headline, source_headline: old.source_headline, summary: old.summary,
+      categories: old.categories.join("; "), symbol: comp.symbol || (old.market_wide ? "MARKET-WIDE" : ""), isin: comp.isin || "",
+      company: comp.name || "", source_name: old.source_name, source_url: old.source_url, source_text: old.source_text, note: old.note,
+      published_at: old.published_at, origin: old.origin });
+    if (fields.market_wide === true) { fields = Object.assign({}, fields, { symbol: "MARKET-WIDE", company: "" }); }
+    Object.keys(fields).forEach(function (k) {
+      if (k === "date" || k === "time" || k === "market_wide") return;
+      draft[k] = Array.isArray(fields[k]) ? fields[k].join("; ") : fields[k];
+    });
+    if ("symbol" in fields) draft.isin = "";
+    if ("date" in fields || "time" in fields) {
+      var pub = old.published_at || "";
+      var w = DT.parseWhen("date" in fields ? fields.date : pub.slice(0, 10), "time" in fields ? fields.time : (pub.indexOf("T") > 0 ? pub.slice(11, 16) : ""));
+      draft.published_at = w.published_at;
+      if (w.problem) draft.warnings.push(w.problem);
+    }
+    if (String(draft.source_text || "").length > T.MAX_SOURCE_TEXT) throw new Error("source text over " + T.MAX_SOURCE_TEXT + " characters is refused");
+    var others = st.items.filter(function (x) { return x.id !== id; });
+    var nu = await I.prepare(draft, S.directoryOf(st), others, now);
+    nu.id = old.id; nu.added_at = old.added_at; nu.origin = old.origin;
+    nu.state = old.state === "approved" ? "pending" : old.state;
+    nu.rejection_reason = nu.state === "rejected" ? old.rejection_reason : null;
+    st.items[st.items.indexOf(old)] = nu;
+    event(st, id, "edited", "fields: " + Object.keys(fields).join(", ") + (old.state === "approved" ? "; returned to pending" : ""), now);
+    return nu;
+  };
+  S.approve = function (st, id, reviewTicked, reviewNote, now) {
+    var it = S.find(st, id);
+    if (!it) throw new Error("no such item");
+    if (it.state !== "pending") throw new Error("only a pending item can be approved (this one is " + it.state + ")");
+    var c = I.canApprove(it, reviewTicked);
+    if (!c.ok) throw new Error("cannot approve: " + c.why.join("; "));
+    var t = DT.stamp(now);
+    if (it.rights.status === "review") it.rights_review = { ticked: true, at: t, note: String(reviewNote || "").slice(0, 300) };
+    it.state = "approved"; it.approved_at = t;
+    event(st, id, "approved", "rights " + it.rights.status, now);
+    return it;
+  };
+  S.unapprove = function (st, id, now) {
+    var it = S.find(st, id);
+    if (!it || it.state !== "approved") throw new Error("only an approved item can be moved back to pending");
+    it.state = "pending"; it.approved_at = null; it.rights_review = null;
+    event(st, id, "unapproved", "", now);
+    return it;
+  };
+  S.reject = function (st, id, reason, now) {
+    reason = String(reason || "").trim();
+    if (!reason) throw new Error("a rejection needs a reason (kept private)");
+    var it = S.find(st, id);
+    if (!it) throw new Error("no such item");
+    if (["pending", "approved"].indexOf(it.state) < 0) throw new Error("only a pending or approved item can be rejected");
+    it.state = "rejected"; it.rejection_reason = reason.slice(0, 500); it.approved_at = null; it.rights_review = null;
+    event(st, id, "rejected", "", now);
+    return it;
+  };
+  S.restore = function (st, id, now) {
+    var it = S.find(st, id);
+    if (!it || it.state !== "rejected") throw new Error("only a rejected item can be restored");
+    it.state = "pending"; it.rejection_reason = null;
+    event(st, id, "restored", "", now);
+    return it;
+  };
+  S.queue = function (st) { return st.items.filter(function (it) { return it.state === "approved" && !I.publishProblems(it).length; }); };
+  S.heldBack = function (st) {
+    return st.items.filter(function (it) { return it.state === "approved"; }).map(function (it) { return [it, I.publishProblems(it)]; })
+      .filter(function (x) { return x[1].length; });
+  };
+  S.publicPreview = function (st) {
+    return S.queue(st).map(function (it) {
+      var r = I.publicRecord(it, it.approved_at), bad = I.validatePublic(r);
+      if (bad.length) throw new Error("a public record failed validation: " + bad.join("; "));
+      return r;
+    });
+  };
+  S.counts = function (st) {
+    var c = {}; I.STATES.forEach(function (s) { c[s] = 0; });
+    st.items.forEach(function (it) { c[it.state] = (c[it.state] || 0) + 1; });
+    return c;
+  };
+  S.checkState = function (st) {
+    if (!st || st.schema_version !== NA.SCHEMA_VERSION || !Array.isArray(st.items) || !Array.isArray(st.events)) throw new Error("the vault's contents are not a News Admin database");
+    st.items.forEach(function (it) { var bad = I.checkItem(it); if (bad.length) throw new Error("the vault holds a malformed item (" + bad[0] + ")"); });
+    if (st.directory !== null) D.fromDoc(st.directory);
+    return st;
+  };
+
+  // ------------------------------------------------------------------------------------------------ saved feed import
+  /*
+   * Untrusted input. The file is decoded as UTF-8 text (fatal on invalid bytes) and read with small, bounded regular-expression
+   * scanners. Nothing in it is executed, rendered as HTML or fetched: no DOM parsing, no HTML insertion, no links followed.
+   *   XML:  RSS 2.0 <item> or Atom <entry> elements. A DOCTYPE or ENTITY declaration is refused (no entity expansion).
+   *   HTML: a page saved from the browser ("Save as"). Script, style, noscript, template, iframe, object and comment blocks are
+   *         dropped first; then the first table whose header names at least two known columns is read (NSE announcements table),
+   *         or else BSE announcement blocks "Company - 500114 - Subject ... Exchange Disseminated Time dd-mm-yyyy hh:mm:ss".
+   */
+  var F = NA.feeds = { MAX_BYTES: 5 * 1024 * 1024, MAX_RECORDS: 500, MAX_FIELD: 2000, EXCHANGES: ["NSE", "BSE"] };
+  var XML_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " };
+  F.decodeEntities = function (s) {
+    return String(s).replace(/&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z]{2,8});/g, function (m, e) {
+      if (e[0] === "#") {
+        var n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        if (!(n > 0 && n <= 0x10ffff) || (n >= 0xd800 && n <= 0xdfff) || n < 32 && [9, 10, 13].indexOf(n) < 0) return " ";
+        return String.fromCodePoint(n);
+      }
+      return Object.prototype.hasOwnProperty.call(XML_ENTITIES, e.toLowerCase()) ? XML_ENTITIES[e.toLowerCase()] : m;
+    });
+  };
+  function stripTags(s) { return String(s).replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|tr)>/gi, "\n").replace(/<[^>]{0,2000}>/g, " "); }
+  function textOf(fragment) {
+    var s = String(fragment || "");
+    var cd = s.match(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/);
+    if (cd) s = cd[1];
+    else s = s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+    s = F.decodeEntities(stripTags(F.decodeEntities(s)));
+    return T.clean(s).slice(0, F.MAX_FIELD);
+  }
+  function firstTag(block, names) {
+    for (var i = 0; i < names.length; i++) {
+      var re = new RegExp("<" + names[i] + "(?:\\s[^>]{0,500})?>([\\s\\S]{0,20000}?)</" + names[i] + ">", "i");
+      var m = block.match(re);
+      if (m) return m[1];
+    }
+    return "";
+  }
+  function atomLink(block) {
+    var m = block.match(/<link\b[^>]{0,500}\bhref\s*=\s*["']([^"']{1,600})["'][^>]{0,200}\/?>/i);
+    return m ? F.decodeEntities(m[1]).trim() : "";
+  }
+  F.safeUrl = function (u) {
+    u = T.oneLine(F.decodeEntities(u || ""));
+    if (!u) return "";
+    if (/^http:\/\/(nsearchives\.nseindia\.(com|in)|archives\.nseindia\.com|www\.nseindia\.(com|in)|www\.bseindia\.com|bseindia\.com)\//i.test(u))
+      u = "https://" + u.slice(7);
+    if (!/^https:\/\/[^\s<>"']+$/i.test(u) || u.length > T.MAX_URL) return "";
+    try { new URL(u); } catch (e) { return ""; }
+    return u;
+  };
+  function detectExchange(text) {
+    var nse = /nseindia\.(com|in)|National Stock Exchange|NSE News/i.test(text), bse = /bseindia\.com|BSE Ltd|Bombay Stock Exchange|BSE - /i.test(text);
+    return nse && !bse ? "NSE" : bse && !nse ? "BSE" : null;
+  }
+  F.decode = function (bytes) {
+    if (bytes.byteLength > F.MAX_BYTES) throw new Error("too_large: the file has " + bytes.byteLength + " bytes (limit " + F.MAX_BYTES + ")");
+    if (bytes.byteLength === 0) throw new Error("empty: the file is empty");
+    var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (var i = 0; i < Math.min(u8.length, 4096); i++) if (u8[i] === 0) throw new Error("not_text: the file holds binary data");
+    if (u8[0] === 0x50 && u8[1] === 0x4b) throw new Error("not_text: this is a ZIP/Office file, not a saved feed or page");
+    var text;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(u8); }
+    catch (e) {
+      try { text = new TextDecoder("windows-1252", { fatal: true }).decode(u8); } catch (e2) { throw new Error("not_text: the file is not UTF-8 or Windows-1252 text"); }
+    }
+    if (text.indexOf("\u0000") >= 0) throw new Error("not_text: the file holds binary data");
+    if (/[\u0080-\u009f]/.test(text)) throw new Error("not_text: the file is not UTF-8 or Windows-1252 text");
+    return text.replace(/^﻿/, "");
+  };
+  F.kindOf = function (text) {
+    var head = text.slice(0, 4000).replace(/^\s+/, "");
+    if (/^<\?xml[\s\S]{0,300}?\?>\s*(<!--[\s\S]{0,2000}?-->\s*)*<(rss|feed|rdf:RDF)\b/i.test(head) || /^<(rss|feed|rdf:RDF)\b/i.test(head)) return "xml";
+    if (/<html\b|<!doctype html|<table\b|<body\b/i.test(head) || /<table\b/i.test(text.slice(0, 400000))) return "html";
+    return null;
+  };
+  function splitSubject(desc) {
+    // "SBIPVTBNK : Some subject text" -> symbol + rest (only an all-caps token of symbol shape counts)
+    var m = desc.match(/^([A-Z0-9][A-Z0-9&\-]{0,19})\s*:\s*([\s\S]+)$/);
+    return m ? { symbol: m[1], rest: m[2].trim() } : { symbol: "", rest: desc };
+  }
+  function firstSentence(s, max) {
+    // one line, cut at a word boundary; never split on full stops (exchange subjects contain abbreviations such as "Con. Call")
+    s = T.oneLine(s);
+    return s.length > max ? s.slice(0, max - 1).replace(/\s+\S*$/, "") + "…" : s;
+  }
+  function record(exchange, row, fields, warnings) {
+    var d = I.newDraft({ kind: "exchange_announcement", source_name: exchange });
+    d.origin = { input: "feed:" + exchange.toLowerCase(), row: row };
+    d.company = T.oneLine(fields.company).slice(0, T.MAX_COMPANY);
+    d.symbol = T.oneLine(fields.symbol).toUpperCase();
+    if (d.symbol && !SYMBOL_RE.test(d.symbol)) { warnings.push("symbol '" + d.symbol.slice(0, 20) + "' is not an NSE symbol shape; ignored"); d.symbol = ""; }
+    var subject = T.oneLine(fields.subject || "");
+    d.source_headline = firstSentence(subject, 200);
+    var details = T.clean(fields.details || "");
+    // the subject is kept once: as the source headline. Details that only repeat it are dropped, so the exchange's own subject
+    // can serve as the headline without tripping the copy check against itself.
+    if (details && (T.normaliseHeadline(details) === T.normaliseHeadline(subject) || T.normaliseHeadline(details) === T.normaliseHeadline(fields.symbol + " " + subject))) details = "";
+    if (subject.length > 200 && !details) details = subject;
+    if (details.length > T.MAX_SOURCE_TEXT) { details = details.slice(0, T.MAX_SOURCE_TEXT - 1).replace(/\s+\S*$/, "") + "…"; warnings.push("details shortened to " + T.MAX_SOURCE_TEXT + " characters (only facts are kept, never the full filing)"); }
+    d.source_text = details;
+    d.source_url = F.safeUrl(fields.link);
+    if (fields.link && !d.source_url) warnings.push("link was not an https web address and was dropped: add the original link");
+    if (!d.source_url) warnings.push("no link in the feed: add the original https link before approving");
+    var w = DT.parseWhen(fields.date || "");
+    d.published_at = w.published_at;
+    if (w.problem) warnings.push(w.problem); else if (!w.time_known) warnings.push("time_not_given: only the date will be shown");
+    if (fields.code) warnings.push("BSE scrip code " + fields.code + " is not an NSE symbol: pick the NSE symbol from the candidates");
+    d.warnings = warnings;
+    return d;
+  }
+  function parseXml(text, exchange, out) {
+    if (/<!DOCTYPE|<!ENTITY|<!ELEMENT|<!ATTLIST/i.test(text)) throw new Error("unsafe_xml: the file declares a DOCTYPE or ENTITY; refused (no entity expansion)");
+    if (/<\?xml-stylesheet/i.test(text)) out.warnings.push("an xml-stylesheet instruction was ignored");
+    var blocks = text.match(/<item\b[\s\S]{0,60000}?<\/item>/gi) || text.match(/<entry\b[\s\S]{0,60000}?<\/entry>/gi) || [];
+    if (!blocks.length) throw new Error("no_records: no <item> or <entry> elements were found; is this a saved RSS feed?");
+    if (blocks.length > F.MAX_RECORDS) throw new Error("too_many_records: " + blocks.length + " records (limit " + F.MAX_RECORDS + "); save a shorter feed");
+    blocks.forEach(function (b, i) {
+      var title = textOf(firstTag(b, ["title"])), desc = textOf(firstTag(b, ["description", "summary", "content"]));
+      var link = textOf(firstTag(b, ["link"])) || atomLink(b) || textOf(firstTag(b, ["guid"]));
+      var date = textOf(firstTag(b, ["pubDate", "dc:date", "published", "updated"]));
+      var sym = textOf(firstTag(b, ["symbol", "nse:symbol"])), warnings = [];
+      var split = splitSubject(desc);
+      var company = title, subject = split.rest;
+      // BSE-style titles "Company - 500114 - Subject"
+      var bse = title.match(/^(.+?)\s+-\s+(\d{6})\s+-\s+(.+)$/);
+      var code = "";
+      if (bse) { company = bse[1]; code = bse[2]; subject = bse[3]; }
+      if (!subject) subject = title;
+      out.records.push(record(exchange, i + 1, { company: company, symbol: sym || split.symbol, subject: subject, details: subject === desc ? "" : desc,
+        link: link, date: date, code: code }, warnings));
+    });
+  }
+  var HEADER_MAP = { "symbol": "symbol", "company name": "company", "company": "company", "subject": "subject", "details": "details",
+    "broadcast date/time": "date", "broadcast date time": "date", "broadcast date": "date", "date": "date", "attachment": "link",
+    "attachment link": "link", "link": "link", "security code": "code", "scrip code": "code", "security name": "company", "headline": "subject",
+    "announcement": "subject", "exchange disseminated time": "date" };
+  function cleanHtml(text) {
+    return text.replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<(script|style|noscript|template|iframe|object|embed|svg|math|textarea|select)\b[\s\S]*?<\/\1\s*>/gi, " ")
+      .replace(/<(script|style|noscript|template|iframe|object|embed|svg|math)\b[^>]*\/?>/gi, " ");
+  }
+  function cellsOf(rowHtml) {
+    var cells = [], re = /<(td|th)\b[^>]{0,2000}>([\s\S]{0,40000}?)<\/\1\s*>/gi, m;
+    while ((m = re.exec(rowHtml))) {
+      var inner = m[2], href = "";
+      var a = inner.match(/<a\b[^>]{0,2000}\bhref\s*=\s*["']([^"']{1,700})["']/i);
+      if (a) href = F.decodeEntities(a[1]);
+      cells.push({ text: textOf(inner), href: href });
+    }
+    return cells;
+  }
+  function parseHtml(text, exchange, out) {
+    var html = cleanHtml(text);
+    var tables = html.match(/<table\b[\s\S]{0,4000000}?<\/table\s*>/gi) || [];
+    for (var t = 0; t < tables.length; t++) {
+      var rows = tables[t].match(/<tr\b[\s\S]{0,200000}?<\/tr\s*>/gi) || [];
+      if (rows.length < 2) continue;
+      var header = cellsOf(rows[0]).map(function (c) { return HEADER_MAP[c.text.toLowerCase().replace(/\s+/g, " ").replace(/:$/, "").trim()] || null; });
+      if (header.filter(Boolean).length < 2) continue;
+      var data = rows.slice(1);
+      if (data.length > F.MAX_RECORDS) throw new Error("too_many_records: " + data.length + " rows (limit " + F.MAX_RECORDS + ")");
+      data.forEach(function (r, i) {
+        var cells = cellsOf(r);
+        if (!cells.length || cells.every(function (c) { return !c.text; })) return;
+        var f = {};
+        header.forEach(function (key, j) {
+          if (!key || !cells[j] || f[key]) return;
+          f[key] = key === "link" ? (cells[j].href || cells[j].text) : cells[j].text;
+          if (key !== "link" && !f.link && cells[j].href && /\.pdf(\?|$)|AttachLive|corporate\//i.test(cells[j].href)) f.link = cells[j].href;
+        });
+        if (!f.link) cells.forEach(function (c) { if (!f.link && c.href && /\.pdf(\?|$)|AttachLive|\/corporate\//i.test(c.href)) f.link = c.href; });
+        out.records.push(record(exchange, i + 2, f, []));
+      });
+      if (out.records.length) { out.format = "html-table"; return; }
+    }
+    // BSE blocks in the page text
+    var plain = T.clean(F.decodeEntities(stripTags(html.replace(/<a\b[^>]{0,2000}\bhref\s*=\s*["']([^"']{1,700})["'][^>]{0,500}>/gi, function (m, h) { return " [[LINK " + h + "]] "; }))));
+    var lines = plain.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    var head = /^(.+?)\s+-\s+(\d{6})\s+-\s+(.+)$/, blocks = [], cur = null;
+    lines.forEach(function (l, n) {
+      var m = l.match(head);
+      if (m && l.indexOf("[[LINK") < 0) { cur = { row: n + 1, company: m[1], code: m[2], subject: m[3], body: [] }; blocks.push(cur); }
+      else if (cur) cur.body.push(l);
+    });
+    if (!blocks.length) throw new Error("no_records: no announcements table or BSE announcement blocks were found in this page");
+    if (blocks.length > F.MAX_RECORDS) throw new Error("too_many_records: " + blocks.length + " (limit " + F.MAX_RECORDS + ")");
+    blocks.forEach(function (b) {
+      var body = b.body.join("\n");
+      var tm = body.match(/Exchange\s+Disseminated\s+Time\s*:?\s*(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}(?::\d{2})?)/i) ||
+        body.match(/Exchange\s+Received\s+Time\s*:?\s*(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}(?::\d{2})?)/i);
+      var links = [], lm, lre = /\[\[LINK ([^\]]+)\]\]/g;
+      while ((lm = lre.exec(body))) links.push(F.decodeEntities(lm[1]));
+      var pdf = links.find(function (h) { return /\.pdf(\?|$)|AttachLive/i.test(h); }) || "";
+      var details = body.replace(/\[\[LINK [^\]]+\]\]/g, " ").replace(/Exchange\s+(Received|Disseminated)\s+Time\s*:?\s*\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}(:\d{2})?/gi, "")
+        .replace(/Time\s+Taken\s*:?\s*\d{2}:\d{2}:\d{2}/gi, "");
+      out.records.push(record(exchange, b.row, { company: b.company, code: b.code, subject: b.subject, details: details, link: pdf, date: tm ? tm[1] : "" }, []));
+    });
+    out.format = "html-bse-blocks";
+  }
+  /* bytes (ArrayBuffer/Uint8Array) + the exchange the owner says it came from -> {records, problems, warnings, format, detected} */
+  F.parse = function (bytes, exchange) {
+    if (F.EXCHANGES.indexOf(exchange) < 0) throw new Error("choose NSE or BSE");
+    var text = F.decode(bytes);
+    if (/<!ENTITY|<!ELEMENT|<!ATTLIST|<!DOCTYPE[^>]{0,500}\[/i.test(text.slice(0, 200000)) || /^\s*(<\?xml[\s\S]{0,300}?\?>\s*)?<!DOCTYPE\s+(?!html\b)/i.test(text))
+      throw new Error("unsafe_xml: the file declares a DOCTYPE or ENTITY; refused (no entity expansion)");
+    var kind = F.kindOf(text);
+    if (!kind) throw new Error("unknown_format: not a saved RSS/Atom feed or HTML page");
+    var detected = detectExchange(text.slice(0, 200000));
+    if (detected && detected !== exchange) throw new Error("exchange_mismatch: this file looks like a " + detected + " file, but " + exchange + " was chosen");
+    var out = { records: [], problems: [], warnings: [], format: kind, detected: detected };
+    if (!detected) out.warnings.push("the file does not name its exchange; " + exchange + " is used as you chose");
+    if (kind === "xml") parseXml(text, exchange, out); else parseHtml(text, exchange, out);
+    return out;
+  };
+
+  // ------------------------------------------------------------------------------------------------ vault (WebCrypto)
+  var V = NA.vault = { FORMAT: "stocklens-news-admin-web", VERSION: 1, ITERATIONS: 600000, MIN_PASSWORD: 12, MAX_PASSWORD: 256, MAX_BYTES: 50 * 1024 * 1024 };
+  var KEY_AAD = utf8("stocklens-news-admin-web data key v1");
+  function b64(u8) { var s = ""; u8 = new Uint8Array(u8); for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  function unb64(s) {
+    if (typeof s !== "string" || !/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error("cannot open: the file is damaged");
+    var bin = atob(s), u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+  V._b64 = b64; V._unb64 = unb64;
+  function rand(n) { var u = new Uint8Array(n); root.crypto.getRandomValues(u); return u; }
+  async function gzip(u8) { var cs = new CompressionStream("gzip"); return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer()); }
+  async function gunzip(u8) { var ds = new DecompressionStream("gzip"); return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer()); }
+  V.passwordProblems = function (pw, confirm) {
+    var p = [];
+    if (typeof pw !== "string" || pw.length < V.MIN_PASSWORD) p.push("The password must be at least " + V.MIN_PASSWORD + " characters.");
+    else if (pw.length > V.MAX_PASSWORD) p.push("The password must be at most " + V.MAX_PASSWORD + " characters.");
+    else if (new Set(pw).size < 5) p.push("The password needs more variety (at least 5 different characters).");
+    if (confirm !== undefined && pw !== confirm) p.push("The two passwords do not match.");
+    return p;
+  };
+  async function kek(password, salt, iterations) {
+    var base = await subtle.importKey("raw", utf8(password), "PBKDF2", false, ["deriveKey"]);
+    return subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iterations }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  /* -> key object {dataKey (CryptoKey, not extractable), raw wrapping info} */
+  V.createKey = async function (password) {
+    var bad = V.passwordProblems(password);
+    if (bad.length) throw new Error(bad[0]);
+    var salt = rand(16), iv = rand(12), raw = rand(32);
+    var wrapped = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: KEY_AAD }, await kek(password, salt, V.ITERATIONS), raw));
+    var dataKey = await subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+    raw.fill(0);
+    return { dataKey: dataKey, kdf: { name: "PBKDF2", hash: "SHA-256", iterations: V.ITERATIONS, salt: b64(salt) }, key: { iv: b64(iv), wrapped: b64(wrapped) } };
+  };
+  V.rewrap = async function (oldPassword, key, newPassword, blobText) {
+    var bad = V.passwordProblems(newPassword);
+    if (bad.length) throw new Error(bad[0]);
+    var doc = parseDoc(blobText);
+    var raw = await unwrapRaw(doc, oldPassword);
+    var salt = rand(16), iv = rand(12);
+    var wrapped = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: KEY_AAD }, await kek(newPassword, salt, V.ITERATIONS), raw));
+    var dataKey = await subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+    raw.fill(0);
+    return { dataKey: dataKey, kdf: { name: "PBKDF2", hash: "SHA-256", iterations: V.ITERATIONS, salt: b64(salt) }, key: { iv: b64(iv), wrapped: b64(wrapped) } };
+  };
+  function headerOf(key, createdAt) {
+    return { format: V.FORMAT, version: V.VERSION, created_at: createdAt, kdf: key.kdf, key: key.key };
+  }
+  function aad(h) { return utf8(JSON.stringify({ created_at: h.created_at, format: h.format, kdf: { hash: h.kdf.hash, iterations: h.kdf.iterations, name: h.kdf.name, salt: h.kdf.salt }, key: { iv: h.key.iv, wrapped: h.key.wrapped }, version: h.version })); }
+  /* state -> vault file text (JSON). Only ciphertext of the state leaves memory. */
+  V.seal = async function (key, state, now) {
+    var h = headerOf(key, DT.stamp(now));
+    var iv = rand(12);
+    var ct = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: aad(h) }, key.dataKey, await gzip(utf8(JSON.stringify(state)))));
+    return JSON.stringify(Object.assign({}, h, { data: { iv: b64(iv), ciphertext: b64(ct) } }));
+  };
+  function parseDoc(text) {
+    if (typeof text !== "string" || text.length > V.MAX_BYTES) throw new Error("cannot open: not a News Admin vault (or too large)");
+    var doc;
+    try { doc = JSON.parse(text); } catch (e) { throw new Error("cannot open: not a News Admin vault"); }
+    if (!doc || doc.format !== V.FORMAT) throw new Error("cannot open: not a News Admin vault");
+    if (doc.version !== V.VERSION) throw new Error("cannot open: made by a newer version");
+    if (!doc.kdf || doc.kdf.name !== "PBKDF2" || doc.kdf.hash !== "SHA-256" || !(doc.kdf.iterations >= 100000 && doc.kdf.iterations <= 10000000) ||
+      !doc.key || !doc.data) throw new Error("cannot open: unsupported or damaged vault");
+    return doc;
+  }
+  async function unwrapRaw(doc, password) {
+    try {
+      return new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: unb64(doc.key.iv), additionalData: KEY_AAD },
+        await kek(password, unb64(doc.kdf.salt), doc.kdf.iterations), unb64(doc.key.wrapped)));
+    } catch (e) { throw new Error("cannot open: wrong password or damaged file"); }
+  }
+  /* vault file text + password -> {key, state} */
+  V.open = async function (text, password) {
+    var doc = parseDoc(text);
+    if (typeof password !== "string" || !password) throw new Error("cannot open: wrong password or damaged file");
+    var raw = await unwrapRaw(doc, password);
+    var dataKey = await subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+    raw.fill(0);
+    var plain;
+    try {
+      plain = await gunzip(new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: unb64(doc.data.iv), additionalData: aad(doc) }, dataKey, unb64(doc.data.ciphertext))));
+    } catch (e) { throw new Error("cannot open: wrong password or damaged file"); }
+    var state;
+    try { state = JSON.parse(new TextDecoder().decode(plain)); } catch (e) { throw new Error("cannot open: the vault's contents are damaged"); }
+    S.checkState(state);
+    return { key: { dataKey: dataKey, kdf: doc.kdf, key: doc.key }, state: state };
+  };
+  /* in-memory lock: state sealed with the same key, then the caller drops key and state */
+  V.lockInMemory = async function (key, state) { return V.seal(key, state); };
+
+  root.NA = NA;
+  if (typeof module !== "undefined" && module.exports) module.exports = NA;
+})(typeof globalThis !== "undefined" ? globalThis : this);

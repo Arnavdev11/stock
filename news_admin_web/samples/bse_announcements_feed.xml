@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SAMPLE for testing the StockLens News Admin import. Synthetic content in RSS 2.0 form with BSE-style titles. Not real BSE data. -->
+<rss version="2.0">
+<channel>
+<title>BSE - Latest Corporate Announcements</title>
+<link>https://www.bseindia.com/corporates/ann.html</link>
+<description>BSE Ltd corporate announcements (sample)</description>
+<item>
+<title>Titan Company Ltd - 500114 - Announcement under Regulation 30 (LODR)-Analyst / Investor Meet - Intimation</title>
+<link>https://www.bseindia.com/xml-data/corpfiling/AttachLive/example-titan-0001.pdf</link>
+<description><![CDATA[Pursuant to Regulation 30 of SEBI (LODR) Regulations, 2015, we wish to inform you of the schedule of the analyst meeting.]]></description>
+<pubDate>Thu, 11 Dec 2026 18:20:15 +0530</pubDate>
+</item>
+<item>
+<title>Hindustan Aeronautics Ltd - 541154 - Receipt Of Order</title>
+<link>https://www.bseindia.com/xml-data/corpfiling/AttachLive/example-hal-0002.pdf</link>
+<description>HAL has received an order from the Ministry of Defence for the supply of helicopters.</description>
+<pubDate>Wed, 10 Dec 2026 14:31:14 GMT</pubDate>
+</item>
+<item>
+<title>Reliance Industries Ltd - 500325 - Credit Rating</title>
+<link>http://www.bseindia.com/xml-data/corpfiling/AttachLive/example-ril-0003.pdf</link>
+<description>Reliance Industries has informed BSE that a rating agency reaffirmed its long-term rating with a stable outlook.</description>
+<pubDate>Thu, 11 Dec 2026 16:35:00 +0530</pubDate>
+</item>
+</channel>
+</rss>
