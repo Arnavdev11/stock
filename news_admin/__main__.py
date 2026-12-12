@@ -15,7 +15,7 @@ import sys
 import threading
 import webbrowser
 
-MIN_PYTHON = (3, 11)
+MIN_PYTHON = (3, 12)          # the same minimum as install.ps1 and README.md
 
 
 def default_data_dir():

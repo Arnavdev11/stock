@@ -86,7 +86,8 @@ notes, rejection reasons, rights reviews) on one computer, and it publishes noth
 
 **Data folder permissions**
 - The installer removes inherited permissions from `%USERPROFILE%\StockLensNewsAdmin` and grants access only to the
-  installing user and SYSTEM.
+  installing user and SYSTEM. It then reads the folder's permissions back and checks them. If they cannot be applied or
+  verified, installation stops before the app is installed.
 
 **No publishing**
 - Phase 2 has no export, no Git, no credentials and no network code.
@@ -131,8 +132,11 @@ notes, rejection reasons, rights reviews) on one computer, and it publishes noth
 6. **Python memory.** Decrypted text and the key may stay in memory until Python frees it. Closing the app ends the process.
 7. **Browser features.** A browser extension with access to all sites can read the pages. Autofill may offer to save the
    password: use a password manager, or decline.
-8. **The installer's one download** of `cryptography` from PyPI trusts PyPI and pip's TLS. The version is pinned.
+8. **The installer's one download** comes from PyPI: `cryptography` 51.0.1 and its dependencies `cffi` 2.1.1 and
+   `pycparser` 3.12. Exact versions, binary wheels only, and every file must match a SHA-256 hash in `requirements.txt`
+   (`pip --require-hashes`); the hashes were checked against PyPI's published metadata on 12 Dec 2026. What remains is trust
+   in the cryptography project's own release (the Python Cryptographic Authority) and in pip.
 9. **Not yet tested on a real Windows machine.** The installer script and the Windows-only parts haven't been run on Windows:
-   `SO_EXCLUSIVEADDRUSE`, `icacls`, the shortcut and the `pythonw` message box. The rest is tested on Linux with Python 3.11
-   and 3.13.
+   `SO_EXCLUSIVEADDRUSE`, `icacls`, the shortcut and the `pythonw` message box. The rest is tested on Linux with Python 3.12 and 3.13
+   (the core library also on 3.11).
 10. **Clock.** Times use the computer clock (shown as IST). A wrong system clock gives wrong added and approved times.

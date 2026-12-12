@@ -10,18 +10,22 @@ Publishing queue only previews what a later export would contain.
 
 ## 1. Install (once)
 
-1. Install **Python 3.12 or newer** from <https://www.python.org/downloads/windows/>. It is free. Keep the
-   "py launcher" option ticked during installation.
+1. Install **64-bit Python 3.12 or newer** from <https://www.python.org/downloads/windows/>. It is free. Keep the
+   "py launcher" option ticked during installation. (The installer refuses older or 32-bit Python.)
 2. Unzip `StockLensNewsAdmin-windows.zip` anywhere, for example in Downloads.
 3. Open the unzipped `StockLensNewsAdmin` folder and double-click **Install News Admin.cmd**.
    - If Windows SmartScreen asks, choose **More info → Run anyway**. The script is plain text; you can open
      `install.ps1` in Notepad and read it first.
-   - The installer:
-     - copies the app to `%LOCALAPPDATA%\StockLensNewsAdmin`;
-     - installs `cryptography` into the app's own Python environment;
-     - creates your private data folder `%USERPROFILE%\StockLensNewsAdmin`, readable only by your Windows account;
+   - The installer, in this order, stopping at the first failure:
+     - checks for 64-bit Python 3.12 or newer;
+     - creates your private data folder `%USERPROFILE%\StockLensNewsAdmin` and restricts it to your Windows account (and SYSTEM).
+       If that restriction cannot be applied and verified, **installation stops** before anything is installed;
+     - copies the app to `%LOCALAPPDATA%\StockLensNewsAdmin\app`;
+     - installs `cryptography` 51.0.1 (and its two dependencies) into the app's own Python environment. Exact versions,
+       binary wheels only, each file checked against the SHA-256 hashes published on PyPI;
      - adds a **StockLens News Admin** shortcut to the desktop and the Start menu.
-4. Running the installer again updates the app and keeps your data.
+4. Running the installer again replaces only the app code folder. Your data folder, database and backups are never deleted
+   or changed, and an existing `stock_directory.json` is kept.
 
 ## 2. First start: create the admin password
 
