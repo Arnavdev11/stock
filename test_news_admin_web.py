@@ -36,13 +36,35 @@ def node_ok():
         return False
     try:
         v = subprocess.run([NODE, "--version"], capture_output=True, text=True, timeout=20).stdout.strip()
-        return int(v.lstrip("v").split(".")[0]) >= 18
+        major, minor = (int(x) for x in v.lstrip("v").split(".")[:2])
+        return (major, minor) >= (18, 15)                     # --test-reporter exists from 18.15
     except Exception:
         return False
 
 
 HAVE_NODE = node_ok()
-needs_node = unittest.skipUnless(HAVE_NODE, "Node.js 18+ is not installed")
+needs_node = unittest.skipUnless(HAVE_NODE, "Node.js 18.15+ is not installed")
+
+# The Node suites use node:test. Its default reporter on a non-terminal stdout changed from "tap" to "spec" in Node 23 (the
+# summary lines changed from a "#" prefix to an "ℹ" prefix), so the reporter is always named explicitly, and the TAP summary is
+# parsed and checked in full rather than string-matched.
+NODE_TEST = [NODE, "--test-reporter=tap"] if NODE else []
+SUMMARY_RE = re.compile(r"^# (tests|suites|pass|fail|cancelled|skipped|todo) (\d+)\s*$", re.M)
+
+
+def node_summary(stdout):
+    return {k: int(v) for k, v in SUMMARY_RE.findall(stdout)}
+
+
+def assert_node_suite_passed(tc, r):
+    """exit code 0 AND a TAP summary in which every test ran and passed (none failed, cancelled, skipped or todo)"""
+    tail = r.stdout[-3000:] + r.stderr[-2000:]
+    tc.assertEqual(r.returncode, 0, tail)
+    s = node_summary(r.stdout)
+    for k in ("tests", "pass", "fail", "cancelled", "skipped", "todo"):
+        tc.assertIn(k, s, "no TAP summary line for %r in the output:\n%s" % (k, tail))
+    tc.assertGreater(s["tests"], 0, tail)
+    tc.assertEqual((s["pass"], s["fail"], s["cancelled"], s["skipped"], s["todo"]), (s["tests"], 0, 0, 0, 0), tail)
 
 JS_RUNNER = r"""
 const NA = require(process.argv[1]);
@@ -70,29 +92,26 @@ def run_node(suite, html=None):
     env.pop("NA_HTML", None)
     if html:
         env["NA_HTML"] = html                       # run the suite against the code inside a built page, not the source
-    return subprocess.run([NODE, os.path.join(ROOT, "tests", suite)], capture_output=True, text=True, timeout=900, cwd=ROOT, env=env)
+    return subprocess.run(NODE_TEST + [os.path.join(ROOT, "tests", suite)], capture_output=True, text=True, timeout=900, cwd=ROOT, env=env)
 
 
 class NodeSuiteTests(unittest.TestCase):
     @needs_node
     def test_node_suite_passes(self):
         r = run_node("test_news_admin_web.js")
-        self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
-        self.assertIn("# fail 0", r.stdout)
+        assert_node_suite_passed(self, r)
 
     @needs_node
     def test_node_security_suite_passes(self):
         r = run_node("test_news_admin_web_security.js")
-        self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
-        self.assertIn("# fail 0", r.stdout)
+        assert_node_suite_passed(self, r)
 
     @needs_node
     def test_both_node_suites_pass_against_the_delivered_final_page(self):
         for suite in ("test_news_admin_web.js", "test_news_admin_web_security.js"):
             with self.subTest(suite=suite):
                 r = run_node(suite, FINAL)
-                self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
-                self.assertIn("# fail 0", r.stdout)
+                assert_node_suite_passed(self, r)
 
     def test_the_final_page_is_still_the_audited_1_0_1(self):
         # StockLensNewsAdmin-Final.html stays the delivered, audited 1.0.1 page; development (1.1.0, signed export) is
@@ -105,8 +124,7 @@ class NodeSuiteTests(unittest.TestCase):
         for suite in ("test_news_admin_web.js", "test_news_admin_web_security.js"):
             with self.subTest(suite=suite):
                 r = run_node(suite, os.path.join(WEB, "StockLensNewsAdmin.html"))
-                self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
-                self.assertIn("# fail 0", r.stdout)
+                assert_node_suite_passed(self, r)
 
     @needs_node
     def test_publisher_suite_passes_on_the_sources_and_on_both_built_pages(self):
@@ -115,9 +133,8 @@ class NodeSuiteTests(unittest.TestCase):
             with self.subTest(run=label):
                 e = dict(os.environ)
                 e.pop("NA_HTML", None); e.pop("NP_HTML", None); e.update(env)
-                r = subprocess.run([NODE, os.path.join(ROOT, "tests", "test_news_publisher_web.js")], capture_output=True, text=True, timeout=900, cwd=ROOT, env=e)
-                self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
-                self.assertIn("# fail 0", r.stdout)
+                r = subprocess.run(NODE_TEST + [os.path.join(ROOT, "tests", "test_news_publisher_web.js")], capture_output=True, text=True, timeout=900, cwd=ROOT, env=e)
+                assert_node_suite_passed(self, r)
 
     @needs_node
     def test_publisher_page_is_up_to_date(self):
