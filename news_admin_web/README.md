@@ -73,7 +73,7 @@ What happens on import:
 | Text kept | The exchange's subject (up to 200 characters) and short details (up to 1,000). Never the full filing |
 | Duplicates | Same link, or same symbol and headline within 3 days, against everything already in the vault. Re-importing the same file adds nothing |
 | Refused files | Over 5 MB or 500 announcements, binary, ZIP or Office files, XML with DOCTYPE or ENTITY declarations, files that are not a feed or page, and a file from the other exchange than the one chosen |
-| Not trusted | Scripts, images, frames and styles inside a saved page are ignored and never run. Links that aren't https are dropped |
+| Not trusted | Scripts, images, frames and styles inside a saved page are ignored and never run. Only https links to the exchanges' own sites (nseindia.com/.in, bseindia.com) are kept; any other link, or one with a user name or port, is dropped |
 
 ## 6. Review and decide
 

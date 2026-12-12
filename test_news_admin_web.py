@@ -1,7 +1,10 @@
 """
 Offline tests: the single-file News Admin page (news_admin_web/).
 
-  * runs the Node.js test suite tests/test_news_admin_web.js (import, hostile files, vault, built-page security checks);
+  * runs the Node.js test suites tests/test_news_admin_web.js (import, hostile files, vault, built-page security checks) and
+    tests/test_news_admin_web_security.js (phase 2 hardening: KDF policy, field lengths, decompression limits, tampering, XSS,
+    parser time limits);
+  * checks that version 1.0.0 of the page is kept byte-for-byte as a backup;
   * checks that the built StockLensNewsAdmin.html matches its sources;
   * parity: the page's JavaScript rules give the same answers as the Python rules of phase 1 (copy check, categories, rights,
     link normalisation, dates, symbol verification, summary checks);
@@ -65,6 +68,17 @@ class NodeSuiteTests(unittest.TestCase):
         r = subprocess.run([NODE, os.path.join(ROOT, "tests", "test_news_admin_web.js")], capture_output=True, text=True, timeout=600, cwd=ROOT)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
         self.assertIn("# fail 0", r.stdout)
+
+    @needs_node
+    def test_node_security_suite_passes(self):
+        r = subprocess.run([NODE, os.path.join(ROOT, "tests", "test_news_admin_web_security.js")], capture_output=True, text=True, timeout=900, cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
+        self.assertIn("# fail 0", r.stdout)
+
+    def test_the_previous_page_is_kept_untouched_as_a_backup(self):
+        import hashlib
+        with open(os.path.join(WEB, "backup", "StockLensNewsAdmin-1.0.0.html"), "rb") as f:
+            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), "0dc5f6ec56beea3a2d847025072501933830d7bd116b628e71b8bf8c4d9b9930")
 
     @needs_node
     def test_built_page_is_up_to_date(self):
