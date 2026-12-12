@@ -26,6 +26,11 @@ def caches(doc):
             uses = str(st.get("uses") or "")
             if not uses.startswith("actions/cache"):
                 continue
+            # The news replay anchor (path news-anchor, prefix news-anchor-) is a separate cache: saved only by update.yml when it
+            # accepts a news publication, restored read-only by update.yml and market_data.yml, and checked by test_news_workflows.py.
+            # It is not part of the saved-data cache these isolation rules protect.
+            if str((st.get("with") or {}).get("path", "")).strip() == "news-anchor":
+                continue
             kind = "save" if "/save@" in uses else "restore" if "/restore@" in uses else "both"
             w = st.get("with") or {}
             paths = frozenset(p.strip() for p in str(w.get("path", "")).splitlines() if p.strip())

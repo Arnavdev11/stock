@@ -1,0 +1,185 @@
+{
+ "page_sha256": "34e6b9d4f25ee7a7b4e851bbce2412657011fe08d3eb133c0ae557f67f07238b",
+ "steps": [
+  {
+   "step": "version shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "create vault",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "import 4 samples (14 pending)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "approve refused without the rights tick",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "preview has exactly the public fields",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "fetch from inside the page is blocked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "image load is blocked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "WebSocket is blocked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "saved vault holds no plain text",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "save clears the unsaved badge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "lock hides all data",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "unlock with a wrong password is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "unlock restores the work",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "no lock before 15 minutes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "idle lock after 15 minutes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "password change refuses a wrong current password",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "password fields are cleared",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "new file refuses the old password",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "new file opens with the new password",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "recovery: the older file still opens with the old password",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "hostile vault refused: tampered.slnvault",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "hostile vault refused: bomb.slnvault",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "hostile vault refused: weak-kdf.slnvault",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "hostile vault refused: short-salt.slnvault",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "XSS preview inert: xss_feed.xml",
+   "ok": true,
+   "detail": "{\"xss\": false, \"scripts\": 1, \"active\": 1, \"styles\": 1, \"handlers\": [], \"jsLinks\": []}"
+  },
+  {
+   "step": "XSS item page inert: xss_feed.xml",
+   "ok": true,
+   "detail": "{\"xss\": false, \"scripts\": 1, \"active\": 1, \"styles\": 1, \"handlers\": [], \"jsLinks\": []}"
+  },
+  {
+   "step": "XSS item cannot be approved: xss_feed.xml",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "XSS preview inert: xss_page.html",
+   "ok": true,
+   "detail": "{\"xss\": false, \"scripts\": 1, \"active\": 1, \"styles\": 1, \"handlers\": [], \"jsLinks\": []}"
+  },
+  {
+   "step": "XSS item page inert: xss_page.html",
+   "ok": true,
+   "detail": "{\"xss\": false, \"scripts\": 1, \"active\": 1, \"styles\": 1, \"handlers\": [], \"jsLinks\": []}"
+  },
+  {
+   "step": "XSS item cannot be approved: xss_page.html",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "no network requests",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "step": "no unexpected console errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "step": "no dialogs",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "csp_blocks_seen": [
+  "Connecting to 'https://www.nseindia.com/' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+  "Loading the image 'https://www.nseindia.com/favicon.ico' violates the following Content Security Policy directive: \"img-src 'none'\". The action has been blocked",
+  "Connecting to 'wss://evil.example/' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+ ],
+ "requests": [
+  "file:///home/claude/stock/news_admin_web/StockLensNewsAdmin.html",
+  "file:///home/claude/stock/news_admin_web/StockLensNewsAdmin.html",
+  "file:///home/claude/stock/news_admin_web/StockLensNewsAdmin.html",
+  "file:///home/claude/stock/news_admin_web/StockLensNewsAdmin.html",
+  "file:///home/claude/stock/news_admin_web/StockLensNewsAdmin.html",
+  "file:///home/claude/stock/news_admin_web/StockLensNewsAdmin.html",
+  "file:///home/claude/stock/news_admin_web/StockLensNewsAdmin.html"
+ ],
+ "failures": []
+}

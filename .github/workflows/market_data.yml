@@ -80,6 +80,31 @@ jobs:
           # SENSEX end-of-day file: never published unless SENSEX_PUBLIC_DISPLAY_APPROVED is exactly "true" (sensex_publish.py). Runs after every copy above.
           python sensex_publish.py guard --site _site
 
+      # ---- News (news_publisher_web/REPLAY_PROTECTION.md). Dormant until news_trust.json (the owner's PUBLIC signing key) is committed:
+      # without it none of the news steps run and nothing about news is published. The display gate below stays "false".
+      - name: News - is it set up?
+        id: news
+        run: |
+          if [ -f news_trust.json ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else echo "enabled=false" >> "$GITHUB_OUTPUT"; echo "News is not set up (no news_trust.json): no news step runs and nothing about news is published."; fi
+
+      - name: News - restore the cache anchor (read-only)
+        if: steps.news.outputs.enabled == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: news-anchor
+          key: news-anchor-restore-${{ github.run_id }}
+          restore-keys: news-anchor-
+
+      # market_data.yml never accepts a new publication (--mode carry-forward, no news-repository checkout, no deploy key, no
+      # cache save): it only re-deploys the exact anchored, verified live publication, and always carries the anchor forward.
+      - name: News - carry the anchored publication forward (carry-forward mode)
+        if: steps.news.outputs.enabled == 'true'
+        env:
+          NEWS_PUBLIC_DISPLAY_APPROVED: "false"
+          REPO: ${{ github.repository }}
+        run: bash news_publisher_web/ci/news_step.sh carry-forward
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
