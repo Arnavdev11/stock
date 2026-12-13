@@ -1,0 +1,168 @@
+{
+ "schema_version": 1,
+ "kind": "stock_directory",
+ "built_on": "2026-10-10",
+ "note": "Test fixture: 33 real entries copied from stocklens-data/stock_directory.json (built 2026-10-10). Offline tests only.",
+ "symbols": [
+  {
+   "symbol": "21STCENMGM",
+   "isin": "INE253B01015",
+   "name": "21ST CENTURY MGMT SERVICE"
+  },
+  {
+   "symbol": "360ONE",
+   "isin": "INE466L01038",
+   "name": "360 ONE WAM LIMITED"
+  },
+  {
+   "symbol": "ADANIENT",
+   "isin": "INE423A01024",
+   "name": "ADANI ENTERPRISES LIMITED"
+  },
+  {
+   "symbol": "ADANIPORTS",
+   "isin": "INE742F01042",
+   "name": "ADANI PORT & SEZ LTD"
+  },
+  {
+   "symbol": "BAJAJ-AUTO",
+   "isin": "INE917I01010",
+   "name": "BAJAJ AUTO LIMITED"
+  },
+  {
+   "symbol": "BAJAJFINSV",
+   "isin": "INE918I01026",
+   "name": "BAJAJ FINSERV LTD."
+  },
+  {
+   "symbol": "BAJFINANCE",
+   "isin": "INE296A01032",
+   "name": "BAJAJ FINANCE LIMITED"
+  },
+  {
+   "symbol": "BEL",
+   "isin": "INE263A01024",
+   "name": "BHARAT ELECTRONICS LTD"
+  },
+  {
+   "symbol": "HAL",
+   "isin": "INE066F01020",
+   "name": "HINDUSTAN AERONAUTICS LTD"
+  },
+  {
+   "symbol": "HCLTECH",
+   "isin": "INE860A01027",
+   "name": "HCL TECHNOLOGIES LTD"
+  },
+  {
+   "symbol": "HDFCBANK",
+   "isin": "INE040A01034",
+   "name": "HDFC BANK LTD"
+  },
+  {
+   "symbol": "HINDUNILVR",
+   "isin": "INE030A01027",
+   "name": "HINDUSTAN UNILEVER LTD."
+  },
+  {
+   "symbol": "ICICIBANK",
+   "isin": "INE090A01021",
+   "name": "ICICI BANK LTD."
+  },
+  {
+   "symbol": "INFY",
+   "isin": "INE009A01021",
+   "name": "INFOSYS LIMITED"
+  },
+  {
+   "symbol": "IRCTC",
+   "isin": "INE335Y01020",
+   "name": "INDIAN RAIL TOUR CORP LTD"
+  },
+  {
+   "symbol": "ITC",
+   "isin": "INE154A01025",
+   "name": "ITC LTD"
+  },
+  {
+   "symbol": "KPITTECH",
+   "isin": "INE04I401011",
+   "name": "KPIT TECHNOLOGIES LIMITED"
+  },
+  {
+   "symbol": "LT",
+   "isin": "INE018A01030",
+   "name": "LARSEN & TOUBRO LTD."
+  },
+  {
+   "symbol": "M&M",
+   "isin": "INE101A01026",
+   "name": "MAHINDRA & MAHINDRA LTD"
+  },
+  {
+   "symbol": "NTPC",
+   "isin": "INE733E01010",
+   "name": "NTPC LTD"
+  },
+  {
+   "symbol": "ONGC",
+   "isin": "INE213A01029",
+   "name": "OIL AND NATURAL GAS CORP."
+  },
+  {
+   "symbol": "RELIANCE",
+   "isin": "INE002A01018",
+   "name": "RELIANCE INDUSTRIES LTD"
+  },
+  {
+   "symbol": "SBIN",
+   "isin": "INE062A01020",
+   "name": "STATE BANK OF INDIA"
+  },
+  {
+   "symbol": "SUZLON",
+   "isin": "INE040H01021",
+   "name": "SUZLON ENERGY LIMITED"
+  },
+  {
+   "symbol": "TATAPOWER",
+   "isin": "INE245A01021",
+   "name": "TATA POWER CO LTD"
+  },
+  {
+   "symbol": "TATASTEEL",
+   "isin": "INE081A01020",
+   "name": "TATA STEEL LIMITED"
+  },
+  {
+   "symbol": "TCS",
+   "isin": "INE467B01029",
+   "name": "TATA CONSULTANCY SERV LT"
+  },
+  {
+   "symbol": "TECHM",
+   "isin": "INE669C01036",
+   "name": "TECH MAHINDRA LIMITED"
+  },
+  {
+   "symbol": "TITAN",
+   "isin": "INE280A01028",
+   "name": "TITAN COMPANY LIMITED"
+  },
+  {
+   "symbol": "WIPRO",
+   "isin": "INE075A01022",
+   "name": "WIPRO LTD"
+  },
+  {
+   "symbol": "63MOONS",
+   "isin": "INE111B01023",
+   "name": "63 MOONS TECHNOLOGIES LTD"
+  },
+  {
+   "symbol": "A2ZINFRA",
+   "isin": "INE619I01012",
+   "name": "A2Z INFRA ENGINEERING LTD"
+  }
+ ]
+}

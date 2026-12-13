@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!-- SAMPLE for testing the StockLens News Admin import. Synthetic content in the structure of NSE's "Latest Announcements" RSS feed. Not real NSE data. -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<atom:link href="http://www.nseindia.com/content/RSS/Online_announcements.xml" rel="self" type="application/rss+xml" />
+<title>NSE News - Latest Announcements</title>
+<link>https://www.nseindia.com/companies-listing/corporate-filings-announcements</link>
+<description>National Stock Exchange - Latest Announcements (sample)</description>
+<language>en-us</language>
+<item>
+<title>Larsen &amp; Toubro Limited</title>
+<link>https://nsearchives.nseindia.com/corporate/LT_11122026170531_Order_example.pdf</link>
+<description>LT : Award of Order / Receipt of Order. Larsen &amp; Toubro has informed the Exchange about receipt of a significant order from a domestic power utility.</description>
+<pubDate>11-Dec-2026 17:05:40</pubDate>
+</item>
+<item>
+<title>Titan Company Limited</title>
+<link/>
+<description>TITAN : Analysts/Institutional Investor Meet/Con. Call Updates</description>
+<pubDate>11-Dec-2026 18:20:15</pubDate>
+</item>
+<item>
+<title>Bharat Electronics Limited</title>
+<link/>
+<description>BEL : Bharat Electronics Limited has informed the Exchange that it has received orders worth Rs 512 crore since the last disclosure.</description>
+<pubDate>10-Dec-2026 19:44:02</pubDate>
+</item>
+<item>
+<title>Reliance Industries Limited</title>
+<link>https://nsearchives.nseindia.com/corporate/RELIANCE_11122026163000_Rating_example.pdf</link>
+<description>Credit Rating - reaffirmed with stable outlook</description>
+<pubDate>11-Dec-2026 16:30:00</pubDate>
+</item>
+<item>
+<title>Infosys Limited</title>
+<link/>
+<description>INFY : Closure of Trading Window</description>
+<pubDate>09-Dec-2026 10:00:00</pubDate>
+</item>
+<item>
+<title>Larsen &amp; Toubro Limited</title>
+<link>https://nsearchives.nseindia.com/corporate/LT_11122026170531_Order_example.pdf</link>
+<description>LT : Award of Order / Receipt of Order (same filing listed again)</description>
+<pubDate>11-Dec-2026 17:05:40</pubDate>
+</item>
+</channel>
+</rss>

@@ -322,6 +322,53 @@ jobs:
           # A SENSEX file that is not fit to publish is removed and reported; the rest of the site still publishes (the SENSEX tab then says it is unavailable).
           if ! python sensex_publish.py guard --site _site; then echo "::warning::The SENSEX end-of-day file was not published (see the error above)."; python sensex_publish.py check --site _site; fi
 
+      # ---- News (news_publisher_web/REPLAY_PROTECTION.md). Dormant until news_trust.json (the owner's PUBLIC signing key) is committed:
+      # without it none of the news steps run and nothing about news is published. The display gate below stays "false".
+      - name: News - is it set up?
+        id: news
+        run: |
+          if [ -f news_trust.json ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else echo "enabled=false" >> "$GITHUB_OUTPUT"; echo "News is not set up (no news_trust.json): no news step runs and nothing about news is published."; fi
+
+      - name: News - restore the cache anchor (read-only)
+        if: steps.news.outputs.enabled == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: news-anchor
+          key: news-anchor-restore-${{ github.run_id }}
+          restore-keys: news-anchor-
+
+      # update.yml is the ONLY workflow that may accept a new publication (--mode accept). The news repository is read with a
+      # read-only deploy key, sparse (one data file), without persisted credentials; nothing from it is ever executed.
+      - name: News - check out the published news file (read-only)
+        if: steps.news.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: Arnavdev11/stocklens-news
+          ref: main
+          path: news-repo
+          ssh-key: ${{ secrets.NEWS_REPO_DEPLOY_KEY }}
+          persist-credentials: false
+          sparse-checkout: news/approved_news.json
+          sparse-checkout-cone-mode: false
+
+      - name: News - verify and decide (accept mode)
+        if: steps.news.outputs.enabled == 'true'
+        id: newsdecide
+        env:
+          NEWS_PUBLIC_DISPLAY_APPROVED: "false"
+          REPO: ${{ github.repository }}
+        run: bash news_publisher_web/ci/news_step.sh accept
+
+      # Saved in the build job, before the deploy job runs (the order planned in REPLAY_PROTECTION.md section 7).
+      - name: News - save the new cache anchor
+        if: steps.news.outputs.enabled == 'true' && steps.newsdecide.outputs.new_anchor == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: news-anchor
+          key: news-anchor-${{ steps.newsdecide.outputs.sequence }}-${{ github.run_id }}
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
