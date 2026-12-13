@@ -69,11 +69,31 @@ def without_coverage_fixes(html):
     return html
 
 
+# ---------------------------------------------------------------- index.html: the approved header and navigation redesign (tests/approved_nav_redesign_edits.json)
+_NAV_DOC = json.loads((Path(__file__).parent / "tests" / "approved_nav_redesign_edits.json").read_text(encoding="utf-8"))
+
+
+def without_nav_redesign(html):
+    """index.html with exactly the approved navigation redesign reversed (bar order, Shareholding link, search-based Compare picker, Corporate News dashboard module).
+    A page with none of its edits comes back unchanged; a page with only SOME of them, or with one twice, raises ValueError: nothing is removed on a guess.
+    It is reversed before everything else: the redesign was made on top of every earlier approved edit."""
+    edits = _NAV_DOC["edits"]
+    present = [html.count(e["new"]) for e in edits]
+    if not any(present):
+        return html
+    if any(n != 1 for n in present):
+        raise ValueError("navigation redesign: each approved edit must occur exactly once, found %s" % present)
+    for e in edits:
+        html = html.replace(e["new"], e["old"], 1)
+    return html
+
+
 # ---------------------------------------------------------------- index.html: the one approved edit to the Stock Detail header (Market Cap replaces the Sector tile)
 def without_market_cap(html):
     """index.html with exactly the approved header edit reversed (the loader's fourth request, the marketCap() helper, the Market Cap tile, its variable and its note).
     A page that does not carry the edit comes back unchanged, so the guards can apply this to both the working file and HEAD and then compare them byte for byte:
     any OTHER difference in index.html is still a difference."""
+    html = without_nav_redesign(html)                    # the latest approved edit (header and navigation redesign) is reversed first
     html = without_coverage_fixes(html)                  # the later approved coverage edits are reversed first (they touch the same Stock Detail note)
     html = re.sub(r'<script type="module" id="stocklens-quarterly">[\s\S]*?</script>\n', "", html, count=1)      # the read-only Quarterly Results section module is an addition with its own tests (tests/test_quarterly_ui.js)
     s = re.sub(r"/\* Market capitalisation for the header = [\s\S]*?return out\}\n\n", "", html, count=1)
@@ -120,6 +140,7 @@ _BOOKS_OLD = """+'<li><a href="'+esc(compareHash(sym))+'" data-gb-compare="1">Co
 
 def without_books_link(html):
     """index.html with exactly the approved Books link reversed. A page without any trace of it comes back unchanged; a page with part of it, or with it twice, raises ValueError."""
+    html = without_nav_redesign(html)                    # the navigation redesign later moved the Books link (after the news item; Compare left the bar)
     n = html.count(_BOOKS_NEW)
     if n == 0 and "data-gb-books" not in html:
         return html

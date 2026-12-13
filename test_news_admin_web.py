@@ -267,9 +267,11 @@ class IsolationTests(unittest.TestCase):
         with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
             self.assertNotIn("news_admin", f.read())
 
-    def test_no_workflow_publishes_the_pages_and_the_site_has_no_news_display_yet(self):
-        # The website build's news step is checked in test_news_workflows.py. No workflow copies the News Admin or the Publisher page,
-        # and index.html has no news section yet (a later, separately approved step).
+    def test_no_workflow_publishes_the_pages_and_the_site_reads_only_the_built_news_file(self):
+        # The website build's news step is checked in test_news_workflows.py. No workflow copies the News Admin or the Publisher page.
+        # index.html has one news reader: the Corporate News & Announcements dashboard module. It may read only the same-origin out/news.json
+        # (written by the build only when the publication verifies AND the display gate is "true"); it never reads the anchor
+        # (news_state.json), the news repository or any GitHub address, and nothing else in the page mentions the news file.
         wfdir = os.path.join(ROOT, ".github", "workflows")
         for name in sorted(os.listdir(wfdir)):
             with open(os.path.join(wfdir, name), encoding="utf-8") as f:
@@ -279,9 +281,22 @@ class IsolationTests(unittest.TestCase):
                     self.assertNotIn(needle, wf)
         with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
             page = f.read()
-        for needle in ("news_state.json", "out/news.json", "stocklens-news", "api.github.com"):
-            self.assertNotIn(needle, page)
-
+        tag = '<script type="module" id="stocklens-announcements">'
+        self.assertEqual(page.count(tag), 1)
+        module = page.split(tag)[1].split("</script>")[0]
+        rest = page.replace(tag + module + "</script>", "")
+        for needle in ("news_state.json", "out/news.json", "stocklens-news", "api.github.com", "news.json"):
+            with self.subTest(outside_module=needle):
+                self.assertNotIn(needle, rest)
+        for needle in ("news_state.json", "api.github.com", "github.com", "raw.githubusercontent", "approved_news.json", "news_trust",
+                       "NEWS_PUBLIC_DISPLAY_APPROVED", "localStorage", "sessionStorage", "XMLHttpRequest"):
+            with self.subTest(in_module=needle):
+                self.assertNotIn(needle, module)
+        self.assertEqual(module.replace("stocklens-news-publication", "").count("stocklens-news"), 0)   # only the envelope's format name
+        self.assertEqual(module.count('var FILE="out/news.json"'), 1)
+        self.assertEqual(module.count("fetch("), 1)
+        self.assertIn("fetch(FILE,", module)
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "news_trust.json")))
 
 if __name__ == "__main__":
     unittest.main()

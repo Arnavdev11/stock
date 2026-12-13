@@ -1,5 +1,8 @@
 // Run: node tests/test_financial_history_compare.js   (no network, no browser; stubs the DOM, MutationObserver and fetch)
-// Tests the Phase 5B stock comparison: the 2-5 stock rule, hash routing (#compare=..., #compare-pick[=SYM]), the cap of 5 with a notice, the picker, the side-by-side
+// Navigation redesign: the comparison now takes exactly 5 stocks chosen with a search-based picker (search, add, remove; never the whole list). Sections 1-4 test how a
+// comparison is drawn on the module as it was before that change (tests/fixtures/compare_before_search_picker.json), and assert that the live module's drawing code is
+// byte-identical to it; section 4b tests the live module's limits and picker; section 5 runs the live module in a stubbed page.
+// Originally: tests the Phase 5B stock comparison: the 2-5 stock rule, hash routing (#compare=..., #compare-pick[=SYM]), the cap of 5 with a notice, the picker, the side-by-side
 // overview and financial-history tables (fiscal years, change, CAGR, banks vs other companies, ITC boundary, markers), "-" for gaps, unavailable states, neutral wording,
 // the two entry points, the files read, and that every older piece of the page (seven classic blocks, Financial History module, everything else) is exactly what it was.
 const fs = require("fs"), assert = require("assert"), crypto = require("crypto"), cp = require("child_process");
@@ -8,8 +11,10 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const PINHTML = require("./legacy_5i.js").legacy(html), PINBLOCKS = PINHTML.split("<script>").slice(1).map((b) => b.split("</script>")[0]), PINDETAIL = PINBLOCKS.find((b) => b.includes("Stock Detail view"));
 const blocks = html.split("<script>").slice(1).map((b) => b.split("</script>")[0]);
 const FHTAG = '<script type="module">', CMPTAG = '<script type="module" id="stocklens-compare">';
-const fhCode = (html.split(FHTAG)[1] || "").split("</script>")[0], cmpCode = (html.split(CMPTAG)[1] || "").split("</script>")[0];
-assert.ok(fhCode.includes("Phase 4 Step 4E - Financial History") && cmpCode.includes("Phase 5B - Compare stocks"), "both module scripts exist");
+const fhCode = (html.split(FHTAG)[1] || "").split("</script>")[0], cmpLive = (html.split(CMPTAG)[1] || "").split("</script>")[0];
+const cmpCode = (require("./fixtures/compare_before_search_picker.json").compare_module.split(CMPTAG)[1] || "").split("</script>")[0];   // the module before the search-based picker
+const searchCode = (html.split('<script type="module" id="stocklens-search">')[1] || "").split("</script>")[0];
+assert.ok(fhCode.includes("Phase 4 Step 4E - Financial History") && cmpCode.includes("Phase 5B - Compare stocks") && cmpLive.includes("Phase 5B - Compare stocks"), "the module scripts exist");
 let checks = 0;
 const eq = (a, b, m) => { checks++; assert.deepStrictEqual(a, b, m); }, ok = (c, m) => { checks++; assert.ok(c, m); },
       re = (s, r, m) => { checks++; assert.match(s, r, m); }, no = (s, r, m) => { checks++; assert.doesNotMatch(s, r, m); };
@@ -195,20 +200,86 @@ ok(!same(C.build("#compare=TCS,ITC", D()), C.build("#compare=ITC,TCS", D())), "a
 // no mutation of the data
 const dd = D(), snap = JSON.stringify(dd); C.build("#compare=TCS,ITC,HDFCBANK", dd); eq(JSON.stringify(dd), snap, "building never changes the data it reads");
 
-// ================= 5. in the page: routing, entry points, files read =================
-function boot(hash, { files = null, delay = 0, withFH = true, presetFetch = null } = {}) {
+// ================= 4b. the live module: exactly 5 stocks, search-based picker =================
+const region = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b));
+eq(region(cmpLive, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), region(cmpCode, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), "the selection rules and every line of code that draws a comparison are byte-identical to the module tested above");
+ok(region(cmpLive, "/* ---------- data ---------- */", "/* ---------- the picker").length > 20000, "and that region is the whole drawing code");
+mkEnv(); (0, eval)(fhCode); (0, eval)(cmpLive); const N = window.SLCompare; window.SLFinHistory = F; ok(N && N !== C && typeof N.build === "function", "the live module loads");
+eq(N.MIN, 5, "minimum is 5"); eq(N.MAX, 5, "maximum is 5: exactly five stocks"); eq(N.RESULTS, 10, "at most 10 search results are listed");
+const S12 = SYMS.slice(), fiveN = ["TCS", "ITC", "INFY", "LT", "SBIN"], first5 = S12.slice(0, 5);
+eq(N.resolve(S12, K), { symbols: first5, unknown: [], extra: S12.slice(5) }, "twelve requested: the first five are kept, the rest reported");
+eq(N.toggle(fiveN, "NOHIST", true), fiveN, "a sixth cannot be added"); eq(N.toggle(fiveN, "TCS", false), fiveN.slice(1), "but one can be removed");
+eq(N.toggle(N.toggle(fiveN, "TCS", false), "HDFCBANK", true), ["ITC", "INFY", "LT", "SBIN", "HDFCBANK"], "and another chosen in its place");
+for (let n = 0; n <= 11; n++) eq(N.canApply(S12.slice(0, n)), n === 5, "canApply with " + n + ": only exactly five");
+for (const n of [0, 1, 2, 3, 4, 6, 7, 10]) eq(N.hashFor(S12.slice(0, n)), null, n + " stocks: no comparison URL is made");
+eq(N.hashFor(fiveN), "#compare=TCS,ITC,INFY,LT,SBIN", "five: the URL lists exactly those five");
+// the view below five
+for (const hash of ["#compare=TCS", "#compare=TCS,ITC", "#compare=TCS,ITC,INFY,LT", "#compare=TCS,ITC,INFY,LT,NOPE", "#compare=TCS,TCS,ITC,INFY,LT", "#compare="]) {
+  h = N.build(hash, D()); eq(tblCount(h), 0, hash + ": fewer than five valid stocks shows no comparison"); re(h, /data-cnotice="count">Select exactly 5 stocks to compare\./, hash + ": says what to do"); re(h, /data-picker="1"/, hash + ": the picker is shown"); re(h, /data-apply="1"[^>]*disabled/, hash + ": Compare is disabled"); no(h, /data-csearch="1" disabled/, hash + ": the search box is usable"); }
+h = N.build("#compare=TCS,ITC", D()); re(h, /<p class="note" role="alert" data-cvalid="1"[^>]*>Select 3 more stocks to compare \(exactly 5 are needed\)\.<\/p>/, "the validation message is shown and says how many more are needed");
+re(N.build("#compare=TCS,ITC,INFY,LT", D()), /data-cvalid="1"[^>]*>Select 1 more stock to compare/, "singular for one more");
+// exactly five: only the selected stocks
+for (const sel of [fiveN, first5, ["HDFCBANK", "TCS", "SBIN", "ITC", "GAPPY"]]) { h = N.build("#compare=" + sel.join(","), D()); eq(heads(h, "overview"), sel, sel + ": exactly the five selected stocks are the columns, in order"); no(h, /data-cnotice/, "no notice"); re(h, /data-cvalid="1"[^>]*hidden/, "no validation message"); no(h, /data-apply="1"[^>]*disabled/, "Compare enabled"); re(h, /data-csearch="1" disabled/, "the search box is disabled"); re(h, /data-full="1"[^>]*>5 stocks are selected\. Remove one to choose another\./, "and says why"); eq((h.match(/data-add=/g) || []).length, 0, "nothing can be added"); }
+for (const n of [6, 8, 12]) { h = N.build("#compare=" + S12.slice(0, n).join(","), D()); eq(heads(h, "overview"), first5, n + " in the URL: only the first five are compared"); re(text(h), new RegExp("Only 5 stocks can be compared\\. The first 5 are shown; not included: " + S12.slice(5, n).join(", ") + "\\."), n + ": with a notice naming the rest"); eq((h.match(/data-chosen="/g) || []).length, 5, n + ": five chips"); }
+for (const sel of [fiveN, ["HDFCBANK", "TCS", "SBIN", "ITC", "GAPPY"], ["NOHIST", "TCS", "NEGLAST", "MARUTI", "LT"]]) for (const d of [D(), D({ hist: null }), D({ prices: null })]) {
+  const hash = "#compare=" + sel.join(","), a = N.build(hash, d), b = C.build(hash, d), cut = (x) => x.slice(x.indexOf("<div data-compare="));
+  eq(cut(a), cut(b), hash + ": the comparison and the disclaimer are identical to the module before the redesign"); ok(cut(a).length > 1000, "and not empty"); }
+// the picker never lists every stock
+for (const hash of ["#compare-pick", "#compare-pick=TCS", "#compare=" + fiveN.join(",")]) { h = N.build(hash, D()); no(h, /type="checkbox"/, hash + ": no checkbox list"); eq((h.match(/data-add=/g) || []).length, 0, hash + ": no stocks are listed until something is typed"); re(h, /<input type="search" data-csearch="1"[^>]*placeholder="Company name or NSE symbol"/, hash + ": a search box"); for (const s of SYMS.filter((x) => !fiveN.includes(x) && x !== "TCS")) no(h, new RegExp('"' + s + '"'), hash + ": " + s + " is not listed"); }
+re(N.build("#compare-pick", D()), /Type a company name or NSE symbol to find a stock\./, "an empty search box shows only a prompt"); re(N.build("#compare-pick", D()), /<b>Choose 5 stocks<\/b>/, "heading");
+h = N.build("#compare-pick=TCS", D()); re(h, /<li data-chosen="TCS"[^>]*>.*?data-remove="TCS" aria-label="Remove TCS"/s, "the preselected stock is a chip with a remove button"); eq((h.match(/data-chosen="/g) || []).length, 1, "only it"); re(h, /1 of 5 selected\. Select 4 more to compare\./, "status"); no(h, /data-cnotice="count"/, "the picker route has no error notice"); re(h, /data-cvalid="1"[^>]*>Select 4 more stocks/, "but the validation message is shown for one stock"); eq(tblCount(h), 0, "and no comparison");
+h = N.build("#compare-pick", D()); re(h, /No stocks selected yet\./, "nothing selected"); re(h, /0 of 5 selected\. Select 5 more to compare\./, "zero"); re(h, /data-cvalid="1"[^>]*hidden/, "no message before anything is chosen");
+eq(N.statusText(fiveN), "5 of 5 selected. Remove a stock to choose another.", "five: status"); eq(N.validText(fiveN), "", "no message at five");
+re(N.build("#compare-pick=LT", D()), /Larsen &lt;b&gt;&amp;&lt;\/b&gt; Toubro/, "company names are escaped"); no(N.build("#compare-pick=LT", D()), /<b>&<\/b>/, "never raw");
+h = N.build("#compare=TCS,ITC,INFY,RELIANCE,LT", D()); for (const w of ["TCS", "ITC", "INFY", "RELIANCE", "LT"]) re(h, new RegExp('data-remove="' + w + '"'), "every selected stock can be removed: " + w);
+// search: without and with the site's own search module
+for (const withSearch of [false, true]) {
+  mkEnv(); delete window.SLSearch; if (withSearch) { (0, eval)(searchCode); ok(window.SLSearch && typeof window.SLSearch.search === "function", "the site's search module loads"); }
+  (0, eval)(fhCode); (0, eval)(cmpLive); const M = window.SLCompare, tag = withSearch ? " (site search)" : " (fallback)"; window.SLFinHistory = F;
+  M.build("#compare-pick", D());   // builds the search list from the data on file
+  const syms = (q, sel = []) => [...M.resultsHtml(D(), sel, q).matchAll(/data-add="([^"]+)"/g)].map((x) => x[1]);
+  ok(syms("tcs").includes("TCS"), "symbol search finds TCS" + tag); ok(syms("TCS").includes("TCS"), "case does not matter" + tag);
+  ok(syms("larsen").includes("LT"), "company-name search finds Larsen & Toubro" + tag);
+  eq(syms("zzzz"), [], "no match: no results" + tag); re(M.resultsHtml(D(), [], "zz<b>"), /No stock with data on file matches “zz&lt;b&gt;”\./, "and says so, escaped" + tag);
+  eq(syms(""), [], "empty query lists nothing" + tag); ok(syms("ltd").length <= 10, "at most ten results" + tag);
+  ok(syms("e").every((x) => SYMS.includes(x)), "only stocks with data on file are offered" + tag);
+  re(M.resultsHtml(D(), ["TCS"], "tcs"), /data-add="TCS" disabled[^>]*>.*?Selected</s, "an already selected stock is shown as Selected and cannot be added twice" + tag);
+  eq(syms("infy", ["TCS", "ITC", "LT", "SBIN", "HDFCBANK"]), [], "at five, no result is offered" + tag); re(M.resultsHtml(D(), fiveN, "hdfc"), /5 stocks are selected\. Remove one to choose another\./, "it says to remove one first" + tag);
+  ok(syms("infy", ["TCS", "ITC", "LT", "SBIN"]).includes("INFY"), "at four, results are offered again" + tag);
+}
+// the homepage entry point (Compare is not in the top bar): one link under the Market Today heading, added once, to the picker
+{ const kids = [], h1 = { tag: "h1", nextSibling: { tag: "div" } };
+  const sec = { querySelector: (q) => (q === "h1" ? h1 : q === "#homeCompare" ? kids.find((k) => k.id === "homeCompare") || null : null), insertBefore: (c, ref) => { c.ref = ref; kids.push(c); return c; }, firstChild: h1 };
+  mkEnv(); global.document.getElementById = (i) => (i === "mk-today" ? sec : null); global.document.createElement = (tag) => ({ tag, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+  (0, eval)(fhCode); (0, eval)(cmpLive);
+  eq(kids.length, 1, "the homepage gets one Compare link when the page loads"); eq(kids[0].id, "homeCompare", "id"); eq(kids[0].ref, h1.nextSibling, "placed right after the Market Today heading");
+  eq(kids[0].innerHTML, '<a href="#compare-pick" data-home-compare="1">Compare 5 stocks side by side →</a>', "it opens the picker (no stock list)");
+  window.SLCompare.homeLink(); eq(kids.length, 1, "never added twice");
+  mkEnv(); (0, eval)(fhCode); (0, eval)(cmpLive); ok(true, "no homepage section: nothing happens"); }
+mkEnv(); (0, eval)(fhCode); (0, eval)(cmpCode); window.SLFinHistory = F;
+
+// ================= 5. in the page: routing, entry points, files read (the live module) =================
+function boot(hash, { files = null, delay = 0, withFH = true, withSearch = true, presetFetch = null } = {}) {
   const fetched = [], win = {}, listeners = {}, classes = new Set(), headNodes = [], navKids = [];
   let detailHtml = "", detailKids = [];
-  const parse = (htmlStr) => { const nodes = []; for (const m of htmlStr.matchAll(/<input type="checkbox" data-sym="([^"]+)"( checked)?( disabled)?/g)) nodes.push({ sym: m[1], checked: !!m[2], disabled: !!m[3], getAttribute(k) { return k === "data-sym" ? this.sym : null; } }); return nodes; };
-  const mkEl = (tag) => { const e = { tag, id: "", attrs: {}, parentNode: null, _html: "", inputs: [], status: { textContent: "" }, applyBtn: { disabled: false }, textContent: "",
-    set innerHTML(v) { (e.log = e.log || []).push(v); e._html = v; e.inputs = parse(v); e.status = { textContent: "" }; e.applyBtn = { disabled: /data-apply="1"[^>]*disabled/.test(v) }; }, get innerHTML() { return e._html; },
+  // the compare section's parts, read back from the HTML it is given (hosts, search box, status, message, button), as the module's querySelector calls find them
+  const between = (v, a, b) => { const i = v.indexOf(a); if (i < 0) return ""; const j = v.indexOf(b, i + a.length); return v.slice(i + a.length, j < 0 ? v.length : j); };
+  const host = (v) => ({ _h: v, set innerHTML(x) { this._h = x; }, get innerHTML() { return this._h; } });
+  const parts = (e, v) => { e.results = host(between(v, '<div data-results-host="1">', '</div><p style="margin:14px')); e.chosen = host(between(v, '<div data-chosen-host="1">', '</div><p class="note" style="padding:8px 0 0" data-picker-status'));
+    e.search = /data-csearch="1"/.test(v) ? { value: "", disabled: /data-csearch="1" disabled/.test(v), focused: 0, focus() { this.focused++; }, getAttribute: (k) => (k === "data-csearch" ? "1" : null) } : null;
+    e.status = { textContent: (v.match(/data-picker-status="1"[^>]*>([^<]*)</) || [])[1] || "" };
+    const vm = v.match(/<p class="note" role="alert" data-cvalid="1"[^>]*?( hidden)?>([^<]*)</); e.valid = vm ? { hidden: !!vm[1], textContent: vm[2], removeAttribute(k) { if (k === "hidden") this.hidden = false; }, setAttribute(k) { if (k === "hidden") this.hidden = true; } } : null;
+    e.applyBtn = /data-apply="1"/.test(v) ? { disabled: /data-apply="1"[^>]*disabled/.test(v) } : null; };
+  const firstAdd = (e) => { const m = (e.results ? e.results.innerHTML : "").match(/data-add="([^"]+)"(?! disabled)/); return m ? { getAttribute: () => m[1].replace(/&amp;/g, "&") } : null; };
+  const mkEl = (tag) => { const e = { tag, id: "", attrs: {}, parentNode: null, _html: "", textContent: "",
+    set innerHTML(v) { (e.log = e.log || []).push(v); e._html = v; parts(e, v); }, get innerHTML() { return e._html; },
     setAttribute(k, v) { e.attrs[k] = v; }, getAttribute: (k) => e.attrs[k], addEventListener(t, f) { (e.l = e.l || {})[t] = f; },
-    querySelectorAll: (s) => (s === "input[data-sym]" ? e.inputs : []), querySelector: (s) => (s === "[data-picker-status]" ? e.status : s === "[data-apply]" ? e.applyBtn : null),
+    querySelectorAll: () => [], querySelector: (s) => ({ "[data-csearch]": e.search, "[data-results-host]": e.results, "[data-chosen-host]": e.chosen, "[data-picker-status]": e.status, "[data-cvalid]": e.valid, "[data-apply]": e.applyBtn, "[data-add]:not([disabled])": firstAdd(e), "#navCompare": tag === "nav" ? navKids.find((k) => k.id === "navCompare") || null : null })[s] || null,
     appendChild(c) { c.parentNode = e; if (tag === "nav") navKids.push(c); return c; }, insertBefore(c, ref) { c.parentNode = e; return c; } }; return e; };
   const parentW = { insertBefore: (c) => { c.parentNode = parentW; sectionKids.push(c); return c; } }, sectionKids = [];
   const detail = { id: "detail", parentNode: parentW, firstElementChild: null, firstChild: null, get innerHTML() { return detailHtml + detailKids.map((k) => "<" + k.tag + ' id="' + k.id + '">' + k.innerHTML + "</" + k.tag + ">").join(""); }, set innerHTML(v) { detailHtml = v; detailKids = []; observers.forEach((f) => queueMicrotask(f)); },
     insertBefore(c, ref) { c.parentNode = detail; detailKids.push(c); observers.forEach((f) => queueMicrotask(f)); return c; }, setAttribute() {}, addEventListener() {} };
-  const observers = []; const nav = mkEl("nav"); nav.querySelector = (s) => (s === "#navCompare" ? navKids.find((k) => k.id === "navCompare") || null : null);
+  const observers = []; const nav = mkEl("nav");
   global.MutationObserver = function (cb) { this.observe = (el) => { if (el === detail) observers.push(cb); }; };
   global.window = { location: { hash }, addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); }, scrollTo() {} };
   global.document = { body: { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } }, head: { appendChild: (n) => headNodes.push(n) },
@@ -217,7 +288,8 @@ function boot(hash, { files = null, delay = 0, withFH = true, presetFetch = null
   const f = files || { "fundamentals.json": FUND(), "financial_history.json": HDOC(), "historical.json": PRICES() };
   global.fetch = async (u) => { fetched.push(u); if (delay) await sleep(delay); const x = f[u.split("/").pop()]; if (x === "reject") throw new Error("net"); return { ok: x !== undefined && x !== null, json: async () => JSON.parse(JSON.stringify(x)) }; };
   if (withFH) (0, eval)(fhCode);
-  (0, eval)(cmpCode);
+  if (withSearch) (0, eval)(searchCode);
+  (0, eval)(cmpLive);
   const fire = () => (listeners.hashchange || []).forEach((fn) => fn());
   return { fetched, classes, headNodes, navKids, detail, sectionKids, nav, fire,
     section: () => sectionKids.find((s) => s.id === "compareView"), html: () => (sectionKids.find((s) => s.id === "compareView") || {}).innerHTML || "",
@@ -230,30 +302,45 @@ const DETAILHTML = (s) => '<p><button id="detailBack">Back</button></p><h2>Stock
   eq(t.navKids.length, 1, "the header gets one link"); eq(t.navKids[0].attrs.href, "#compare-pick", "that opens the picker, not a comparison"); eq(t.navKids[0].textContent, "Compare Stocks", "labelled Compare Stocks");
   eq(t.navKids[0].id, "navCompare", "with an id so it is added once"); ok(!t.classes.has("compare-mode"), "no compare mode on the dashboard"); eq(t.fetched.length, 0, "and no request is made until the compare view is opened");
   eq(t.headNodes.length, 0, "no style is injected until the compare view opens"); ok(!t.section(), "and no section either");
-  t = await boot("#compare=TCS,INFY"); await sleep(60);
+  const H5 = "#compare=TCS,INFY,ITC,LT,SBIN", H5B = "#compare=ITC,TCS,LT,INFY,HDFCBANK";
+  t = await boot(H5); await sleep(60);
   ok(t.classes.has("compare-mode"), "compare mode on for a compare hash"); re(t.html(), /data-ctable="overview"/, "the comparison renders into its own section"); eq(t.section().parentNode !== null, true, "placed in the page before #detail");
+  eq(heads(t.html(), "overview"), ["TCS", "INFY", "ITC", "LT", "SBIN"], "only the five selected stocks are compared");
   eq(t.headNodes.length, 1, "one style element"); re(t.headNodes[0].textContent, /\.compare-mode \.w>\*:not\(#compareView\)\{display:none!important\}/, "it hides the rest of the page only in compare mode"); re(t.headNodes[0].textContent, /#compareView\{display:none\}/, "and keeps the section hidden otherwise");
   eq([...t.fetched].sort(), ["out/financial_history.json", "out/fundamentals.json", "out/historical.json"], "exactly three requests, one per file");
   ok(t.fetched.every((u) => /^out\/(fundamentals|financial_history|historical)\.json$/.test(u)), "static files under out/ only"); ok(!t.fetched.some((u) => /scans|financials\.json|http|upstox/i.test(u)), "no scans file, no statements file, no outside address");
-  await t.go("#compare=ITC,TCS,LT"); eq(t.fetched.length, 3, "changing the selection makes no new request"); re(t.html(), /data-compare="ITC,TCS,LT"/, "but re-renders the new selection");
-  await t.go("#compare-pick=TCS"); re(t.html(), /data-sym="TCS" checked/, "picker route renders the picker"); no(t.html(), /data-ctable/, "with no comparison"); ok(t.classes.has("compare-mode"), "still in compare mode");
+  await t.go(H5B); eq(t.fetched.length, 3, "changing the selection makes no new request"); re(t.html(), /data-compare="ITC,TCS,LT,INFY,HDFCBANK"/, "but re-renders the new selection");
+  await t.go("#compare-pick=TCS"); re(t.html(), /data-chosen="TCS"/, "picker route renders the picker with the stock selected"); no(t.html(), /data-ctable/, "with no comparison"); ok(t.classes.has("compare-mode"), "still in compare mode");
   await t.go("#stock=TCS"); ok(!t.classes.has("compare-mode"), "a stock hash leaves compare mode"); await t.go(""); ok(!t.classes.has("compare-mode"), "so does an empty hash"); await t.go("#demo"); ok(!t.classes.has("compare-mode"), "and an anchor");
-  await t.go("#compare=TCS"); re(t.html(), /data-cnotice="count"/, "one stock typed in the URL: told to choose 2 to 5"); no(t.html(), /data-ctable/, "no comparison"); eq(t.fetched.length, 3, "still three requests in total");
-  // the picker's behaviour, through the page's own listeners
+  await t.go("#compare=TCS,ITC"); re(t.html(), /data-cnotice="count">Select exactly 5 stocks to compare\./, "two stocks typed in the URL: told to select exactly five"); no(t.html(), /data-ctable/, "no comparison"); eq(t.fetched.length, 3, "still three requests in total");
+  // the picker's behaviour, through the page's own listeners: search, add, remove, validation, Compare
   await t.go("#compare-pick=TCS");
-  const sec = t.section(), fire = (type, ev) => sec.l[type](ev), inputs = () => sec.inputs;
-  const tick = (s, on) => { const i = inputs().find((x) => x.sym === s); i.checked = on; fire("change", { target: i }); };
-  const applyEv = () => ({ target: { closest: (q) => (q === "[data-apply]" ? {} : null) } });
-  eq(typeof sec.l.change, "function", "the section listens for changes"); eq(typeof sec.l.click, "function", "and clicks");
-  fire("click", applyEv()); eq(window.location.hash, "#compare-pick=TCS", "Compare with one stock does nothing: no one-stock comparison URL is made");
-  tick("ITC", true); eq(sec.applyBtn.disabled, false, "two ticked: Compare enabled"); re(sec.status.textContent, /^2 selected\./, "status updates");
-  tick("INFY", true); tick("LT", true); tick("SBIN", true); eq(sec.status.textContent, "5 selected. The maximum of 5 is selected.", "five ticked"); eq(inputs().filter((i) => i.disabled).length, SYMS.length - 5, "all others disabled at five"); eq(inputs().filter((i) => i.disabled && i.checked).length, 0, "ticked ones stay enabled");
-  const sixth = inputs().find((i) => i.sym === "MARUTI"); sixth.checked = true; fire("change", { target: sixth }); eq(inputs().filter((i) => i.checked).length, 5, "a sixth tick (forced) is refused and reverted"); eq(sixth.checked, false, "the sixth box is unticked again");
-  tick("TCS", false); eq(inputs().filter((i) => i.disabled).length, 0, "unticking re-enables the rest"); eq(sec.status.textContent, "4 selected. You can add up to 1 more.", "status text");
-  tick("TCS", true); fire("click", applyEv()); eq("#" + window.location.hash.replace(/^#/, ""), "#compare=ITC,INFY,LT,SBIN,TCS", "Compare builds the URL in the order the stocks were ticked");
-  tick("ITC", false); tick("INFY", false); tick("LT", false); tick("SBIN", false); eq(sec.applyBtn.disabled, true, "down to one: Compare disabled"); const before = window.location.hash; fire("click", applyEv()); eq(window.location.hash, before, "and pressing it changes nothing");
+  const sec = t.section(), fire = (type, ev) => sec.l[type](ev);
+  const tgt = (attr, val, dis = false) => ({ closest: (q) => (q === "[" + attr + "]" ? { disabled: dis, getAttribute: () => val } : null) });
+  const typeQ = (q) => { sec.search.value = q; fire("input", { target: sec.search }); };
+  const addSym = (sym) => fire("click", { target: tgt("data-add", sym) }), removeSym = (sym) => fire("click", { target: tgt("data-remove", sym) }), apply = () => fire("click", { target: tgt("data-apply", "1") });
+  const chosen = () => [...sec.chosen.innerHTML.matchAll(/data-chosen="([^"]+)"/g)].map((x) => x[1]), offered = () => [...sec.results.innerHTML.matchAll(/data-add="([^"]+)"/g)].map((x) => x[1]);
+  for (const k of ["input", "keydown", "click"]) eq(typeof sec.l[k], "function", "the section listens for " + k);
+  eq(chosen(), ["TCS"], "starts with the preselected stock"); eq(offered(), [], "and no list of stocks");
+  typeQ("infy"); ok(offered().includes("INFY"), "typing a symbol shows matching stocks"); ok(offered().length <= 10, "never more than ten");
+  typeQ("larsen"); eq(offered()[0], "LT", "typing a company name finds it");
+  typeQ("qqqq"); eq(offered(), [], "no match: nothing offered"); re(sec.results.innerHTML, /No stock with data on file matches/, "and it says so");
+  apply(); eq(window.location.hash, "#compare-pick=TCS", "Compare with one stock does not start a comparison"); eq(sec.valid.hidden, false, "the validation message is shown"); eq(sec.valid.textContent, "Select 4 more stocks to compare (exactly 5 are needed).", "and says how many more are needed");
+  typeQ("itc"); fire("keydown", { key: "Enter", target: sec.search, preventDefault() {} }); eq(chosen(), ["TCS", "ITC"], "Enter adds the first result"); eq(sec.search.value, "", "the search box is cleared after adding"); ok(sec.search.focused > 0, "and keeps focus");
+  addSym("INFY"); addSym("LT"); eq(chosen(), ["TCS", "ITC", "INFY", "LT"], "added in order"); eq(sec.applyBtn.disabled, true, "four selected: Compare still disabled"); eq(sec.status.textContent, "4 of 5 selected. Select 1 more to compare.", "status at four");
+  apply(); eq(window.location.hash, "#compare-pick=TCS", "pressing Compare at four does nothing"); eq(sec.valid.textContent, "Select 1 more stock to compare (exactly 5 are needed).", "but explains why");
+  addSym("ITC"); eq(chosen().length, 4, "adding a stock twice does nothing"); addSym("NOTREAL"); eq(chosen().length, 4, "a stock with no data cannot be added");
+  addSym("SBIN"); eq(chosen(), ["TCS", "ITC", "INFY", "LT", "SBIN"], "five selected"); eq(sec.applyBtn.disabled, false, "exactly five: Compare enabled"); eq(sec.valid.hidden, true, "the message is hidden"); eq(sec.status.textContent, "5 of 5 selected. Remove a stock to choose another.", "status at five");
+  eq(sec.search.disabled, true, "at five the search box is disabled"); eq(offered(), [], "and no result can be added"); re(sec.results.innerHTML, /5 stocks are selected\. Remove one to choose another\./, "it says to remove one first");
+  addSym("RELIANCE"); eq(chosen(), ["TCS", "ITC", "INFY", "LT", "SBIN"], "a sixth is refused even if asked for directly"); fire("keydown", { key: "Enter", target: sec.search, preventDefault() {} }); eq(chosen().length, 5, "Enter adds nothing at five");
+  removeSym("TCS"); eq(chosen(), ["ITC", "INFY", "LT", "SBIN"], "a selected stock can be removed"); eq(sec.search.disabled, false, "the search box works again"); eq(sec.applyBtn.disabled, true, "Compare is disabled at four"); eq(sec.valid.hidden, false, "and the message is shown");
+  typeQ("reliance"); ok(offered().includes("RELIANCE"), "another stock can be found"); addSym("RELIANCE"); eq(chosen(), ["ITC", "INFY", "LT", "SBIN", "RELIANCE"], "and chosen in its place"); eq(sec.applyBtn.disabled, false, "five again: Compare enabled");
+  apply(); eq(window.location.hash, "compare=ITC,INFY,LT,SBIN,RELIANCE", "Compare builds the URL from exactly the five selected stocks, in the order they were added");
+  await t.go("#compare=ITC,INFY,LT,SBIN,RELIANCE"); eq(heads(t.html(), "overview"), ["ITC", "INFY", "LT", "SBIN", "RELIANCE"], "and the comparison shows only those five stocks"); eq(t.html().split("data-ctable=").length > 1, true, "with its tables");
+  const sec2 = t.section(); sec2.l.click({ target: { closest: (q) => (q === "[data-remove]" ? { getAttribute: () => "LT" } : null) } }); eq(sec2.applyBtn.disabled, true, "removing one from a five-stock comparison disables Compare"); eq(sec2.valid.hidden, false, "and shows the message");
   fire("click", { target: { closest: (q) => (q === "[data-back]" ? {} : null) } }); eq(window.location.hash, "", "Back clears the hash");
-  fire("change", { target: { getAttribute: () => null } }); fire("change", { target: null }); fire("click", { target: null }); fire("click", { target: { closest: () => null } }); ok(true, "stray events are ignored");
+  fire("input", { target: null }); fire("keydown", { target: null }); fire("keydown", { key: "a", target: sec.search }); fire("click", { target: null }); fire("click", { target: { closest: () => null } }); ok(true, "stray events are ignored");
+  { const t2 = await boot("#compare-pick", { withSearch: false }); await sleep(40); const s2 = t2.section(); s2.search.value = "tcs"; s2.l.input({ target: s2.search }); ok(/data-add="TCS"/.test(s2.results.innerHTML), "search still works without the site's search module"); }
   // detail entry point
   t = await boot("#stock=TCS"); await t.setDetail(DETAILHTML("TCS"));
   eq(t.detail.innerHTML.match(/id="detailCompare"/g).length, 1, "Stock Detail gets exactly one Compare with… link"); re(t.detail.innerHTML, /<a href="#compare-pick=TCS" data-compare-with="TCS">Compare with…<\/a>/, "pointing at the picker with this stock preselected");
@@ -264,10 +351,10 @@ const DETAILHTML = (s) => '<p><button id="detailBack">Back</button></p><h2>Stock
   t = await boot("#stock=%3Cb%3E"); await t.setDetail(DETAILHTML("X")); no(t.detail.innerHTML, /detailCompare/, "not added for an invalid symbol");
   // failure modes
   t = await boot("#compare=TCS,ITC", { files: { "fundamentals.json": "reject", "financial_history.json": "reject", "historical.json": "reject" } }); await sleep(50); re(t.html(), /Comparison data is unavailable right now\./, "every file failing: a clear message, no exception");
-  t = await boot("#compare=TCS,ITC", { files: { "fundamentals.json": FUND(), "financial_history.json": null, "historical.json": null } }); await sleep(50); re(t.html(), /data-ctable="overview"/, "history and prices missing: the overview still renders"); re(t.html(), /Financial history unavailable\./, "and says so");
-  t = await boot("#compare=TCS,ITC", { withFH: false }); await sleep(50); re(t.html(), /Financial history unavailable\./, "without the history module the page still renders");
-  t = await boot("#compare=TCS,ITC", { delay: 30 }); await t.go("#compare=INFY,LT", 200); re(t.html(), /data-compare="INFY,LT"/, "a slow earlier load never overwrites a newer selection"); ok(!t.section().log.slice(1).some((x) => /data-compare="TCS,ITC"/.test(x)), "and the stale selection is never drawn at all"); no(t.html(), /data-compare="TCS,ITC"/, "the stale one is discarded");
-  t = await boot(""); await sleep(20); await t.go("#compare=TCS,ITC", 5); await t.go("#stock=TCS", 150); ok(!t.classes.has("compare-mode"), "leaving while a load is pending leaves compare mode off");
+  t = await boot(H5, { files: { "fundamentals.json": FUND(), "financial_history.json": null, "historical.json": null } }); await sleep(50); re(t.html(), /data-ctable="overview"/, "history and prices missing: the overview still renders"); re(t.html(), /Financial history unavailable\./, "and says so");
+  t = await boot(H5, { withFH: false }); await sleep(50); re(t.html(), /Financial history unavailable\./, "without the history module the page still renders");
+  t = await boot(H5, { delay: 30 }); await t.go(H5B, 200); re(t.html(), /data-compare="ITC,TCS,LT,INFY,HDFCBANK"/, "a slow earlier load never overwrites a newer selection"); ok(!t.section().log.slice(1).some((x) => /data-compare="TCS,INFY,ITC,LT,SBIN"/.test(x)), "and the stale selection is never drawn at all"); no(t.html(), /data-compare="TCS,INFY,ITC,LT,SBIN"/, "the stale one is discarded");
+  t = await boot(""); await sleep(20); await t.go(H5, 5); await t.go("#stock=TCS", 150); ok(!t.classes.has("compare-mode"), "leaving while a load is pending leaves compare mode off");
 
   // ================= 6. nothing else moved =================
   eq(PINBLOCKS.length, 7, "the page still has exactly the seven classic script PINBLOCKS"); eq(PINHTML.split(FHTAG).length, 2, "one Financial History module (exact tag)"); eq(PINHTML.split(CMPTAG).length, 2, "one compare module"); eq((PINHTML.match(/<script/g) || []).length, 13, "thirteen script elements (Phase 5H.4 adds the shareholding module); previously twelve (Phase 5E adds the snapshot module, Phase 5F the search module) in all");
@@ -279,6 +366,8 @@ const DETAILHTML = (s) => '<p><button id="detailBack">Back</button></p><h2>Stock
     const strip = (x) => x.replace(/<script type="module" id="stocklens-compare">[\s\S]*?<\/script>\n/, "").replace(/<script type="module" id="stocklens-snapshot">[\s\S]*?<\/script>\n/, "").replace(/<script type="module" id="stocklens-search">[\s\S]*?<\/script>\n/, "").replace(/<script type="module" id="stocklens-growth">[\s\S]*?<\/script>\n/, "").replace(/<script type="module" id="stocklens-shareholding">[\s\S]*?<\/script>\n/, "");
     const ND = ((x) => x.split("<script>").map((q, i) => (i && q.split("</script>")[0].includes("Stock Detail view") ? "</script>" + q.split("</script>").slice(1).join("</script>") : q)).join("<script>")); eq(ND(strip(PINHTML)), ND(old), "removing the compare module gives back the Phase 5A page exactly, apart from the Stock Detail block (Phase 5D.1): nothing else in index.html changed");
   }
+  for (const code of [cmpCode, cmpLive]) { eq((code.match(/fetch\(/g) || []).length, 1, "the compare module makes one fetch call (in one helper)"); eq([...new Set(code.match(/out\/[a-z_]+\.json/g))].sort(), ["out/financial_history.json", "out/fundamentals.json", "out/historical.json"], "reading exactly three files (live module too)");
+    no(code, /localStorage|sessionStorage|indexedDB|XMLHttpRequest|eval\(|document\.write|<script|https?:|scans\.json|financials\.json|innerHTML\s*\+=|Function\(|api\.github/, "no storage, no outside address, no eval (both modules)"); }
   eq((cmpCode.match(/fetch\(/g) || []).length, 1, "the compare module makes one fetch call (in one helper)"); eq([...new Set(cmpCode.match(/out\/[a-z_]+\.json/g))].sort(), ["out/financial_history.json", "out/fundamentals.json", "out/historical.json"], "reading exactly three files");
   no(cmpCode, /localStorage|sessionStorage|indexedDB|XMLHttpRequest|eval\(|document\.write|<script|https?:|scans\.json|financials\.json|innerHTML\s*\+=|Function\(/, "no storage, no outside address, no scans file, no statements file, no eval");
   no(cmpCode, /createChart|LightweightCharts|<canvas/i, "no chart library and no canvas (Phase 5C charts are inline SVG)");

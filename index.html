@@ -1452,9 +1452,12 @@ window.SLFinHistory={model:model,cagr:cagr,change:change,build:build,check:check
 })();
 </script>
 <script type="module" id="stocklens-compare">
-/* StockLens Phase 5B - Compare stocks (2 to 5 at a time). A separate module script: the seven classic blocks and the Financial History module are not touched.
-   Routes:  #compare=TCS,ITC,INFY   the comparison (2 to 5 unique stocks; extra symbols beyond the first five are ignored and a notice says so)
-            #compare-pick           the picker;  #compare-pick=TCS  the picker with that stock already ticked. Neither is a comparison, so a one-stock comparison URL is never made.
+/* StockLens Phase 5B - Compare stocks (exactly 5 at a time). A separate module script: the seven classic blocks and the Financial History module are not touched.
+   Routes:  #compare=TCS,ITC,INFY,...   the comparison (exactly 5 unique stocks; symbols beyond the first five are ignored and a notice says so; fewer than five shows the picker and a message)
+            #compare-pick           the picker;  #compare-pick=TCS  the picker with that stock already selected. Neither is a comparison, so a comparison URL with too few stocks is never made.
+   The picker never lists every stock: the reader searches by company name or NSE symbol (the site search's own matching, window.SLSearch), adds stocks one at a time, can remove any of
+   them and choose another, and Compare is enabled only when exactly five are selected. Once five are selected the search box is disabled until one is removed.
+   Only stocks with data on file (fundamentals or financial history) can be added.
    Reads ONLY out/fundamentals.json, out/financial_history.json and out/historical.json (one request each, made when the compare view opens). Nothing is stored in the browser.
    Fiscal-year, change and CAGR figures come from the Financial History module's own functions (window.SLFinHistory), so the rules are the same as on the Stock Detail page.
    Missing values show "-" and are never estimated. Banks report "Total income", not "Revenue", so banks and other companies are shown in separate tables. Descriptive data only:
@@ -1469,7 +1472,7 @@ var cr=function(v){return isn(v)?N0.format(v):"-"},r2=function(v){return isn(v)?
 function pc(v){if(!isn(v))return"-";var s=v.toFixed(2);if(s==="-0.00")s="0.00";return(v>0?"+":"")+s+"%"}
 function yy(fy){return String(fy%100).length<2?"0"+(fy%100):String(fy%100)}
 var SYM=/^(?=.*[A-Z])[A-Z0-9&._-]{1,20}$/;
-var MIN=2,MAX=5;
+var MIN=5,MAX=5,RESULTS=10;
 var has=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)};
 
 /* ---------- routing and selection (pure) ---------- */
@@ -1729,16 +1732,46 @@ function performanceHtml(d,syms){
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px">'+figs.join("")+'</div></div>';
   return h}
 
-/* ---------- the picker ---------- */
+/* ---------- the picker: search, add, remove (never the whole list) ---------- */
+var LIST=null;                                                         /* search entries for the stocks with data on file, built once per data load */
+function listOf(d,known){
+  var syms=Object.keys(known).sort(),S=typeof window!=="undefined"&&window.SLSearch&&typeof window.SLSearch.entries==="function"?window.SLSearch:null;
+  var docs={stocks:syms.map(function(s){return{symbol:s,company_name:nameOf(d,s)||null}})};
+  if(S)return S.entries(docs,null,null);
+  return syms.map(function(s){var n=nameOf(d,s);return{symbol:s,name:n||null,alts:[],sn:s.toLowerCase(),nn:n?[n.toLowerCase()]:[]}})}
+function find2(list,q){
+  var S=typeof window!=="undefined"&&window.SLSearch&&typeof window.SLSearch.search==="function"?window.SLSearch:null;
+  if(S)return S.search(list,q).slice(0,RESULTS).map(function(r){return r.e});
+  q=String(q||"").toLowerCase().trim();if(!q)return[];
+  return list.filter(function(e){return e.sn.indexOf(q)>=0||e.nn.some(function(n){return n.indexOf(q)>=0})}).slice(0,RESULTS)}
+function chip(d,s){
+  var n=nameOf(d,s);
+  return'<li data-chosen="'+esc(s)+'" style="display:inline-flex;gap:8px;align-items:center;border:1px solid var(--ac);border-radius:999px;padding:4px 6px 4px 12px;background:var(--card)"><span><b>'+esc(s)+'</b>'+(n?' <small style="color:var(--mute)">'+esc(n)+'</small>':"")+'</span>'+
+    '<button type="button" class="lk" data-remove="'+esc(s)+'" aria-label="Remove '+esc(s)+'" style="min-width:32px;min-height:32px;border:0;background:none;cursor:pointer;font-size:1.05rem">×</button></li>'}
+function chosenHtml(d,sel){
+  return sel.length?'<ul data-chosen-list="1" aria-label="Selected stocks" style="list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px">'+sel.map(function(s){return chip(d,s)}).join("")+'</ul>'
+    :'<p class="note" data-chosen-list="1" style="padding:8px 0 0">No stocks selected yet.</p>'}
+function resultsHtml(d,sel,q){
+  q=String(q||"").trim();
+  if(sel.length>=MAX)return'<p class="note" data-results="1" data-full="1" style="padding:6px 0 0">'+MAX+' stocks are selected. Remove one to choose another.</p>';
+  if(!q)return'<p class="note" data-results="1" style="padding:6px 0 0">Type a company name or NSE symbol to find a stock.</p>';
+  var r=find2(LIST||[],q);
+  if(!r.length)return'<p class="note" data-results="1" style="padding:6px 0 0">No stock with data on file matches “'+esc(q)+'”.</p>';
+  return'<ul data-results="1" aria-label="Search results" style="list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden">'+r.map(function(e){
+    var on=sel.indexOf(e.symbol)>=0,full=!on&&sel.length>=MAX;
+    return'<li style="border-top:1px solid var(--line)"><button type="button" data-add="'+esc(e.symbol)+'"'+(on||full?" disabled":"")+' style="display:flex;width:100%;gap:10px;justify-content:space-between;align-items:center;min-height:44px;padding:8px 12px;border:0;background:var(--card);color:var(--ink);cursor:pointer;text-align:left">'+
+      '<span><b>'+esc(e.symbol)+'</b>'+(e.name?' <small style="color:var(--mute)">'+esc(e.name)+'</small>':"")+'</span><span style="color:var(--ac);font-weight:700">'+(on?"Selected":full?"Maximum reached":"Add")+'</span></button></li>'}).join("")+'</ul>'}
 function picker(d,known,sel){
-  var syms=Object.keys(known).sort();
-  var h='<div class="panel" style="padding:16px;margin-top:14px" data-picker="1"><b>Choose 2 to 5 stocks</b><p class="note" style="padding:2px 0 8px">Only stocks with data on file are listed. Tick between 2 and 5, then press Compare.</p><div role="group" aria-label="Stocks to compare" style="display:flex;flex-wrap:wrap;gap:8px">';
-  syms.forEach(function(s){
-    var on=sel.indexOf(s)>=0,dis=!on&&sel.length>=MAX,n=nameOf(d,s);
-    h+='<label style="display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--card)"><input type="checkbox" data-sym="'+esc(s)+'"'+(on?" checked":"")+(dis?" disabled":"")+'> <span><b>'+esc(s)+'</b>'+(n?' <small style="color:var(--mute)">'+esc(n)+'</small>':"")+'</span></label>'});
-  h+='</div><p class="note" style="padding:8px 0 0" data-picker-status="1" aria-live="polite">'+statusText(sel)+'</p><p style="margin:8px 0 0"><button type="button" class="btn" data-apply="1" style="border:0;cursor:pointer"'+(canApply(sel)?"":" disabled")+'>Compare</button></p></div>';
-  return h}
-function statusText(sel){return sel.length+" selected. "+(sel.length<MIN?"Choose at least "+MIN+".":sel.length>=MAX?"The maximum of "+MAX+" is selected.":"You can add up to "+(MAX-sel.length)+" more.")}
+  return'<div class="panel" style="padding:16px;margin-top:14px" data-picker="1"><b>Choose '+MAX+' stocks</b>'+
+    '<p class="note" style="padding:2px 0 8px">Search by company name or NSE symbol and add stocks one at a time. Only stocks with data on file can be added. Select exactly '+MAX+', then press Compare.</p>'+
+    '<label style="display:block"><span class="note" style="padding:0">Find a company</span><input type="search" data-csearch="1"'+(sel.length>=MAX?" disabled":"")+' autocomplete="off" spellcheck="false" placeholder="Company name or NSE symbol" aria-label="Search company name or NSE symbol" style="width:100%;min-height:44px;padding:8px 12px;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit"></label>'+
+    '<div data-results-host="1">'+resultsHtml(d,sel,"")+'</div>'+
+    '<p style="margin:14px 0 0"><b>Selected</b></p><div data-chosen-host="1">'+chosenHtml(d,sel)+'</div>'+
+    '<p class="note" style="padding:8px 0 0" data-picker-status="1" aria-live="polite">'+statusText(sel)+'</p>'+
+    '<p class="note" role="alert" data-cvalid="1" style="padding:0;color:var(--neg,#b42318)"'+(sel.length&&sel.length<MIN?"":" hidden")+'>'+validText(sel)+'</p>'+
+    '<p style="margin:8px 0 0"><button type="button" class="btn" data-apply="1" style="border:0;cursor:pointer"'+(canApply(sel)?"":" disabled")+'>Compare</button></p></div>'}
+function statusText(sel){return sel.length+" of "+MAX+" selected. "+(sel.length<MAX?"Select "+(MAX-sel.length)+" more to compare.":"Remove a stock to choose another.")}
+function validText(sel){var k=MIN-sel.length;return k>0?"Select "+k+" more stock"+(k===1?"":"s")+" to compare (exactly "+MAX+" are needed).":""}
 
 /* ---------- the whole view ---------- */
 function notices(info,res){
@@ -1755,7 +1788,8 @@ function build(hash,d){
   if(!Object.keys(known).length)return back+'<p class="note" style="padding-left:0" data-cstate="unavailable">Comparison data is unavailable right now.</p>';
   var res=resolve(info.symbols,known),sel=res.symbols;
   var h=back+notices(info,res);
-  if(info.mode==="compare"&&sel.length<MIN)h+='<p class="note" role="status" style="padding:4px 0;margin:0" data-cnotice="count">Choose 2 to 5 stocks to compare.</p>';
+  if(info.mode==="compare"&&sel.length<MIN)h+='<p class="note" role="status" style="padding:4px 0;margin:0" data-cnotice="count">Select exactly '+MAX+' stocks to compare.</p>';
+  LIST=listOf(d,known);
   h+=picker(d,known,sel);
   if(info.mode==="compare"&&sel.length>=MIN){
     var ms=models(d,sel);
@@ -1769,11 +1803,11 @@ function loadAll(){
   var j=function(u){return fetch(u,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})};
   DATA=Promise.all([j("out/fundamentals.json"),j("out/financial_history.json"),j("out/historical.json")]).then(function(a){return{val:a[0],hist:a[1],prices:a[2]}});
   return DATA}
-var box=null,SEL=[],KNOWN={},TOKEN=0,STYLED=false;
+var box=null,SEL=[],KNOWN={},TOKEN=0,STYLED=false,DOC=null;
 var CSS="#compareView{display:none}.compare-mode .w>*:not(#compareView){display:none!important}.compare-mode #compareView{display:block}#compareView th a{display:inline-block;min-height:24px;min-width:24px;padding:4px 0}"+
   "#compareView th[scope=row]{color:var(--ink);font-weight:600;white-space:nowrap}#compareView td.n{font-variant-numeric:tabular-nums}#compareView thead th a{color:var(--ac);font-weight:700;text-decoration:none}"+
   "#compareView sup{font-size:.62rem;color:var(--mute);margin-left:3px}#compareView td small{color:var(--mute);display:block;white-space:nowrap}#compareView input:disabled+span{opacity:.55}"+
-  "#compareView table{min-width:0}#compareView .scroll{overflow-x:auto}@media(max-width:640px){#compareView th,#compareView td{padding:9px 10px;font-size:.85rem}}";
+  "#compareView [data-apply]:disabled{opacity:.5;cursor:not-allowed}#compareView [data-csearch]:disabled{opacity:.6;cursor:not-allowed}#compareView [data-add]:disabled{cursor:default;opacity:.7}#compareView table{min-width:0}#compareView .scroll{overflow-x:auto}@media(max-width:640px){#compareView th,#compareView td{padding:9px 10px;font-size:.85rem}}";
 function ensure(){
   var detail=$("detail");
   if(!detail||!detail.parentNode)return null;
@@ -1782,20 +1816,30 @@ function ensure(){
   box=document.createElement("section");box.id="compareView";box.setAttribute("aria-live","polite");
   detail.parentNode.insertBefore(box,detail);
   if(box.addEventListener){
-    box.addEventListener("change",function(e){
-      var t=e.target;if(!t||!t.getAttribute)return;var s=t.getAttribute("data-sym");if(!s)return;
-      SEL=toggle(SEL,s,!!t.checked);sync()});
+    box.addEventListener("input",function(e){
+      var t=e.target;if(t&&t.getAttribute&&t.getAttribute("data-csearch"))results(t.value)});
+    box.addEventListener("keydown",function(e){
+      var t=e.target;if(!t||!t.getAttribute||!t.getAttribute("data-csearch")||e.key!=="Enter")return;
+      e.preventDefault();var b=box.querySelector("[data-add]:not([disabled])");if(b)add(b.getAttribute("data-add"))});
     box.addEventListener("click",function(e){
       var t=e.target&&e.target.closest?e.target:null;if(!t)return;
       if(t.closest("[data-back]")){window.location.hash="";return}
-      if(t.closest("[data-apply]")){var hh=hashFor(SEL);if(hh)window.location.hash=hh.slice(1)}})}
+      var a=t.closest("[data-add]");if(a&&!a.disabled){add(a.getAttribute("data-add"));return}
+      var r=t.closest("[data-remove]");if(r){SEL=toggle(SEL,r.getAttribute("data-remove"),false);sync();return}
+      if(t.closest("[data-apply]")){
+        var hh=hashFor(SEL);
+        if(hh)window.location.hash=hh.slice(1);
+        else{var v=box.querySelector("[data-cvalid]");if(v){v.textContent=validText(SEL);v.removeAttribute("hidden")}}}})}
   return box}
-/* keep the checkboxes, the status line and the button in step with the selection */
+function add(s){if(!s||!has(KNOWN,s)||SEL.length>=MAX)return;SEL=toggle(SEL,s,true);sync();var i=box&&box.querySelector("[data-csearch]");if(i){i.value="";results("");if(i.focus&&!i.disabled)i.focus()}}
+function results(q){var h=box&&box.querySelector("[data-results-host]");if(h)h.innerHTML=resultsHtml(DOC,SEL,q)}
+/* keep the selected list, the results, the status line, the message and the button in step with the selection */
 function sync(){
   if(!box||!box.querySelectorAll)return;
-  var on=function(s){return SEL.indexOf(s)>=0};
-  [].forEach.call(box.querySelectorAll("input[data-sym]"),function(i){var s=i.getAttribute("data-sym");i.checked=on(s);i.disabled=!on(s)&&SEL.length>=MAX});
+  var c=box.querySelector("[data-chosen-host]");if(c)c.innerHTML=chosenHtml(DOC,SEL);
+  var i=box.querySelector("[data-csearch]");if(i){i.disabled=SEL.length>=MAX;if(i.disabled)i.value=""}results(i?i.value:"");
   var st=box.querySelector("[data-picker-status]");if(st)st.textContent=statusText(SEL);
+  var v=box.querySelector("[data-cvalid]");if(v){v.textContent=validText(SEL);if(SEL.length&&SEL.length<MIN)v.removeAttribute("hidden");else v.setAttribute("hidden","")}
   var b=box.querySelector("[data-apply]");if(b)b.disabled=!canApply(SEL)}
 function route(){
   var info=parseHash(window.location.hash||""),b=document.body;
@@ -1807,8 +1851,8 @@ function route(){
   if(window.scrollTo)window.scrollTo(0,0);
   loadAll().then(function(d){
     if(tok!==TOKEN)return;
-    var res=resolve(info.symbols,knownOf(d));SEL=res.symbols.slice();KNOWN=knownOf(d);
-    el.innerHTML=build(hash,d)}).catch(function(){if(tok===TOKEN)el.innerHTML=build(hash,{val:null,hist:null,prices:null})})}
+    var res=resolve(info.symbols,knownOf(d));SEL=res.symbols.slice();KNOWN=knownOf(d);DOC=d;
+    el.innerHTML=build(hash,d)}).catch(function(){if(tok===TOKEN){DOC={val:null,hist:null,prices:null};el.innerHTML=build(hash,DOC)}})}
 /* entry points: a header link and a "Compare with…" link on Stock Detail. Both are added here, so the pages' own scripts are untouched. */
 function routeSymbol(){
   var m=/^#stock=([^&]+)(?:&section=[A-Za-z0-9_-]{1,30})?$/.exec(window.location.hash||"");if(!m)return null;
@@ -1825,10 +1869,18 @@ function detailLink(){
   var p=document.createElement("p");p.id="detailCompare";
   p.innerHTML='<a href="#compare-pick='+encodeURIComponent(s)+'" data-compare-with="'+esc(s)+'">Compare with…</a>';
   var first=d.firstElementChild||null;d.insertBefore(p,first?first.nextSibling:d.firstChild||null)}
+/* the homepage entry point: a link under the Market Today heading (Compare is not in the top bar). The market module redraws only its [data-mk] boxes, so the link stays. */
+function homeLink(){
+  var sec=$("mk-today");
+  if(!sec||!sec.querySelector||!sec.insertBefore||!document.createElement||sec.querySelector("#homeCompare"))return;
+  var h=sec.querySelector("h1"),p=document.createElement("p");
+  p.id="homeCompare";p.className="mk-compare";if(p.setAttribute)p.setAttribute("style","margin:0 0 10px;font-weight:600");
+  p.innerHTML='<a href="#compare-pick" data-home-compare="1">Compare 5 stocks side by side →</a>';
+  sec.insertBefore(p,h?h.nextSibling:sec.firstChild||null)}
 if(typeof MutationObserver!=="undefined"){var d0=$("detail");if(d0)new MutationObserver(function(){detailLink()}).observe(d0,{childList:true})}
 window.addEventListener("hashchange",function(){route();detailLink()});
-addNavLink();route();detailLink();
-window.SLCompare={priceFor:priceFor,parseHash:parseHash,resolve:resolve,toggle:toggle,canApply:canApply,hashFor:hashFor,knownOf:knownOf,build:build,performance:performance,performanceHtml:performanceHtml,realDate:realDate,route:route,detailLink:detailLink,addNavLink:addNavLink,MIN:MIN,MAX:MAX};
+addNavLink();homeLink();route();detailLink();
+window.SLCompare={listOf:listOf,find:find2,resultsHtml:resultsHtml,chosenHtml:chosenHtml,statusText:statusText,validText:validText,RESULTS:RESULTS,priceFor:priceFor,parseHash:parseHash,resolve:resolve,toggle:toggle,canApply:canApply,hashFor:hashFor,knownOf:knownOf,build:build,performance:performance,performanceHtml:performanceHtml,realDate:realDate,route:route,detailLink:detailLink,homeLink:homeLink,addNavLink:addNavLink,MIN:MIN,MAX:MAX};
 })();
 </script>
 <script type="module" id="stocklens-snapshot">
@@ -2678,13 +2730,180 @@ check();
 window.SLQuarterly={sectionHtml:sectionHtml,stockOf:stockOf,qLabel:qLabel,num:num,pct:pct,shift:shift,qoq:qoq,check:check};
 })();
 </script>
+<script type="module" id="stocklens-announcements">
+/* StockLens - Corporate News & Announcements dashboard (route #news, or #news=CATEGORY). A separate module script: no other script is changed by it.
+   Data: ONLY the same-origin file out/news.json, requested once when the view opens. That file is written by the website build (the publication step) only after the publication has passed
+   every check (pinned signing key, exact signed bytes, replay protection) AND only while the website's public news display gate is open. The gate is closed and no news trust file
+   exists, so today the file does not exist and this page shows that nothing has been published. This script never reads the publication anchor, the news repository or any other address, and it
+   cannot make news appear: it can only show what the build already approved, and it re-checks every record (the 13 public fields, text only) before showing it; anything else is dropped.
+   Shown: corporate announcements (stream corporate_announcements) published in the last 30 days, newest first, each once (same id or same link = the same announcement).
+   All News is one newest-first feed; each category filter (#news=KEY) shows that section only.
+   Sections: each announcement is placed in exactly one section, the first in SECTIONS that its categories match. The public categories join Acquisitions and Mergers, and Bulk and Block
+   deals; those two pairs are told apart from the announcement's own words (merger, amalgamation, scheme of arrangement, demerger -> Mergers; "block deal" -> Block Deals). Text is
+   inserted with escaping only; links are https only and open in a new tab without a referrer. Descriptive information only: never a rating, signal or advice. */
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var FILE="out/news.json",WINDOW_DAYS=30;
+var FIELDS=["schema_version","id","stream","headline","summary","categories","company","symbol","source_name","source_type","url","published_at","approved_at"];
+var CATS=["Financial Results","Orders and Contracts","Acquisitions and Mergers","Fundraising","Dividends and Corporate Actions","Insider and Promoter Transactions","Credit Ratings",
+  "Management Changes","Capex and Expansion","Legal and Regulatory","Bulk and Block Deals","Government and Policy","Economy and Markets","Other Material Announcements"];
+var SOURCE_TYPES={corporate_announcements:["exchange_filing","company_release"],business_market_headlines:["government_regulator","media"]};
+var SYM=/^[A-Z0-9][A-Z0-9&\-]{0,19}$/,ID=/^n_[0-9a-f]{20}$/,DAY=/^\d{4}-\d{2}-\d{2}$/,STAMP=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30$/;
+var MERGER=/\b(merger|merge[sd]?|amalgamat\w*|scheme of arrangement|demerger)\b/i,BLOCK=/\bblock deals?\b/i;
+/* the dashboard sections, in page order; "match" decides, for one announcement, whether it belongs here (the first match wins) */
+function hasCat(r,c){return r.categories.indexOf(c)>=0}
+function words(r){return r.headline+" "+r.summary}
+var SECTIONS=[
+  {key:"order-wins",label:"Order Wins",match:function(r){return hasCat(r,"Orders and Contracts")}},
+  {key:"acquisitions",label:"Acquisitions",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&!MERGER.test(words(r))}},
+  {key:"mergers",label:"Mergers",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&MERGER.test(words(r))}},
+  {key:"expansion-capex",label:"Expansion & Capex",match:function(r){return hasCat(r,"Capex and Expansion")}},
+  {key:"fundraising",label:"Fundraising",match:function(r){return hasCat(r,"Fundraising")}},
+  {key:"management-changes",label:"Management Changes",match:function(r){return hasCat(r,"Management Changes")}},
+  {key:"credit-ratings",label:"Credit Rating Changes",match:function(r){return hasCat(r,"Credit Ratings")}},
+  {key:"bulk-deals",label:"Bulk Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&!BLOCK.test(words(r))}},
+  {key:"block-deals",label:"Block Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BLOCK.test(words(r))}},
+  {key:"insider-trading",label:"Insider Trading",match:function(r){return hasCat(r,"Insider and Promoter Transactions")}},
+  {key:"other",label:"Other Corporate Announcements",match:function(){return true}}];
+function sectionKeyOf(r){for(var i=0;i<SECTIONS.length;i++)if(SECTIONS[i].match(r))return SECTIONS[i].key;return"other"}
+function sectionOf(key){for(var i=0;i<SECTIONS.length;i++)if(SECTIONS[i].key===key)return SECTIONS[i];return null}
+
+/* ---------- checks: a record is shown only if it is exactly a public record (the same rules as the News Admin's public schema) ---------- */
+/* the same limits as the News Admin (headline 160, summary 20 to 280 on at most 2 lines, source name 80, company 120); control characters are refused; everything is escaped when shown */
+function plainText(v,min,max,lines){
+  if(typeof v!=="string")return false;var t=v.trim();
+  if(t.length<min||v.length>max)return false;
+  if(/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v))return false;
+  return v.split("\n").length<=lines}
+function httpsUrl(u){
+  if(typeof u!=="string"||u.length>500||!/^https:\/\//.test(u))return false;
+  try{var x=new URL(u);return x.protocol==="https:"&&!x.username&&!x.password&&!!x.hostname}catch(e){return false}}
+function validDate(v){
+  if(typeof v!=="string"||!(DAY.test(v)||STAMP.test(v)))return false;
+  return!isNaN(Date.parse(DAY.test(v)?v+"T00:00:00+05:30":v))}
+function valid(it){
+  if(!it||typeof it!=="object"||Array.isArray(it))return false;
+  var k=Object.keys(it);if(k.length!==FIELDS.length||!FIELDS.every(function(f){return k.indexOf(f)>=0}))return false;
+  if(it.schema_version!==1||typeof it.id!=="string"||!ID.test(it.id))return false;
+  if(!SOURCE_TYPES.hasOwnProperty(it.stream)||SOURCE_TYPES[it.stream].indexOf(it.source_type)<0)return false;
+  if(!plainText(it.headline,1,160,1)||!plainText(it.summary,20,280,2)||!plainText(it.source_name,1,80,1))return false;
+  if(!Array.isArray(it.categories)||!it.categories.length||it.categories.some(function(c,i){return CATS.indexOf(c)<0||it.categories.indexOf(c)!==i}))return false;
+  if((it.company===null)!==(it.symbol===null))return false;
+  if(it.symbol!==null&&(typeof it.symbol!=="string"||!SYM.test(it.symbol)||!plainText(it.company,1,120,1)))return false;
+  if(it.stream==="corporate_announcements"&&it.symbol===null)return false;
+  if(!httpsUrl(it.url)||!validDate(it.published_at)||typeof it.approved_at!=="string"||!STAMP.test(it.approved_at))return false;
+  return true}
+/* the publication envelope written by the News Admin and accepted by the build; only its items are used here */
+function itemsOf(doc){
+  if(!doc||typeof doc!=="object"||doc.format!=="stocklens-news-publication"||doc.version!==1)return null;
+  var p=doc.payload;if(!p||typeof p!=="object"||!Array.isArray(p.items))return null;
+  return p.items}
+function timeOf(r){return Date.parse(DAY.test(r.published_at)?r.published_at+"T00:00:00+05:30":r.published_at)}
+function linkKey(u){try{var x=new URL(u);return(x.hostname.toLowerCase()+x.pathname.replace(/\/+$/,"")+x.search).toLowerCase()}catch(e){return u}}
+/* the announcements to show: valid, corporate, in the window, newest first, each once */
+function prepare(doc,now){
+  var items=itemsOf(doc);if(!items)return null;
+  var t=(now||new Date()).getTime(),from=t-WINDOW_DAYS*86400000,ids={},links={},out=[];
+  items.filter(valid).filter(function(r){return r.stream==="corporate_announcements"})
+    .map(function(r){return{r:r,t:timeOf(r)}}).filter(function(x){return x.t>=from&&x.t<=t+86400000})
+    .sort(function(a,b){return b.t-a.t||(a.r.id<b.r.id?-1:a.r.id>b.r.id?1:0)})
+    .forEach(function(x){var lk=linkKey(x.r.url);if(ids[x.r.id]||links[lk])return;ids[x.r.id]=1;links[lk]=1;out.push({r:x.r,t:x.t,section:sectionKeyOf(x.r)})});
+  return out}
+
+/* ---------- routing and filtering ---------- */
+function parseHash(hash){
+  var m=/^#news(?:=([a-z-]{1,40}))?$/.exec(String(hash||""));
+  if(!m)return null;
+  return{key:m[1]&&sectionOf(m[1])?m[1]:"all"}}
+function norm(s){var S=typeof window!=="undefined"&&window.SLSearch&&typeof window.SLSearch.norm==="function"?window.SLSearch:null;return S?S.norm(s):String(s==null?"":s).toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
+function matches(x,q){q=norm(q);if(!q)return true;return norm(x.r.symbol).indexOf(q)>=0||norm(x.r.company).indexOf(q)>=0||norm(x.r.symbol).replace(/ /g,"")===q.replace(/ /g,"")}
+function counts(list){var c={all:list.length};SECTIONS.forEach(function(s){c[s.key]=0});list.forEach(function(x){c[x.section]++});return c}
+
+/* ---------- rendering (text only) ---------- */
+var IST=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"}),ISTT=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:true});
+function when(r){var d=new Date(timeOf(r));return IST.format(d)+(STAMP.test(r.published_at)?", "+ISTT.format(d)+" IST":"")}
+function card(x){
+  var r=x.r,s=sectionOf(x.section);
+  return'<article class="nw-card" data-news-id="'+esc(r.id)+'">'+
+    '<p class="nw-meta"><a href="#stock='+encodeURIComponent(r.symbol)+'" data-news-stock="'+esc(r.symbol)+'"><b>'+esc(r.company)+'</b> <span class="nw-sym">'+esc(r.symbol)+'</span></a>'+
+    '<span class="nw-cat">'+esc(s?s.label:"")+'</span></p>'+
+    '<p class="nw-time"><time datetime="'+esc(r.published_at)+'">'+esc(when(r))+'</time></p>'+
+    '<h4 class="nw-head">'+esc(r.headline)+'</h4><p class="nw-sum">'+esc(r.summary)+'</p>'+
+    '<p class="nw-src"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer">Original source: '+esc(r.source_name)+' ↗</a></p></article>'}
+function sectionHtml(s,list){
+  return'<section class="nw-sec" id="news-'+s.key+'" data-news-section="'+s.key+'" aria-labelledby="news-h-'+s.key+'"><h3 id="news-h-'+s.key+'">'+esc(s.label)+' <span class="nw-count">'+list.length+'</span></h3>'+
+    (list.length?'<div class="nw-grid">'+list.map(card).join("")+'</div>':'<p class="note" style="padding-left:0">No '+esc(s.key==="all"?"announcements":s.label.toLowerCase())+' in the last '+WINDOW_DAYS+' days.</p>')+'</section>'}
+function filtersHtml(key,c){
+  var chip=function(k,label,n){return'<a href="#news'+(k==="all"?"":"="+k)+'" class="nw-chip" data-news-filter="'+k+'"'+(key===k?' aria-current="true"':"")+'>'+esc(label)+' <span>'+n+'</span></a>'};
+  return'<div class="nw-filters" role="group" aria-label="News categories">'+chip("all","All News",c.all)+SECTIONS.map(function(s){return chip(s.key,s.label,c[s.key])}).join("")+'</div>'}
+var ALL={key:"all",label:"All News"};
+/* All News is one feed, newest first (each card names its category); a category filter shows that section only */
+function body(list,key,q){
+  var shown=list.filter(function(x){return matches(x,q)});
+  var s=key==="all"?ALL:sectionOf(key);
+  var lead=q&&!shown.length?'<p class="note" role="status" style="padding-left:0" data-news-nomatch="1">No announcement in the last '+WINDOW_DAYS+' days for “'+esc(q)+'”.</p>':"";
+  return lead+sectionHtml(s,key==="all"?shown:shown.filter(function(x){return x.section===key}))}
+function build(state,list,key,q){
+  var h='<p><button class="lk" type="button" data-news-back="1">← Back to StockLens</button></p><h2 style="margin-top:.6em">Corporate News &amp; Announcements</h2>';
+  if(state==="loading")return h+'<p class="note" style="padding-left:0">Loading…</p>';
+  if(state!=="ready")return h+'<p class="note" style="padding-left:0" data-news-state="'+esc(state)+'">No corporate announcements have been published yet. They appear here only after they have been approved and published.</p>'+filtersHtml(key,counts([]))+body([],key,"");
+  return h+'<p class="note" style="padding-left:0">Approved company announcements from the last '+WINDOW_DAYS+' days, newest first. Summaries are written by StockLens; the original filing or release is linked on each item. Information only, not advice.</p>'+
+    '<label style="display:block;max-width:28rem"><span class="note" style="padding:0">Find a company</span><input type="search" data-news-search="1" autocomplete="off" spellcheck="false" placeholder="Company name or NSE symbol" aria-label="Search news by company name or NSE symbol" value="'+esc(q||"")+'" style="width:100%;min-height:44px;padding:8px 12px;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit"></label>'+
+    filtersHtml(key,counts(list))+'<div data-news-body="1">'+body(list,key,q)+'</div>'}
+
+/* ---------- loading and placement ---------- */
+var CSS="#newsView{display:none}.news-mode .w>*:not(#newsView){display:none!important}.news-mode #newsView{display:block}"+
+  "#newsView .nw-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}#newsView .nw-chip{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-weight:600;font-size:.88rem;text-decoration:none}"+
+  "#newsView .nw-chip span,#newsView .nw-count{color:var(--mute);font-weight:600;font-size:.8rem}#newsView .nw-chip[aria-current=true]{background:var(--ac);border-color:var(--ac);color:#fff}#newsView .nw-chip[aria-current=true] span{color:#fff}"+
+  "#newsView .nw-sec{margin-top:22px}#newsView .nw-sec h3{margin:0 0 8px}#newsView .nw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px}"+
+  "#newsView .nw-card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px}#newsView .nw-card p{margin:0}#newsView .nw-meta{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;align-items:baseline}"+
+  "#newsView .nw-meta a{color:var(--ink);text-decoration:none}#newsView .nw-sym{color:var(--mute);font-size:.85rem}#newsView .nw-cat{font-size:.78rem;font-weight:700;color:var(--ac)}#newsView .nw-time{color:var(--mute);font-size:.82rem;margin-top:2px!important}"+
+  "#newsView .nw-head{margin:8px 0 4px;font-size:1rem}#newsView .nw-sum{color:var(--ink)}#newsView .nw-src{margin-top:8px!important;font-size:.85rem}#newsView .nw-src a{color:var(--ac)}";
+var box=null,STYLED=false,STATE="loading",LIST=[],Q="",DATA=null,TOKEN=0;
+function load(){
+  if(DATA)return DATA;
+  DATA=fetch(FILE,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+  return DATA}
+function ensure(){
+  var detail=$("detail");if(!detail||!detail.parentNode)return null;
+  if(!STYLED&&document.head&&document.createElement){var st=document.createElement("style");st.id="newsStyle";st.textContent=CSS;document.head.appendChild(st);STYLED=true}
+  if(box&&box.parentNode)return box;
+  box=document.createElement("section");box.id="newsView";box.setAttribute("aria-live","polite");
+  detail.parentNode.insertBefore(box,detail);
+  box.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target:null;if(t&&t.closest("[data-news-back]"))window.location.hash=""});
+  box.addEventListener("input",function(e){
+    var t=e.target;if(!t||!t.getAttribute||!t.getAttribute("data-news-search"))return;
+    Q=t.value;var b=box.querySelector("[data-news-body]"),info=parseHash(window.location.hash);if(b&&info)b.innerHTML=body(LIST,info.key,Q)});
+  return box}
+function route(){
+  var info=parseHash(window.location.hash||""),b=document.body;
+  if(!info){if(b&&b.classList)b.classList.remove("news-mode");return}
+  var el=ensure();if(!el)return;
+  if(b&&b.classList)b.classList.add("news-mode");
+  var tok=++TOKEN;
+  if(STATE==="loading")el.innerHTML=build("loading",[],info.key,Q);
+  if(window.scrollTo)window.scrollTo(0,0);
+  load().then(function(doc){
+    if(tok!==TOKEN)return;
+    var list=prepare(doc);STATE=list===null?"none":"ready";LIST=list||[];
+    el.innerHTML=build(STATE,LIST,info.key,Q)})}
+window.addEventListener("hashchange",route);
+route();
+window.SLNews={valid:valid,itemsOf:itemsOf,prepare:prepare,sectionKeyOf:sectionKeyOf,SECTIONS:SECTIONS,parseHash:parseHash,build:build,body:body,matches:matches,counts:counts,FILE:FILE,WINDOW_DAYS:WINDOW_DAYS,route:route};
+})();
+</script>
 <script type="module" id="stocklens-nav">
 /* StockLens Phase 5I - global stock search and direct section navigation (navigation only: no data, no calculation, no request).
    The global bar (#globalBar, in the page itself) holds the ONE company search: the Phase 5F search module mounts into #globalSearchHost, so there is no second search and no second company list. Selecting a result opens the
    existing Stock Detail route. This module adds the stock's section links and the routing around them. Route: #stock=SYMBOL, or #stock=SYMBOL&section=KEY. The stock is always in the address, so a link, a refresh,
    Back and Forward all keep both the stock and the section. A section change never re-renders the stock (the Stock Detail script ignores it); this module only scrolls to the section. A destination appears here only if it
    exists in SECTIONS below: to add one later (for example quarterly results), add one line to SECTIONS when its section exists. Nothing here is a fake link. An unknown section in the address is ignored; the stock still opens.
-   With no stock (the dashboard) the same bar lists the same items, each going to its existing dashboard section (#home=KEY); Shareholding there only asks for a stock, through the one search. */
+   With no stock (the dashboard) the same bar lists the same items, each going to its existing dashboard section (#home=KEY).
+   Bar order: Overview, Fundamentals, Financials, Technical, Research, Corporate News & Announcements (#news, the announcements dashboard), Books. Shareholding is not on the bar
+   ("bar:false"): it stays a section of every Stock Detail page, with its own route (#stock=SYMBOL&section=shareholding) and a link on that page. Compare is not on the bar either: it is
+   reached from "Compare with…" on Stock Detail and from its own address (#compare-pick). */
 (function(){
 "use strict";
 var $=function(i){return document.getElementById(i)};
@@ -2703,7 +2922,7 @@ var SECTIONS=[
   {key:"overview",label:"Overview",find:function(b){return b.querySelector("h2")}},
   {key:"fundamentals",label:"Fundamentals",find:function(b){return heading(b,"Overview")}},
   {key:"financials",label:"Financials",find:function(b){return heading(b,"Financial Health")}},
-  {key:"shareholding",label:"Shareholding",find:function(b){return b.querySelector("#detailShareholding")}},
+  {key:"shareholding",label:"Shareholding",bar:false,find:function(b){return b.querySelector("#detailShareholding")}},
   {key:"technical",label:"Technical",find:function(b){return b.querySelector("#detailTech")}},
   {key:"research",label:"Research",find:function(b){return b.querySelector("#detailResearch")}}];
 function sectionOf(key){for(var i=0;i<SECTIONS.length;i++)if(SECTIONS[i].key===key)return SECTIONS[i];return null}
@@ -2724,6 +2943,8 @@ function parse(hash){
   return{symbol:s,section:m[2]&&sectionOf(m[2])?m[2]:null,rawSection:m[2]||null}}
 function hashFor(sym,key){return"#stock="+encodeURIComponent(sym)+(key&&sectionOf(key)?"&section="+key:"")}
 function compareHash(sym){return sym?"#compare-pick="+encodeURIComponent(sym):"#compare-pick"}      /* the existing comparison route, which already takes a stock */
+var NEWS_HASH="#news",NEWS_LABEL="Corporate News & Announcements";
+function onBar(x){return x.bar!==false}
 
 var bar=null,box=null,navSym=null,activeKey=null,pending=null,prev=null,timer=null;
 function barH(){return bar&&bar.getBoundingClientRect?Math.round(bar.getBoundingClientRect().height):0}
@@ -2736,11 +2957,11 @@ function goTo(el){var y=topOf(el)+(window.pageYOffset||0)-barH()-8;window.scroll
 function setActive(key){
   activeKey=key;
   var nav=$("gbSections"),t=$("gbToggle");
-  if(nav&&nav.querySelectorAll)[].forEach.call(nav.querySelectorAll("a[data-gb-section],a[data-gb-compare]"),function(a){
-    var k=a.getAttribute("data-gb-section")||"compare";
+  if(nav&&nav.querySelectorAll)[].forEach.call(nav.querySelectorAll("a[data-gb-section],a[data-gb-news]"),function(a){
+    var k=a.getAttribute("data-gb-section")||"news";
     if(key&&k===key)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current")});
   var s=key?sectionOf(key):null;
-  if(t)t.textContent=(s?s.label:key==="compare"?"Compare":"Sections")+" ▾"}
+  if(t)t.textContent=(s?s.label:key==="news"?"Corporate News":key==="compare"?"Compare":"Sections")+" ▾"}
 function showBar(sym){
   var nav=$("gbSections"),t=$("gbToggle"),k=sym||"";
   if(!bar||!nav)return;
@@ -2748,10 +2969,10 @@ function showBar(sym){
   nav.removeAttribute("hidden");if(t)t.removeAttribute("hidden");
   if(navSym===k)return;
   navSym=k;      /* the bar is on every view and always lists the same destinations: a stock's sections, or (no stock) their dashboard equivalents */
-  nav.innerHTML='<ul>'+SECTIONS.map(function(x){
+  nav.innerHTML='<ul>'+SECTIONS.filter(onBar).map(function(x){
     var ask=!sym&&!homeOf(x.key)&&x.key!=="overview",href=sym?hashFor(sym,x.key):ask?"#":homeHash(x.key);
     return'<li><a href="'+esc(href)+'" data-gb-section="'+x.key+'"'+(ask?' data-gb-pick="'+x.key+'"':'')+'>'+esc(x.label)+'</a></li>'}).join("")
-    +'<li><a href="'+esc(compareHash(sym))+'" data-gb-compare="1">Compare</a></li>'
+    +'<li><a href="'+NEWS_HASH+'" data-gb-news="1">'+esc(NEWS_LABEL)+'</a></li>'
     +'<li><a href="books/" data-gb-books="1"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:5px"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Books</a></li></ul>';
   setActive(activeKey)}
 function closeMenu(){if(bar){bar.removeAttribute("data-open");var t=$("gbToggle");if(t)t.setAttribute("aria-expanded","false")}}
@@ -2772,17 +2993,17 @@ function settle(){
   var el=pending.home?homeEl(pending.key):elOf(pending.key);
   if(!el)return;
   if(Math.abs(topOf(el)-barH()-8)>2)goTo(el)}
-function later(){if(pending&&!timer)timer=setTimeout(settle,30)}
+function later(){shLink();if(pending&&!timer)timer=setTimeout(settle,30)}
 function apply(){
   var r=parse(window.location.hash);
   if(!r){
     var hash=window.location.hash||"",hk=parseHome(hash);
     showBar(null);prev=null;pending=null;closeMenu();
-    activeKey=hk||(/^#compare(-pick)?(=|$)/.test(hash)?"compare":(hash===""||hash==="#")?"overview":null);
+    activeKey=hk||(/^#news(=|$)/.test(hash)?"news":/^#compare(-pick)?(=|$)/.test(hash)?"compare":(hash===""||hash==="#")?"overview":null);
     setActive(activeKey);
     if(hk){pending={key:hk,t0:Date.now(),home:true};settle()}
     return}
-  showBar(r.symbol);closeMenu();
+  showBar(r.symbol);closeMenu();shLink();
   if(r.section){
     pending={key:r.section,t0:Date.now()};setActive(r.section);settle()
   }else{
@@ -2791,6 +3012,17 @@ function apply(){
     setActive(null)}
   prev={symbol:r.symbol,section:r.section}}
 
+/* Shareholding is not on the bar, so every Stock Detail page gets its own link to that stock's Shareholding section (only when the section is on the page). */
+function shLink(){
+  var r=parse(window.location.hash);if(!r||!box||!box.querySelector||!box.insertBefore||!document.createElement)return;
+  var old=box.querySelector("#detailShLink");
+  if(!elOf("shareholding")){if(old&&old.parentNode)old.parentNode.removeChild(old);return}
+  var href=hashFor(r.symbol,"shareholding");
+  if(old){var a=old.querySelector("a");if(a&&a.getAttribute("href")===href)return;old.parentNode.removeChild(old)}
+  var p=document.createElement("p");p.id="detailShLink";p.className="note";p.style.padding="0";
+  p.innerHTML='<a href="'+esc(href)+'" data-sh-link="1">Shareholding pattern</a>';
+  var c=box.querySelector("#detailCompare");
+  if(c&&c.parentNode===box)box.insertBefore(p,c.nextSibling);else{var f=box.firstElementChild||null;box.insertBefore(p,f?f.nextSibling:box.firstChild||null)}}
 /* Shareholding and Research on the dashboard: there is no stock yet, so there is nothing to open and no stockless address to make. The one existing search is the way to choose a stock. */
 function pick(key){
   closeMenu();var i=$("companySearch");if(!i)return;
@@ -2808,7 +3040,7 @@ function init(){
   if(nv)nv.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[data-gb-pick]");if(a){e.preventDefault();pick(a.getAttribute("data-gb-pick"))}});
   document.addEventListener("click",function(e){
     if(!bar.contains||!e.target)return;
-    if(!bar.contains(e.target)||(e.target.closest&&e.target.closest("a[data-gb-section],a[data-gb-compare]")))closeMenu()});
+    if(!bar.contains(e.target)||(e.target.closest&&e.target.closest("a[data-gb-section],a[data-gb-news]")))closeMenu()});
   document.addEventListener("keydown",function(e){
     if(e.key==="Escape")closeMenu();
     if(pending&&e.key!=="Enter")pending=null});
@@ -2819,7 +3051,7 @@ function init(){
   if(typeof MutationObserver!=="undefined"){var mo=new MutationObserver(later);mo.observe(box,{childList:true,subtree:true});var wrap=document.querySelector&&document.querySelector(".w");if(wrap)mo.observe(wrap,{childList:true,subtree:true})}
   apply()}
 init();
-window.SLNav={parseHome:parseHome,homeHash:homeHash,HOME:HOME,parse:parse,hashFor:hashFor,compareHash:compareHash,SECTIONS:SECTIONS,sectionOf:sectionOf,apply:apply,init:init,currentKey:currentKey};
+window.SLNav={parseHome:parseHome,homeHash:homeHash,HOME:HOME,parse:parse,hashFor:hashFor,compareHash:compareHash,NEWS_HASH:NEWS_HASH,NEWS_LABEL:NEWS_LABEL,onBar:onBar,shLink:shLink,SECTIONS:SECTIONS,sectionOf:sectionOf,apply:apply,init:init,currentKey:currentKey};
 })();
 </script>
 <script type="module" id="stocklens-market">

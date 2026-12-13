@@ -10,7 +10,16 @@ const PINHTML = require("./legacy_5i.js").legacy(html), PINBLOCKS = PINHTML.spli
 const blocks = html.split("<script>").slice(1).map((b) => b.split("</script>")[0]);
 const FHTAG = '<script type="module">', CMPTAG = '<script type="module" id="stocklens-compare">';
 const modOf = (src, tag) => (src.split(tag)[1] || "").split("</script>")[0];
-const fhCode = modOf(html, FHTAG), cmpCode = modOf(html, CMPTAG);
+const fhCode = modOf(html, FHTAG);
+// The comparison now takes exactly 5 stocks, chosen with a search-based picker (the live module's limits and picker are tested in test_financial_history_compare.js).
+// These checks are about how a comparison is DRAWN, which does not depend on the limits: they run a copy of the live module with only the limits line set back to
+// 2 to 5, and the code that draws the comparison is asserted below to be byte-identical to the module as it was on main 21426c1 (tests/fixtures/compare_before_search_picker.json).
+const CMPFIX = modOf(require("./fixtures/compare_before_search_picker.json").compare_module, CMPTAG);
+const LIMITS_NOW = "var MIN=5,MAX=5,RESULTS=10;", LIMITS_OLD = "var MIN=2,MAX=5,RESULTS=10;";
+const cmpLive = modOf(html, CMPTAG), cmpCode = cmpLive.replace(LIMITS_NOW, LIMITS_OLD);
+const region = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b));
+/* the picker and the "how many" notice are the only parts of a view that changed; the comparison and the other notices are compared exactly */
+const dropPicker = (x) => { x = x.replace(/<p class="note" role="status" style="padding:4px 0;margin:0" data-cnotice="count">[^<]*<\/p>/, ""); const i = x.indexOf('<div class="panel" style="padding:16px;margin-top:14px" data-picker="1">'); if (i < 0) return x; const j = x.indexOf("<div data-compare=", i); return x.slice(0, i) + (j < 0 ? "" : x.slice(j)); };
 let checks = 0;
 const eq = (a, b, m) => { checks++; assert.deepStrictEqual(a, b, m); }, ok = (c, m) => { checks++; assert.ok(c, m); },
       re = (s, r, m) => { checks++; assert.match(s, r, m); }, no = (s, r, m) => { checks++; assert.doesNotMatch(s, r, m); };
@@ -20,6 +29,8 @@ const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&
 const load = (code) => { global.MutationObserver = undefined; global.window = { location: { hash: "" }, addEventListener() {}, scrollTo() {} }; global.document = { getElementById: () => null, querySelector: () => null, body: { classList: { add() {}, remove() {} } } }; global.fetch = async () => ({ ok: false }); (0, eval)(code); };
 load(fhCode); const F = window.SLFinHistory; load(cmpCode); const C = window.SLCompare; window.SLFinHistory = F;
 ok(F && C && typeof C.build === "function", "modules load");
+eq(cmpLive.split(LIMITS_NOW).length, 2, "the live module has the exactly-5 limits line exactly once"); eq(cmpCode.split(LIMITS_OLD).length, 2, "and the copy differs from it in that line only");
+eq(region(cmpLive, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), region(CMPFIX, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), "the selection rules and all the code that draws a comparison are byte-identical to the module before the search-based picker");
 
 // ---------- fixtures (tests only) ----------
 const V = (o) => Object.assign({ revenue: null, total_revenue: null, profit_before_tax: null, profit_after_tax: null, eps_basic: null, operating_cash_flow: null }, o);
@@ -77,8 +88,8 @@ const stripCharts = (x) => x.replace(/<h3 style="margin:1\.6em 0 \.2em" data-cch
 if (oldCmp) {
   load(oldCmp); window.SLFinHistory = F; const O = window.SLCompare; const old = (hash, d) => O.build(hash, d); load(cmpCode); window.SLFinHistory = F;
   for (const hash of ["#compare=TCS,INFY", "#compare=INFY,TCS", "#compare=HDFCBANK,TCS,SBIN", "#compare=HDFCBANK,SBIN", "#compare=TCS,INFY,RELIANCE,LT,BHARTIARTL", "#compare=TCS,INFY,RELIANCE,LT,BHARTIARTL,SBIN,NOPE", "#compare=GAPPY,EARLY,NEGSTART,FLAT", "#compare=TCS", "#compare-pick=TCS", "#compare-pick", "#compare=NOPE,<b>", "#stock=TCS"]) {
-    eq(stripCharts(C.build(hash, D())), old(hash, D()), hash + ": with the charts removed the page is identical to Phase 5B.1 (tables, notices, picker untouched)"); }
-  for (const d of [{ val: FUND(), hist: null, prices: null }, { val: null, hist: HDOC(), prices: null }, { val: null, hist: null, prices: null }]) eq(stripCharts(C.build("#compare=TCS,INFY", d)), old("#compare=TCS,INFY", d), "unavailable data: identical too");
+    eq(dropPicker(stripCharts(C.build(hash, D()))), dropPicker(old(hash, D())), hash + ": with the charts and the picker removed the page is identical to Phase 5B.1 (tables and notices untouched; the picker was redesigned)"); }
+  for (const d of [{ val: FUND(), hist: null, prices: null }, { val: null, hist: HDOC(), prices: null }, { val: null, hist: null, prices: null }]) eq(dropPicker(stripCharts(C.build("#compare=TCS,INFY", d))), dropPicker(old("#compare=TCS,INFY", d)), "unavailable data: identical too");
 }
 
 // ================= 3. bar geometry =================
@@ -194,8 +205,8 @@ re(text(build(["TCS", "INFY"])), /One bar per stock, in the order the stocks wer
 re(text(build(["TCS", "INFY"])), /Side-by-side data only\. It is not a ranking, rating, recommendation or advice\./, "the closing disclaimer is still there");
 
 // ================= 10. no new data, nothing else moved =================
-eq((cmpCode.match(/fetch\(/g) || []).length, 1, "still one fetch call"); eq([...new Set(cmpCode.match(/out\/[a-z_]+\.json/g))].sort(), ["out/financial_history.json", "out/fundamentals.json", "out/historical.json"], "still the same three files");
-no(cmpCode, /localStorage|sessionStorage|indexedDB|XMLHttpRequest|eval\(|document\.write|<script|https?:|xmlns|createChart|LightweightCharts|<canvas|<img|Math\.random|Date\.now|new Date|setInterval|WebSocket/, "no storage, no network address, no library, no canvas or image, no randomness or clock");
+eq((cmpLive.match(/fetch\(/g) || []).length, 1, "still one fetch call"); eq([...new Set(cmpCode.match(/out\/[a-z_]+\.json/g))].sort(), ["out/financial_history.json", "out/fundamentals.json", "out/historical.json"], "still the same three files");
+no(cmpLive, /localStorage|sessionStorage|indexedDB|XMLHttpRequest|eval\(|document\.write|<script|https?:|xmlns|createChart|LightweightCharts|<canvas|<img|Math\.random|Date\.now|new Date|setInterval|WebSocket/, "no storage, no network address, no library, no canvas or image, no randomness or clock");
 eq(PINBLOCKS.length, 7, "seven classic PINBLOCKS"); eq(PINHTML.split(FHTAG).length, 2, "one Financial History module"); eq(PINHTML.split(CMPTAG).length, 2, "one compare module"); eq((PINHTML.match(/<script/g) || []).length, 13, "thirteen script elements (Phase 5H.4 adds the shareholding module); previously twelve (Phase 5E adds the snapshot module, Phase 5F the search module)");
 let base = ""; try { base = cp.execSync("git show 700767f:index.html", { cwd: __dirname + "/..", encoding: "utf8", maxBuffer: 1 << 26 }); } catch (e) { base = ""; }
 if (base) { const ob = base.split("<script>").slice(1).map((x) => x.split("</script>")[0]); eq(PINBLOCKS.filter((b) => !b.includes("Stock Detail view")).map(sha), ob.filter((b) => !b.includes("Stock Detail view")).map(sha), "the classic PINBLOCKS except the Stock Detail block (Phase 5D.1) are byte-identical to 700767f"); eq(sha(modOf(PINHTML, FHTAG)), sha(modOf(base, FHTAG)), "the Financial History module (and its charts) is byte-identical to 700767f");
