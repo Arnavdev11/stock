@@ -32,7 +32,7 @@ function legacy(h) {
   let s = String(h);
   /* Corporate News & Announcements dashboard: a separate module (its own id) is an addition; the older pins see the page without it */
   s = s.replace(/<script type="module" id="stocklens-announcements">[\s\S]*?<\/script>\n/, "");
-  /* the search-based Compare picker (5 to 10 stocks) replaced the module's picker and limits; the older pins see the module as it was before (exact copy in the
+  /* the search-based Compare picker (exactly 5 stocks) replaced the module's picker and limits; the older pins see the module as it was before (exact copy in the
      fixture, taken from main 21426c1, so it is put back before the approved coverage edits are reversed) */
   s = s.replace(/<script type="module" id="stocklens-compare">[\s\S]*?<\/script>\n/, () => CMP.compare_module);
   s = withoutCoverageFixes(s);

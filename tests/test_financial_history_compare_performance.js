@@ -11,11 +11,11 @@ const blocks = html.split("<script>").slice(1).map((b) => b.split("</script>")[0
 const FHTAG = '<script type="module">', CMPTAG = '<script type="module" id="stocklens-compare">';
 const modOf = (src, tag) => (src.split(tag)[1] || "").split("</script>")[0];
 const fhCode = modOf(html, FHTAG), techCode = blocks.find((b) => b.includes("Phase 3 Step 3 - Technical Snapshot"));
-// The comparison now takes 5 to 10 stocks, chosen with a search-based picker (the live module's limits and picker are tested in test_financial_history_compare.js).
+// The comparison now takes exactly 5 stocks, chosen with a search-based picker (the live module's limits and picker are tested in test_financial_history_compare.js).
 // These checks are about how a comparison is DRAWN, which does not depend on the limits: they run a copy of the live module with only the limits line set back to
 // 2 to 5, and the code that draws the comparison is asserted below to be byte-identical to the module as it was on main 21426c1 (tests/fixtures/compare_before_search_picker.json).
 const CMPFIX = modOf(require("./fixtures/compare_before_search_picker.json").compare_module, CMPTAG);
-const LIMITS_NOW = "var MIN=5,MAX=10,RESULTS=10;", LIMITS_OLD = "var MIN=2,MAX=5,RESULTS=10;";
+const LIMITS_NOW = "var MIN=5,MAX=5,RESULTS=10;", LIMITS_OLD = "var MIN=2,MAX=5,RESULTS=10;";
 const cmpLive = modOf(html, CMPTAG), cmpCode = cmpLive.replace(LIMITS_NOW, LIMITS_OLD);
 const region = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b));
 /* the picker and the "how many" notice are the only parts of a view that changed; the comparison and the other notices are compared exactly */
@@ -29,7 +29,7 @@ const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&
 const env = () => { global.MutationObserver = undefined; global.window = { location: { hash: "" }, addEventListener() {}, scrollTo() {} }; global.document = { getElementById: () => null, querySelector: () => null, body: { classList: { add() {}, remove() {} } } }; global.fetch = async () => ({ ok: false }); };
 env(); (0, eval)(fhCode); (0, eval)(techCode); const T = window.SLTech, F = window.SLFinHistory; (0, eval)(cmpCode); const C = window.SLCompare;
 ok(T && F && C && typeof T.compute === "function", "the Stock Detail snapshot code, the history module and the compare module all load");
-eq(cmpLive.split(LIMITS_NOW).length, 2, "the live module has the 5 to 10 limits line exactly once"); eq(cmpCode.split(LIMITS_OLD).length, 2, "and the copy differs from it in that line only");
+eq(cmpLive.split(LIMITS_NOW).length, 2, "the live module has the exactly-5 limits line exactly once"); eq(cmpCode.split(LIMITS_OLD).length, 2, "and the copy differs from it in that line only");
 eq(region(cmpLive, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), region(CMPFIX, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), "the selection rules and all the code that draws a comparison are byte-identical to the module before the search-based picker");
 
 // ---------- fixtures ----------

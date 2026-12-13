@@ -1,5 +1,5 @@
 // Run: node tests/test_financial_history_compare.js   (no network, no browser; stubs the DOM, MutationObserver and fetch)
-// Navigation redesign: the comparison now takes 5 to 10 stocks chosen with a search-based picker (search, add, remove; never the whole list). Sections 1-4 test how a
+// Navigation redesign: the comparison now takes exactly 5 stocks chosen with a search-based picker (search, add, remove; never the whole list). Sections 1-4 test how a
 // comparison is drawn on the module as it was before that change (tests/fixtures/compare_before_search_picker.json), and assert that the live module's drawing code is
 // byte-identical to it; section 4b tests the live module's limits and picker; section 5 runs the live module in a stubbed page.
 // Originally: tests the Phase 5B stock comparison: the 2-5 stock rule, hash routing (#compare=..., #compare-pick[=SYM]), the cap of 5 with a notice, the picker, the side-by-side
@@ -200,39 +200,39 @@ ok(!same(C.build("#compare=TCS,ITC", D()), C.build("#compare=ITC,TCS", D())), "a
 // no mutation of the data
 const dd = D(), snap = JSON.stringify(dd); C.build("#compare=TCS,ITC,HDFCBANK", dd); eq(JSON.stringify(dd), snap, "building never changes the data it reads");
 
-// ================= 4b. the live module: 5 to 10 stocks, search-based picker =================
+// ================= 4b. the live module: exactly 5 stocks, search-based picker =================
 const region = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b));
 eq(region(cmpLive, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), region(cmpCode, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), "the selection rules and every line of code that draws a comparison are byte-identical to the module tested above");
 ok(region(cmpLive, "/* ---------- data ---------- */", "/* ---------- the picker").length > 20000, "and that region is the whole drawing code");
 mkEnv(); (0, eval)(fhCode); (0, eval)(cmpLive); const N = window.SLCompare; window.SLFinHistory = F; ok(N && N !== C && typeof N.build === "function", "the live module loads");
-eq(N.MIN, 5, "minimum is 5"); eq(N.MAX, 10, "recommended maximum is 10"); eq(N.RESULTS, 10, "at most 10 search results are listed");
-const S12 = SYMS.slice(), ten = S12.slice(0, 10), fiveN = ["TCS", "ITC", "INFY", "LT", "SBIN"];
-eq(N.resolve(S12, K), { symbols: ten, unknown: [], extra: ["NEGLAST", "NOHIST"] }, "twelve requested: the first ten are kept, the rest reported");
-eq(N.toggle(ten, "NOHIST", true), ten, "an eleventh cannot be added"); eq(N.toggle(ten, "TCS", false), ten.slice(1), "but one can be removed");
-for (let n = 0; n <= 11; n++) eq(N.canApply(S12.slice(0, n)), n >= 5 && n <= 10, "canApply with " + n);
-for (let n = 0; n < 5; n++) eq(N.hashFor(S12.slice(0, n)), null, n + " stocks: no comparison URL is made");
-eq(N.hashFor(fiveN), "#compare=TCS,ITC,INFY,LT,SBIN", "five"); eq(N.hashFor(ten), "#compare=" + ten.join(","), "ten"); eq(N.hashFor(S12.slice(0, 11)), null, "eleven: no URL");
+eq(N.MIN, 5, "minimum is 5"); eq(N.MAX, 5, "maximum is 5: exactly five stocks"); eq(N.RESULTS, 10, "at most 10 search results are listed");
+const S12 = SYMS.slice(), fiveN = ["TCS", "ITC", "INFY", "LT", "SBIN"], first5 = S12.slice(0, 5);
+eq(N.resolve(S12, K), { symbols: first5, unknown: [], extra: S12.slice(5) }, "twelve requested: the first five are kept, the rest reported");
+eq(N.toggle(fiveN, "NOHIST", true), fiveN, "a sixth cannot be added"); eq(N.toggle(fiveN, "TCS", false), fiveN.slice(1), "but one can be removed");
+eq(N.toggle(N.toggle(fiveN, "TCS", false), "HDFCBANK", true), ["ITC", "INFY", "LT", "SBIN", "HDFCBANK"], "and another chosen in its place");
+for (let n = 0; n <= 11; n++) eq(N.canApply(S12.slice(0, n)), n === 5, "canApply with " + n + ": only exactly five");
+for (const n of [0, 1, 2, 3, 4, 6, 7, 10]) eq(N.hashFor(S12.slice(0, n)), null, n + " stocks: no comparison URL is made");
+eq(N.hashFor(fiveN), "#compare=TCS,ITC,INFY,LT,SBIN", "five: the URL lists exactly those five");
 // the view below five
 for (const hash of ["#compare=TCS", "#compare=TCS,ITC", "#compare=TCS,ITC,INFY,LT", "#compare=TCS,ITC,INFY,LT,NOPE", "#compare=TCS,TCS,ITC,INFY,LT", "#compare="]) {
-  h = N.build(hash, D()); eq(tblCount(h), 0, hash + ": fewer than five valid stocks shows no comparison"); re(h, /data-cnotice="count">Select at least 5 stocks to compare \(up to 10\)\./, hash + ": says what to do"); re(h, /data-picker="1"/, hash + ": the picker is shown"); re(h, /data-apply="1"[^>]*disabled/, hash + ": Compare is disabled"); }
-h = N.build("#compare=TCS,ITC", D()); re(h, /<p class="note" role="alert" data-cvalid="1"[^>]*>Select 3 more stocks to compare \(at least 5 are needed\)\.<\/p>/, "the validation message is shown and says how many more are needed");
+  h = N.build(hash, D()); eq(tblCount(h), 0, hash + ": fewer than five valid stocks shows no comparison"); re(h, /data-cnotice="count">Select exactly 5 stocks to compare\./, hash + ": says what to do"); re(h, /data-picker="1"/, hash + ": the picker is shown"); re(h, /data-apply="1"[^>]*disabled/, hash + ": Compare is disabled"); no(h, /data-csearch="1" disabled/, hash + ": the search box is usable"); }
+h = N.build("#compare=TCS,ITC", D()); re(h, /<p class="note" role="alert" data-cvalid="1"[^>]*>Select 3 more stocks to compare \(exactly 5 are needed\)\.<\/p>/, "the validation message is shown and says how many more are needed");
 re(N.build("#compare=TCS,ITC,INFY,LT", D()), /data-cvalid="1"[^>]*>Select 1 more stock to compare/, "singular for one more");
-// five to ten: only the selected stocks
-for (const n of [5, 6, 8, 10]) { h = N.build("#compare=" + S12.slice(0, n).join(","), D()); eq(heads(h, "overview"), S12.slice(0, n), n + " stocks: exactly the selected stocks are the columns, in order"); no(h, /data-cnotice/, n + ": no notice"); re(h, /data-cvalid="1"[^>]*hidden/, n + ": no validation message"); no(h, /data-apply="1"[^>]*disabled/, n + ": Compare enabled"); }
-h = N.build("#compare=" + S12.join(","), D()); eq(heads(h, "overview"), ten, "twelve requested: the first ten are compared"); re(text(h), /Only 10 stocks can be compared\. The first 10 are shown; not included: NEGLAST, NOHIST\./, "with a notice naming the rest");
+// exactly five: only the selected stocks
+for (const sel of [fiveN, first5, ["HDFCBANK", "TCS", "SBIN", "ITC", "GAPPY"]]) { h = N.build("#compare=" + sel.join(","), D()); eq(heads(h, "overview"), sel, sel + ": exactly the five selected stocks are the columns, in order"); no(h, /data-cnotice/, "no notice"); re(h, /data-cvalid="1"[^>]*hidden/, "no validation message"); no(h, /data-apply="1"[^>]*disabled/, "Compare enabled"); re(h, /data-csearch="1" disabled/, "the search box is disabled"); re(h, /data-full="1"[^>]*>5 stocks are selected\. Remove one to choose another\./, "and says why"); eq((h.match(/data-add=/g) || []).length, 0, "nothing can be added"); }
+for (const n of [6, 8, 12]) { h = N.build("#compare=" + S12.slice(0, n).join(","), D()); eq(heads(h, "overview"), first5, n + " in the URL: only the first five are compared"); re(text(h), new RegExp("Only 5 stocks can be compared\\. The first 5 are shown; not included: " + S12.slice(5, n).join(", ") + "\\."), n + ": with a notice naming the rest"); eq((h.match(/data-chosen="/g) || []).length, 5, n + ": five chips"); }
 for (const sel of [fiveN, ["HDFCBANK", "TCS", "SBIN", "ITC", "GAPPY"], ["NOHIST", "TCS", "NEGLAST", "MARUTI", "LT"]]) for (const d of [D(), D({ hist: null }), D({ prices: null })]) {
   const hash = "#compare=" + sel.join(","), a = N.build(hash, d), b = C.build(hash, d), cut = (x) => x.slice(x.indexOf("<div data-compare="));
   eq(cut(a), cut(b), hash + ": the comparison and the disclaimer are identical to the module before the redesign"); ok(cut(a).length > 1000, "and not empty"); }
 // the picker never lists every stock
-for (const hash of ["#compare-pick", "#compare-pick=TCS", "#compare=" + fiveN.join(",")]) { h = N.build(hash, D()); no(h, /type="checkbox"/, hash + ": no checkbox list"); eq((h.match(/data-add=/g) || []).length, 0, hash + ": no stocks are listed until something is typed"); re(h, /<input type="search" data-csearch="1"[^>]*placeholder="Company name or NSE symbol"/, hash + ": a search box"); re(h, /Type a company name or NSE symbol to find a stock\./, hash + ": with a prompt"); }
-h = N.build("#compare-pick=TCS", D()); re(h, /<li data-chosen="TCS"[^>]*>.*?data-remove="TCS" aria-label="Remove TCS"/s, "the preselected stock is a chip with a remove button"); eq((h.match(/data-chosen="/g) || []).length, 1, "only it"); re(h, /1 selected\. Select at least 5 stocks to compare\./, "status"); no(h, /data-cnotice="count"/, "the picker route has no error notice"); re(h, /data-cvalid="1"[^>]*>Select 4 more stocks/, "but the validation message is shown for one stock"); eq(tblCount(h), 0, "and no comparison");
-h = N.build("#compare-pick", D()); re(h, /No stocks selected yet\./, "nothing selected"); re(h, /0 selected\. Select at least 5/, "zero"); re(h, /data-cvalid="1"[^>]*hidden/, "no message before anything is chosen");
-h = N.build("#compare=" + ten.join(","), D()); re(h, /10 selected\. The maximum of 10 is selected\./, "ten: maximum stated"); eq((h.match(/data-chosen="/g) || []).length, 10, "ten chips");
-eq(N.statusText(fiveN), "5 selected. You can add up to 5 more.", "five: status"); eq(N.validText(fiveN), "", "no message at five");
+for (const hash of ["#compare-pick", "#compare-pick=TCS", "#compare=" + fiveN.join(",")]) { h = N.build(hash, D()); no(h, /type="checkbox"/, hash + ": no checkbox list"); eq((h.match(/data-add=/g) || []).length, 0, hash + ": no stocks are listed until something is typed"); re(h, /<input type="search" data-csearch="1"[^>]*placeholder="Company name or NSE symbol"/, hash + ": a search box"); for (const s of SYMS.filter((x) => !fiveN.includes(x) && x !== "TCS")) no(h, new RegExp('"' + s + '"'), hash + ": " + s + " is not listed"); }
+re(N.build("#compare-pick", D()), /Type a company name or NSE symbol to find a stock\./, "an empty search box shows only a prompt"); re(N.build("#compare-pick", D()), /<b>Choose 5 stocks<\/b>/, "heading");
+h = N.build("#compare-pick=TCS", D()); re(h, /<li data-chosen="TCS"[^>]*>.*?data-remove="TCS" aria-label="Remove TCS"/s, "the preselected stock is a chip with a remove button"); eq((h.match(/data-chosen="/g) || []).length, 1, "only it"); re(h, /1 of 5 selected\. Select 4 more to compare\./, "status"); no(h, /data-cnotice="count"/, "the picker route has no error notice"); re(h, /data-cvalid="1"[^>]*>Select 4 more stocks/, "but the validation message is shown for one stock"); eq(tblCount(h), 0, "and no comparison");
+h = N.build("#compare-pick", D()); re(h, /No stocks selected yet\./, "nothing selected"); re(h, /0 of 5 selected\. Select 5 more to compare\./, "zero"); re(h, /data-cvalid="1"[^>]*hidden/, "no message before anything is chosen");
+eq(N.statusText(fiveN), "5 of 5 selected. Remove a stock to choose another.", "five: status"); eq(N.validText(fiveN), "", "no message at five");
 re(N.build("#compare-pick=LT", D()), /Larsen &lt;b&gt;&amp;&lt;\/b&gt; Toubro/, "company names are escaped"); no(N.build("#compare-pick=LT", D()), /<b>&<\/b>/, "never raw");
 h = N.build("#compare=TCS,ITC,INFY,RELIANCE,LT", D()); for (const w of ["TCS", "ITC", "INFY", "RELIANCE", "LT"]) re(h, new RegExp('data-remove="' + w + '"'), "every selected stock can be removed: " + w);
 // search: without and with the site's own search module
-const kN = N.knownOf(D());
 for (const withSearch of [false, true]) {
   mkEnv(); delete window.SLSearch; if (withSearch) { (0, eval)(searchCode); ok(window.SLSearch && typeof window.SLSearch.search === "function", "the site's search module loads"); }
   (0, eval)(fhCode); (0, eval)(cmpLive); const M = window.SLCompare, tag = withSearch ? " (site search)" : " (fallback)"; window.SLFinHistory = F;
@@ -244,7 +244,8 @@ for (const withSearch of [false, true]) {
   eq(syms(""), [], "empty query lists nothing" + tag); ok(syms("ltd").length <= 10, "at most ten results" + tag);
   ok(syms("e").every((x) => SYMS.includes(x)), "only stocks with data on file are offered" + tag);
   re(M.resultsHtml(D(), ["TCS"], "tcs"), /data-add="TCS" disabled[^>]*>.*?Selected</s, "an already selected stock is shown as Selected and cannot be added twice" + tag);
-  re(M.resultsHtml(D(), ten.filter((x) => x !== "INFY").concat("NOHIST"), "infy"), /data-add="INFY" disabled[^>]*>.*?Maximum reached/s, "at ten, nothing more can be added" + tag);
+  eq(syms("infy", ["TCS", "ITC", "LT", "SBIN", "HDFCBANK"]), [], "at five, no result is offered" + tag); re(M.resultsHtml(D(), fiveN, "hdfc"), /5 stocks are selected\. Remove one to choose another\./, "it says to remove one first" + tag);
+  ok(syms("infy", ["TCS", "ITC", "LT", "SBIN"]).includes("INFY"), "at four, results are offered again" + tag);
 }
 mkEnv(); (0, eval)(fhCode); (0, eval)(cmpCode); window.SLFinHistory = F;
 
@@ -256,7 +257,7 @@ function boot(hash, { files = null, delay = 0, withFH = true, withSearch = true,
   const between = (v, a, b) => { const i = v.indexOf(a); if (i < 0) return ""; const j = v.indexOf(b, i + a.length); return v.slice(i + a.length, j < 0 ? v.length : j); };
   const host = (v) => ({ _h: v, set innerHTML(x) { this._h = x; }, get innerHTML() { return this._h; } });
   const parts = (e, v) => { e.results = host(between(v, '<div data-results-host="1">', '</div><p style="margin:14px')); e.chosen = host(between(v, '<div data-chosen-host="1">', '</div><p class="note" style="padding:8px 0 0" data-picker-status'));
-    e.search = /data-csearch="1"/.test(v) ? { value: "", focused: 0, focus() { this.focused++; }, getAttribute: (k) => (k === "data-csearch" ? "1" : null) } : null;
+    e.search = /data-csearch="1"/.test(v) ? { value: "", disabled: /data-csearch="1" disabled/.test(v), focused: 0, focus() { this.focused++; }, getAttribute: (k) => (k === "data-csearch" ? "1" : null) } : null;
     e.status = { textContent: (v.match(/data-picker-status="1"[^>]*>([^<]*)</) || [])[1] || "" };
     const vm = v.match(/<p class="note" role="alert" data-cvalid="1"[^>]*?( hidden)?>([^<]*)</); e.valid = vm ? { hidden: !!vm[1], textContent: vm[2], removeAttribute(k) { if (k === "hidden") this.hidden = false; }, setAttribute(k) { if (k === "hidden") this.hidden = true; } } : null;
     e.applyBtn = /data-apply="1"/.test(v) ? { disabled: /data-apply="1"[^>]*disabled/.test(v) } : null; };
@@ -302,7 +303,7 @@ const DETAILHTML = (s) => '<p><button id="detailBack">Back</button></p><h2>Stock
   await t.go(H5B); eq(t.fetched.length, 3, "changing the selection makes no new request"); re(t.html(), /data-compare="ITC,TCS,LT,INFY,HDFCBANK"/, "but re-renders the new selection");
   await t.go("#compare-pick=TCS"); re(t.html(), /data-chosen="TCS"/, "picker route renders the picker with the stock selected"); no(t.html(), /data-ctable/, "with no comparison"); ok(t.classes.has("compare-mode"), "still in compare mode");
   await t.go("#stock=TCS"); ok(!t.classes.has("compare-mode"), "a stock hash leaves compare mode"); await t.go(""); ok(!t.classes.has("compare-mode"), "so does an empty hash"); await t.go("#demo"); ok(!t.classes.has("compare-mode"), "and an anchor");
-  await t.go("#compare=TCS,ITC"); re(t.html(), /data-cnotice="count">Select at least 5/, "two stocks typed in the URL: told to select at least five"); no(t.html(), /data-ctable/, "no comparison"); eq(t.fetched.length, 3, "still three requests in total");
+  await t.go("#compare=TCS,ITC"); re(t.html(), /data-cnotice="count">Select exactly 5 stocks to compare\./, "two stocks typed in the URL: told to select exactly five"); no(t.html(), /data-ctable/, "no comparison"); eq(t.fetched.length, 3, "still three requests in total");
   // the picker's behaviour, through the page's own listeners: search, add, remove, validation, Compare
   await t.go("#compare-pick=TCS");
   const sec = t.section(), fire = (type, ev) => sec.l[type](ev);
@@ -315,18 +316,18 @@ const DETAILHTML = (s) => '<p><button id="detailBack">Back</button></p><h2>Stock
   typeQ("infy"); ok(offered().includes("INFY"), "typing a symbol shows matching stocks"); ok(offered().length <= 10, "never more than ten");
   typeQ("larsen"); eq(offered()[0], "LT", "typing a company name finds it");
   typeQ("qqqq"); eq(offered(), [], "no match: nothing offered"); re(sec.results.innerHTML, /No stock with data on file matches/, "and it says so");
-  apply(); eq(window.location.hash, "#compare-pick=TCS", "Compare with one stock does not start a comparison"); eq(sec.valid.hidden, false, "the validation message is shown"); eq(sec.valid.textContent, "Select 4 more stocks to compare (at least 5 are needed).", "and says how many more are needed");
+  apply(); eq(window.location.hash, "#compare-pick=TCS", "Compare with one stock does not start a comparison"); eq(sec.valid.hidden, false, "the validation message is shown"); eq(sec.valid.textContent, "Select 4 more stocks to compare (exactly 5 are needed).", "and says how many more are needed");
   typeQ("itc"); fire("keydown", { key: "Enter", target: sec.search, preventDefault() {} }); eq(chosen(), ["TCS", "ITC"], "Enter adds the first result"); eq(sec.search.value, "", "the search box is cleared after adding"); ok(sec.search.focused > 0, "and keeps focus");
-  addSym("INFY"); addSym("LT"); eq(chosen(), ["TCS", "ITC", "INFY", "LT"], "added in order"); eq(sec.applyBtn.disabled, true, "four selected: Compare still disabled"); eq(sec.status.textContent, "4 selected. Select at least 5 stocks to compare.", "status at four");
-  apply(); eq(window.location.hash, "#compare-pick=TCS", "pressing Compare at four does nothing"); eq(sec.valid.textContent, "Select 1 more stock to compare (at least 5 are needed).", "but explains why");
+  addSym("INFY"); addSym("LT"); eq(chosen(), ["TCS", "ITC", "INFY", "LT"], "added in order"); eq(sec.applyBtn.disabled, true, "four selected: Compare still disabled"); eq(sec.status.textContent, "4 of 5 selected. Select 1 more to compare.", "status at four");
+  apply(); eq(window.location.hash, "#compare-pick=TCS", "pressing Compare at four does nothing"); eq(sec.valid.textContent, "Select 1 more stock to compare (exactly 5 are needed).", "but explains why");
   addSym("ITC"); eq(chosen().length, 4, "adding a stock twice does nothing"); addSym("NOTREAL"); eq(chosen().length, 4, "a stock with no data cannot be added");
-  addSym("SBIN"); eq(sec.applyBtn.disabled, false, "five: Compare enabled"); eq(sec.valid.hidden, true, "the message is hidden"); eq(sec.status.textContent, "5 selected. You can add up to 5 more.", "status at five");
-  for (const x of ["RELIANCE", "MARUTI", "HDFCBANK", "ICICIBANK", "GAPPY"]) addSym(x); eq(chosen().length, 10, "ten"); eq(sec.status.textContent, "10 selected. The maximum of 10 is selected.", "maximum reached");
-  addSym("NEGLAST"); eq(chosen().length, 10, "an eleventh is refused"); typeQ("neglast"); re(sec.results.innerHTML, /data-add="NEGLAST" disabled[^>]*>.*?Maximum reached/s, "and shown as unavailable");
-  removeSym("TCS"); eq(chosen().includes("TCS"), false, "a selected stock can be removed"); eq(chosen().length, 9, "nine left"); re(sec.results.innerHTML, /data-add="NEGLAST"(?! disabled)/, "removing frees a slot in the results");
-  for (const x of ["MARUTI", "HDFCBANK", "ICICIBANK", "GAPPY"]) removeSym(x); eq(chosen(), ["ITC", "INFY", "LT", "SBIN", "RELIANCE"], "removed in place, order kept");
-  apply(); eq(window.location.hash, "compare=ITC,INFY,LT,SBIN,RELIANCE", "Compare builds the URL from exactly the selected stocks, in the order they were added");
-  await t.go("#compare=ITC,INFY,LT,SBIN,RELIANCE"); eq(heads(t.html(), "overview"), ["ITC", "INFY", "LT", "SBIN", "RELIANCE"], "and the comparison shows only those stocks");
+  addSym("SBIN"); eq(chosen(), ["TCS", "ITC", "INFY", "LT", "SBIN"], "five selected"); eq(sec.applyBtn.disabled, false, "exactly five: Compare enabled"); eq(sec.valid.hidden, true, "the message is hidden"); eq(sec.status.textContent, "5 of 5 selected. Remove a stock to choose another.", "status at five");
+  eq(sec.search.disabled, true, "at five the search box is disabled"); eq(offered(), [], "and no result can be added"); re(sec.results.innerHTML, /5 stocks are selected\. Remove one to choose another\./, "it says to remove one first");
+  addSym("RELIANCE"); eq(chosen(), ["TCS", "ITC", "INFY", "LT", "SBIN"], "a sixth is refused even if asked for directly"); fire("keydown", { key: "Enter", target: sec.search, preventDefault() {} }); eq(chosen().length, 5, "Enter adds nothing at five");
+  removeSym("TCS"); eq(chosen(), ["ITC", "INFY", "LT", "SBIN"], "a selected stock can be removed"); eq(sec.search.disabled, false, "the search box works again"); eq(sec.applyBtn.disabled, true, "Compare is disabled at four"); eq(sec.valid.hidden, false, "and the message is shown");
+  typeQ("reliance"); ok(offered().includes("RELIANCE"), "another stock can be found"); addSym("RELIANCE"); eq(chosen(), ["ITC", "INFY", "LT", "SBIN", "RELIANCE"], "and chosen in its place"); eq(sec.applyBtn.disabled, false, "five again: Compare enabled");
+  apply(); eq(window.location.hash, "compare=ITC,INFY,LT,SBIN,RELIANCE", "Compare builds the URL from exactly the five selected stocks, in the order they were added");
+  await t.go("#compare=ITC,INFY,LT,SBIN,RELIANCE"); eq(heads(t.html(), "overview"), ["ITC", "INFY", "LT", "SBIN", "RELIANCE"], "and the comparison shows only those five stocks"); eq(t.html().split("data-ctable=").length > 1, true, "with its tables");
   const sec2 = t.section(); sec2.l.click({ target: { closest: (q) => (q === "[data-remove]" ? { getAttribute: () => "LT" } : null) } }); eq(sec2.applyBtn.disabled, true, "removing one from a five-stock comparison disables Compare"); eq(sec2.valid.hidden, false, "and shows the message");
   fire("click", { target: { closest: (q) => (q === "[data-back]" ? {} : null) } }); eq(window.location.hash, "", "Back clears the hash");
   fire("input", { target: null }); fire("keydown", { target: null }); fire("keydown", { key: "a", target: sec.search }); fire("click", { target: null }); fire("click", { target: { closest: () => null } }); ok(true, "stray events are ignored");
