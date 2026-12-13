@@ -10,7 +10,16 @@ const PINHTML = require("./legacy_5i.js").legacy(html), PINBLOCKS = PINHTML.spli
 const blocks = html.split("<script>").slice(1).map((b) => b.split("</script>")[0]);
 const FHTAG = '<script type="module">', CMPTAG = '<script type="module" id="stocklens-compare">';
 const modOf = (src, tag) => (src.split(tag)[1] || "").split("</script>")[0];
-const fhCode = modOf(html, FHTAG), cmpCode = modOf(html, CMPTAG), techCode = blocks.find((b) => b.includes("Phase 3 Step 3 - Technical Snapshot"));
+const fhCode = modOf(html, FHTAG), techCode = blocks.find((b) => b.includes("Phase 3 Step 3 - Technical Snapshot"));
+// The comparison now takes 5 to 10 stocks, chosen with a search-based picker (the live module's limits and picker are tested in test_financial_history_compare.js).
+// These checks are about how a comparison is DRAWN, which does not depend on the limits: they run a copy of the live module with only the limits line set back to
+// 2 to 5, and the code that draws the comparison is asserted below to be byte-identical to the module as it was on main 21426c1 (tests/fixtures/compare_before_search_picker.json).
+const CMPFIX = modOf(require("./fixtures/compare_before_search_picker.json").compare_module, CMPTAG);
+const LIMITS_NOW = "var MIN=5,MAX=10,RESULTS=10;", LIMITS_OLD = "var MIN=2,MAX=5,RESULTS=10;";
+const cmpLive = modOf(html, CMPTAG), cmpCode = cmpLive.replace(LIMITS_NOW, LIMITS_OLD);
+const region = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b));
+/* the picker and the "how many" notice are the only parts of a view that changed; the comparison and the other notices are compared exactly */
+const dropPicker = (x) => { x = x.replace(/<p class="note" role="status" style="padding:4px 0;margin:0" data-cnotice="count">[^<]*<\/p>/, ""); const i = x.indexOf('<div class="panel" style="padding:16px;margin-top:14px" data-picker="1">'); if (i < 0) return x; const j = x.indexOf("<div data-compare=", i); return x.slice(0, i) + (j < 0 ? "" : x.slice(j)); };
 let checks = 0;
 const eq = (a, b, m) => { checks++; assert.deepStrictEqual(a, b, m); }, ok = (c, m) => { checks++; assert.ok(c, m); },
       re = (s, r, m) => { checks++; assert.match(s, r, m); }, no = (s, r, m) => { checks++; assert.doesNotMatch(s, r, m); };
@@ -20,6 +29,8 @@ const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&
 const env = () => { global.MutationObserver = undefined; global.window = { location: { hash: "" }, addEventListener() {}, scrollTo() {} }; global.document = { getElementById: () => null, querySelector: () => null, body: { classList: { add() {}, remove() {} } } }; global.fetch = async () => ({ ok: false }); };
 env(); (0, eval)(fhCode); (0, eval)(techCode); const T = window.SLTech, F = window.SLFinHistory; (0, eval)(cmpCode); const C = window.SLCompare;
 ok(T && F && C && typeof T.compute === "function", "the Stock Detail snapshot code, the history module and the compare module all load");
+eq(cmpLive.split(LIMITS_NOW).length, 2, "the live module has the 5 to 10 limits line exactly once"); eq(cmpCode.split(LIMITS_OLD).length, 2, "and the copy differs from it in that line only");
+eq(region(cmpLive, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), region(CMPFIX, "/* ---------- routing and selection (pure) ---------- */", "/* ---------- the picker"), "the selection rules and all the code that draws a comparison are byte-identical to the module before the search-based picker");
 
 // ---------- fixtures ----------
 const cd = (date, close) => ({ date, open: close, high: close, low: close, close, volume: 1 });
@@ -186,13 +197,13 @@ const stripPerf = (x) => x.replace(/<h3 style="margin:1\.6em 0 \.2em" data-cperf
 if (base) {
   const oldCmp = modOf(base, CMPTAG); env(); (0, eval)(fhCode); (0, eval)(techCode); (0, eval)(oldCmp); const O = window.SLCompare; const oldBuild = (hash, d) => O.build(hash, d); (0, eval)(cmpCode); const N = window.SLCompare;
   const docs = [D(PX()), D(null), D(P({}))];
-  for (const hash of ["#compare=TCS,INFY", "#compare=INFY,TCS", "#compare=HDFCBANK,TCS,SBIN", "#compare=TCS,INFY,RELIANCE,LT,HDFCBANK", "#compare=TCS,INFY,RELIANCE,LT,HDFCBANK,SBIN,NOPE", "#compare=NOPE,<b>,TCS,ITC", "#compare=TCS", "#compare-pick=TCS", "#compare-pick", "#stock=TCS"]) for (const d of docs) eq(stripPerf(N.build(hash, d)), oldBuild(hash, d), hash + ": with the performance section removed the page is identical to Phase 5C (tables, charts, notices, picker untouched)");
+  for (const hash of ["#compare=TCS,INFY", "#compare=INFY,TCS", "#compare=HDFCBANK,TCS,SBIN", "#compare=TCS,INFY,RELIANCE,LT,HDFCBANK", "#compare=TCS,INFY,RELIANCE,LT,HDFCBANK,SBIN,NOPE", "#compare=NOPE,<b>,TCS,ITC", "#compare=TCS", "#compare-pick=TCS", "#compare-pick", "#stock=TCS"]) for (const d of docs) eq(dropPicker(stripPerf(N.build(hash, d))), dropPicker(oldBuild(hash, d)), hash + ": with the performance section and the picker removed the page is identical to Phase 5C (tables, charts and notices untouched; the picker was redesigned)");
   const ob = base.split("<script>").slice(1).map((x) => x.split("</script>")[0]); eq(PINBLOCKS.filter((b) => !b.includes("Stock Detail view")).map(sha), ob.filter((b) => !b.includes("Stock Detail view")).map(sha), "the classic PINBLOCKS except the Stock Detail block (Phase 5D.1) are byte-identical to 823ecc9"); eq(sha(modOf(PINHTML, FHTAG)), sha(modOf(base, FHTAG)), "the Financial History module is byte-identical to 823ecc9");
   const strip = (x) => x.replace(/<script type="module" id="stocklens-compare">[\s\S]*?<\/script>\n/, "").replace(/<script type="module" id="stocklens-snapshot">[\s\S]*?<\/script>\n/, "").replace(/<script type="module" id="stocklens-search">[\s\S]*?<\/script>\n/, "").replace(/<script type="module" id="stocklens-growth">[\s\S]*?<\/script>\n/, "").replace(/<script type="module" id="stocklens-shareholding">[\s\S]*?<\/script>\n/, ""); const ND = ((x) => x.split("<script>").map((q, i) => (i && q.split("</script>")[0].includes("Stock Detail view") ? "</script>" + q.split("</script>").slice(1).join("</script>") : q)).join("<script>")); eq(ND(strip(PINHTML)), ND(strip(base)), "everything outside the compare module (and the Stock Detail block, Phase 5D.1) is identical to 823ecc9");
-  const head = cmpCode.slice(0, cmpCode.indexOf("/* ---------- Phase 5D")); eq(oldCmp.slice(0, head.length), head, "everything in the module before the 5D block is exactly Phase 5C's"); }
+  const head = CMPFIX.slice(0, CMPFIX.indexOf("/* ---------- Phase 5D")); eq(oldCmp.slice(0, head.length), head, "everything in the module (as it was before the search-based picker) before the 5D block is exactly Phase 5C's"); }
 env(); (0, eval)(fhCode); (0, eval)(techCode); (0, eval)(cmpCode);
-eq((cmpCode.match(/fetch\(/g) || []).length, 1, "still one fetch call"); eq([...new Set(cmpCode.match(/out\/[a-z_]+\.json/g))].sort(), ["out/financial_history.json", "out/fundamentals.json", "out/historical.json"], "still the same three files: no new file, no new source");
-no(cmpCode, /localStorage|sessionStorage|indexedDB|XMLHttpRequest|eval\(|document\.write|<script|https?:|scans\.json|financials\.json|xmlns|createChart|LightweightCharts|<canvas|<img|Math\.random|Date\.now|new Date|setInterval|WebSocket/, "no storage, no network address, no library, no canvas, no clock or randomness");
+eq((cmpLive.match(/fetch\(/g) || []).length, 1, "still one fetch call"); eq([...new Set(cmpCode.match(/out\/[a-z_]+\.json/g))].sort(), ["out/financial_history.json", "out/fundamentals.json", "out/historical.json"], "still the same three files: no new file, no new source");
+no(cmpLive, /localStorage|sessionStorage|indexedDB|XMLHttpRequest|eval\(|document\.write|<script|https?:|scans\.json|financials\.json|xmlns|createChart|LightweightCharts|<canvas|<img|Math\.random|Date\.now|new Date|setInterval|WebSocket/, "no storage, no network address, no library, no canvas, no clock or randomness");
 no(section(build(["TCS", "INFY"], PX())) + cmpCode.slice(cmpCode.indexOf("Phase 5D"), cmpCode.indexOf("/* ---------- the picker")), /benchmark|nifty|NIFTY/, "no Nifty benchmark anywhere in the performance code or output");
 { const code5d = cmpCode.slice(cmpCode.indexOf("var PERIODS="), cmpCode.indexOf("/* ---------- the picker")); no(code5d, /\.sort\(|\.reverse\(/, "the performance code never sorts or reverses the stocks"); no(code5d, /Math\.(max|min)\.apply\(null,\s*ps|rank|winner|best/i, "and never picks a maximum or minimum stock"); }
 { const s = window.SLTech; ok(s && typeof s.compute === "function", "the snapshot code is still exported"); }

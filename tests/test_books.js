@@ -39,13 +39,16 @@ eq((page.match(/<script src=/g) || []).length, 2, "two local scripts only"); no(
 // 5. buttons
 for (const t of ["Buy eBook – ", "Buy on Amazon Kindle", "Read Free Sample", "View Book Details", "Visit Official Book Website"]) ok(js.includes(t), "button text: " + t);
 re(js, /safeUrl/, "links are used only when they are https addresses; an empty link becomes a disabled button");
-// 6. navigation on the main page: Books after Compare, and nothing else in the bar changed
-const i1 = home.indexOf('data-gb-compare="1">Compare</a></li>'), i2 = home.indexOf('data-gb-books="1"');
-ok(i1 > 0 && i2 > i1 && i2 - i1 < 80, "Books comes immediately after Compare (and before the search field, which sits after the list)");
+// 6. navigation on the main page: Books after Corporate News & Announcements (Compare and Shareholding left the bar), and nothing else in the bar changed
+const i1 = home.indexOf(`data-gb-news="1">'+esc(NEWS_LABEL)+'</a></li>`), i2 = home.indexOf('data-gb-books="1"');
+ok(i1 > 0 && i2 > i1 && i2 - i1 < 80, "Books comes immediately after Corporate News & Announcements (and before the search field, which sits after the list)");
+ok(!home.includes('data-gb-compare="1">Compare</a></li>'), "Compare is no longer a bar item");
 re(home, /<a href="books\/" data-gb-books="1">/, "Books links to the books/ page"); eq((home.match(/data-gb-books/g) || []).length, 1, "one Books link in the bar");
-for (const l of ["Overview", "Fundamentals", "Financials", "Shareholding", "Technical", "Research"]) ok(home.includes('{key:"' + l.toLowerCase() + '",label:"' + l + '"'), "existing tab kept: " + l);
+for (const l of ["Overview", "Fundamentals", "Financials", "Shareholding", "Technical", "Research"]) ok(home.includes('{key:"' + l.toLowerCase() + '",label:"' + l + '"'), "existing section kept in the registry: " + l);
+ok(home.includes('{key:"shareholding",label:"Shareholding",bar:false,'), "Shareholding stays a Stock Detail section, off the bar");
 const barOrder = page.slice(page.indexOf('<nav class="gb-sections"'), page.indexOf('</nav>'));
-eq([...barOrder.matchAll(/<li><a [^>]*>(?:<svg[\s\S]*?<\/svg>)?([A-Za-z]+)<\/a>/g)].map((m) => m[1]), ["Overview", "Fundamentals", "Financials", "Shareholding", "Technical", "Research", "Compare", "Books"], "the Books page shows the same order, then the search");
+eq([...barOrder.matchAll(/<li><a [^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/a>/g)].map((m) => m[1].replace(/&amp;/g, "&")), ["Overview", "Fundamentals", "Financials", "Technical", "Research", "Corporate News & Announcements", "Books"], "the Books page shows the same order, then the search");
+re(barOrder, /<a href="\.\.\/#news">Corporate News &amp; Announcements<\/a>/, "and its Corporate News item opens the dashboard on the home page");
 ok(page.indexOf("</nav>") < page.indexOf('id="bkSearchForm"'), "search comes after Books"); re(barOrder, /<a href="\.\/" aria-current="true">/, "Books is marked current on its own page");
 // 7. publishing: both site-building workflows copy the books folder; nothing else in them changed
 for (const w of ["update.yml", "market_data.yml"]) { const y = rd(".github/workflows/" + w); eq((y.match(/cp -r books _site\/books; fi/g) || []).length, 1, w + " copies the books folder once"); ok(y.indexOf("cp index.html _site/") < y.indexOf("cp -r books _site/books") && y.indexOf("cp -r books _site/books") < y.indexOf("sensex_publish.py guard"), w + ": the copy sits before the publication guard"); }

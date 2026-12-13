@@ -25,7 +25,7 @@ if (base) {
   eq(legacy(html).replace(SRCHMOD, "") === base.replace(SRCHMOD, ""), true, "the page minus the Phase 5I layer and minus the search module is byte-for-byte the Phase 5H.6 page minus its search module: nothing else changed");
   eq(legacy(html).indexOf('<script type="module" id="stocklens-search">') === base.indexOf('<script type="module" id="stocklens-search">'), true, "the search module still sits at exactly the same place in the page");
 }
-eq((html.match(/<script/g) || []).length, 18, "eighteen script elements: thirteen before, plus the navigation module (5I), the market module (5J), the per-stock-file layer (Stage 1 coverage), the opt-in local live layer (Phase 3) and the read-only Quarterly Results module");
+eq((html.match(/<script/g) || []).length, 19, "nineteen script elements: thirteen before, plus the navigation module (5I), the market module (5J), the per-stock-file layer (Stage 1 coverage), the opt-in local live layer (Phase 3), the read-only Quarterly Results module and the Corporate News dashboard module");
 
 // ---------- 2. the global bar: one search, persistent, outside the views that are hidden by detail/compare mode ----------
 const bodyAt = html.indexOf("<body>"), wAt = html.indexOf('<div class="w">'), barAt = html.indexOf('<div id="globalBar">');
@@ -60,7 +60,7 @@ function loadNav(hash = "", extra = {}) {
   const calls = { scroll: [] }, attrs = {}, listeners = {};
   global.MutationObserver = undefined;
   const mkEl = (id) => { const e = { id, innerHTML: "", textContent: "", attrs: {}, hidden: false, listeners: {}, setAttribute(k, v) { e.attrs[k] = String(v); }, removeAttribute(k) { delete e.attrs[k]; }, getAttribute(k) { return k in e.attrs ? e.attrs[k] : null; }, hasAttribute(k) { return k in e.attrs; }, addEventListener(t, f) { (e.listeners[t] = e.listeners[t] || []).push(f); }, removeEventListener(t, f) { e.listeners[t] = (e.listeners[t] || []).filter((x) => x !== f); }, focus() { e.focused = true; }, contains() { return false; }, querySelector() { return null; }, getBoundingClientRect: () => ({ top: 0, height: 50 }),
-    querySelectorAll() { const cur = (e.anchors = e.anchors && e.anchorsFor === e.innerHTML ? e.anchors : [...e.innerHTML.matchAll(/<a [^>]*data-gb-(section|compare)="([^"]*)"[^>]*>/g)].map((m) => { const a = { attrs: m[1] === "section" ? { "data-gb-section": m[2] } : { "data-gb-compare": m[2] }, getAttribute(k) { return k in a.attrs ? a.attrs[k] : null; }, setAttribute(k, v) { a.attrs[k] = String(v); }, removeAttribute(k) { delete a.attrs[k]; } }; return a; })); e.anchorsFor = e.innerHTML; return cur; } }; return e; };
+    querySelectorAll() { const cur = (e.anchors = e.anchors && e.anchorsFor === e.innerHTML ? e.anchors : [...e.innerHTML.matchAll(/<a [^>]*data-gb-(section|compare|news)="([^"]*)"[^>]*>/g)].map((m) => { const a = { attrs: { ["data-gb-" + m[1]]: m[2] }, getAttribute(k) { return k in a.attrs ? a.attrs[k] : null; }, setAttribute(k, v) { a.attrs[k] = String(v); }, removeAttribute(k) { delete a.attrs[k]; } }; return a; })); e.anchorsFor = e.innerHTML; return cur; } }; return e; };
   const els = { globalBar: mkEl("globalBar"), gbSections: mkEl("gbSections"), gbToggle: mkEl("gbToggle"), detail: mkEl("detail") };
   els.gbSections.attrs.hidden = ""; els.gbToggle.attrs.hidden = "";
   let h = hash;
@@ -76,6 +76,9 @@ const N = T.N;
 eq(N.SECTIONS.map((s) => s.key), ["overview", "fundamentals", "financials", "shareholding", "technical", "research"], "the destinations are exactly the sections that exist today, in menu order");
 eq(N.SECTIONS.map((s) => s.label), ["Overview", "Fundamentals", "Financials", "Shareholding", "Technical", "Research"], "with readable labels");
 ok(N.SECTIONS.every((s) => typeof s.find === "function"), "each destination finds an existing element of Stock Detail (no copied content)");
+eq(N.SECTIONS.filter(N.onBar).map((s) => s.key), ["overview", "fundamentals", "financials", "technical", "research"], "the bar shows every destination except Shareholding, which stays a Stock Detail section (route and page link)");
+eq(N.sectionOf("shareholding").bar, false, "Shareholding is kept in the registry (its route and scrolling still work) but marked off the bar");
+eq([N.NEWS_HASH, N.NEWS_LABEL], ["#news", "Corporate News & Announcements"], "the Corporate News & Announcements item opens the #news dashboard");
 re(navCode, /#detailShareholding/, "Shareholding goes to the existing Shareholding Pattern section"); re(navCode, /#detailResearch/, "Research to the existing Stock Research section"); re(navCode, /#detailTech/, "Technical to the existing technical area");
 re(navCode, /"Financial Health"/, "Financials to the existing Financial Health area"); re(navCode, /heading\(b,"Overview"\)/, "Fundamentals to the existing Fundamental Screen heading");
 no(navCode.replace(/\/\*[\s\S]*?\*\//g, ""), /Quarterly|Results/i, "no Quarterly Results destination in the navigation code (comments aside)");
@@ -105,25 +108,28 @@ eq(N.parse(null), null, "no address at all");
 // ---------- 4. the bar behaves: sections for the open stock, preserved symbol and section, active section, safe unknowns ----------
 { const t = loadNav("#stock=TCS&section=shareholding"); const nav = t.els.gbSections, bar = t.els.globalBar;
   ok(!nav.hasAttribute("hidden") && bar.hasAttribute("data-stock"), "on a stock the section navigation is shown");
-  const links = [...nav.innerHTML.matchAll(/<a href="([^"]*)" data-gb-(?:section|compare)="([^"]*)">([^<]*)<\/a>/g)].map((m) => ({ href: m[1].replace(/&amp;/g, "&"), key: m[2], label: m[3] }));
-  eq(links.map((l) => l.label), ["Overview", "Fundamentals", "Financials", "Shareholding", "Technical", "Research", "Compare"], "the top navigation lists the existing sections, then Compare (which exists)");
-  ok(links.slice(0, 6).every((l) => l.href === "#stock=TCS&section=" + l.key), "every section link keeps the stock symbol and carries its section");
-  eq(links[6].href, "#compare-pick=TCS", "Compare keeps the stock too");
+  const links = [...nav.innerHTML.matchAll(/<a href="([^"]*)" data-gb-(?:section|compare|news)="([^"]*)">([^<]*)<\/a>/g)].map((m) => ({ href: m[1].replace(/&amp;/g, "&"), key: m[2], label: m[3].replace(/&amp;/g, "&") }));
+  eq(links.map((l) => l.label), ["Overview", "Fundamentals", "Financials", "Technical", "Research", "Corporate News & Announcements"], "the top navigation: the stock's sections without Shareholding, then Corporate News & Announcements (Books follows)");
+  ok(links.slice(0, 5).every((l) => l.href === "#stock=TCS&section=" + l.key), "every section link keeps the stock symbol and carries its section");
+  eq(links[5].href, "#news", "Corporate News & Announcements opens the news dashboard");
+  no(nav.innerHTML, /data-gb-compare|>Compare<|>Shareholding</, "neither Compare nor Shareholding is on the bar");
   eq(nav.innerHTML.match(/aria-current="true"/g), null, "the links are plain; the active one is marked by the bar");
   eq(t.els.gbToggle.textContent, "Shareholding ▾", "the compact menu button names the current section (the active section is shown)");
   t.setHash("#stock=INFY&section=research"); t.listeners.hashchange();
   ok(/#stock=INFY&section=research/.test(nav.innerHTML.replace(/&amp;/g, "&")), "changing the stock rebuilds the links for the new stock"); eq(t.els.gbToggle.textContent, "Research ▾", "and the active section follows the address");
   t.setHash("#stock=INFY&section=bogus"); t.listeners.hashchange(); eq(t.els.gbToggle.textContent, "Sections ▾", "an unknown section: no section is marked, nothing breaks"); ok(!bar.hasAttribute("data-open"), "and the menu is closed");
   t.setHash(""); t.listeners.hashchange(); ok(!nav.hasAttribute("hidden") && !bar.hasAttribute("data-stock"), "on the dashboard the bar is still there (it is the one header of every view)");
-  eq([...nav.innerHTML.replace(/&amp;/g, "&").matchAll(/<a href="([^"]*)" data-gb-(?:section|compare)="([^"]*)"/g)].map((m) => m[2] + "=" + m[1]), ["overview=#home=overview", "fundamentals=#home=fundamentals", "financials=#home=financials", "shareholding=#", "technical=#home=technical", "research=#", "1=#compare-pick"], "the dashboard shows the SAME links as a stock page, each to its dashboard equivalent (Shareholding needs a stock, so it is not a route)");
+  eq([...nav.innerHTML.replace(/&amp;/g, "&").matchAll(/<a href="([^"]*)" data-gb-(?:section|compare|news)="([^"]*)"/g)].map((m) => m[2] + "=" + m[1]), ["overview=#home=overview", "fundamentals=#home=fundamentals", "financials=#home=financials", "technical=#home=technical", "research=#", "1=#news"], "the dashboard shows the SAME links as a stock page, each to its dashboard equivalent (Research needs a stock, so it is not a route)");
+  no(nav.innerHTML, /data-gb-compare|>Compare<|>Shareholding</, "and neither Compare nor Shareholding is on the dashboard bar");
   no(nav.innerHTML, /#stock=|&(amp;)?section=/, "and not one stockless stock address: nothing broken to open");
-  eq([...nav.innerHTML.matchAll(/data-gb-pick="([a-z]+)"/g)].map((m) => m[1]), ["shareholding", "research"], "only Shareholding and Research (no market-dashboard section of their own) ask for a stock first");
-  { const act = () => nav.querySelectorAll().filter((x) => x.getAttribute("aria-current") === "true").map((x) => x.getAttribute("data-gb-section") || "compare"); t.setHash("#stock=TCS&section=technical"); t.listeners.hashchange(); eq(act(), ["technical"], "exactly the current section carries aria-current"); t.setHash(""); t.listeners.hashchange(); eq(act(), ["overview"], "on the plain dashboard Overview is the current item"); t.setHash("#home=technical"); t.listeners.hashchange(); eq(act(), ["technical"], "a dashboard destination is marked current"); t.setHash("#demo"); t.listeners.hashchange(); eq(act(), [], "an old in-page anchor marks nothing and breaks nothing");
-    t.setHash("#compare=TCS,INFY"); t.listeners.hashchange(); eq(act(), ["compare"], "on the comparison view Compare is the (only) current item"); t.setHash("#compare-pick"); t.listeners.hashchange(); eq(act(), ["compare"], "and on the comparison picker"); }
-  t.setHash("#compare=TCS,INFY"); t.listeners.hashchange(); ok(/data-gb-compare="1"/.test(nav.innerHTML) && nav.hasAttribute("hidden") === false, "on the comparison view the bar stays"); eq(t.els.gbToggle.textContent, "Compare ▾", "and Compare is the current item");
+  eq([...nav.innerHTML.matchAll(/data-gb-pick="([a-z]+)"/g)].map((m) => m[1]), ["research"], "only Research (no market-dashboard section of its own) asks for a stock first; Shareholding is no longer on the bar");
+  { const act = () => nav.querySelectorAll().filter((x) => x.getAttribute("aria-current") === "true").map((x) => x.getAttribute("data-gb-section") || "news"); t.setHash("#stock=TCS&section=technical"); t.listeners.hashchange(); eq(act(), ["technical"], "exactly the current section carries aria-current"); t.setHash(""); t.listeners.hashchange(); eq(act(), ["overview"], "on the plain dashboard Overview is the current item"); t.setHash("#home=technical"); t.listeners.hashchange(); eq(act(), ["technical"], "a dashboard destination is marked current"); t.setHash("#demo"); t.listeners.hashchange(); eq(act(), [], "an old in-page anchor marks nothing and breaks nothing");
+    t.setHash("#compare=TCS,INFY"); t.listeners.hashchange(); eq(act(), [], "on the comparison view no bar item is current (Compare is not on the bar)"); t.setHash("#compare-pick"); t.listeners.hashchange(); eq(act(), [], "nor on the comparison picker");
+    t.setHash("#news"); t.listeners.hashchange(); eq(act(), ["news"], "on the news dashboard Corporate News & Announcements is the current item"); t.setHash("#news=order-wins"); t.listeners.hashchange(); eq(act(), ["news"], "also on a filtered news view"); eq(t.els.gbToggle.textContent, "Corporate News ▾", "and the compact menu button names it"); }
+  t.setHash("#compare=TCS,INFY"); t.listeners.hashchange(); ok(nav.hasAttribute("hidden") === false, "on the comparison view the bar stays"); eq(t.els.gbToggle.textContent, "Compare ▾", "and the compact menu button says Compare");
   t.setHash("#compare-pick"); t.listeners.hashchange(); eq(t.els.gbToggle.textContent, "Compare ▾", "also on the comparison picker");
   t.setHash("#stock=TCS"); t.listeners.hashchange(); ok(/data-gb-section="research"/.test(nav.innerHTML), "and a stock brings its section links back");
-  t.setHash("#stock=zzz-nothing&section=shareholding"); t.listeners.hashchange(); ok(/#stock=ZZZ-NOTHING&section=shareholding/.test(nav.innerHTML.replace(/&amp;/g, "&")), "an unknown stock still routes (the Stock Detail view shows its own 'not found'); the bar does not crash");
+  t.setHash("#stock=zzz-nothing&section=shareholding"); t.listeners.hashchange(); ok(/#stock=ZZZ-NOTHING&section=research/.test(nav.innerHTML.replace(/&amp;/g, "&")), "an unknown stock still routes (the Stock Detail view shows its own 'not found'), even with the Shareholding section in the address; the bar does not crash");
 }
 { // jumping to a section scrolls to the existing element, below the bar; a stock with the section absent is safe
   const el = (top) => ({ getBoundingClientRect: () => ({ top, height: 10 }), parentNode: null });
@@ -136,6 +142,21 @@ eq(N.parse(null), null, "no address at all");
 { // Back/Forward from a section to the bare stock returns to the top
   const detail = { querySelector: (q) => (q === "#detailShareholding" ? { getBoundingClientRect: () => ({ top: 900 }) } : null), querySelectorAll: () => [] };
   const t = loadNav("#stock=TCS&section=shareholding", { detail }); t.calls.scroll.length = 0; t.setHash("#stock=TCS"); t.listeners.hashchange(); eq(t.calls.scroll, [0], "going Back to the stock itself returns to its top");
+}
+
+{ // Shareholding is not on the bar, so a Stock Detail page that has the section gets its own link to it, keeping the stock
+  const made = [], kids = [];
+  const sh = { getBoundingClientRect: () => ({ top: 900 }) };
+  const detail = { firstElementChild: { nextSibling: null }, firstChild: null, querySelector: (q) => (q === "#detailShareholding" ? sh : q === "#detailShLink" ? kids.find((k) => k.id === "detailShLink") || null : null), querySelectorAll: () => [], insertBefore: (n) => { kids.push(n); n.parentNode = detail; } };
+  const t = loadNav("#stock=TCS", { detail });
+  document.createElement = (tag) => { const e = { tag, style: {}, innerHTML: "", querySelector: () => ({ getAttribute: () => (e.innerHTML.match(/href="([^"]*)"/) || [])[1].replace(/&amp;/g, "&") }) }; made.push(e); return e; };
+  t.N.shLink();
+  eq(kids.length, 1, "one Shareholding link is added to the Stock Detail page");
+  re(kids[0].innerHTML.replace(/&amp;/g, "&"), /href="#stock=TCS&section=shareholding"/, "it opens this stock's Shareholding section (the existing route)");
+  t.N.shLink(); eq(kids.length, 1, "and it is added only once");
+  const t2 = loadNav("#stock=TCS", { detail: { querySelector: () => null, querySelectorAll: () => [], insertBefore: () => { throw new Error("must not insert"); } } });
+  t2.N.shLink(); ok(true, "a stock without a Shareholding section gets no link (nothing inserted)");
+  delete document.createElement;
 }
 
 // ---------- 4b. the dashboard: the same bar, each destination an existing dashboard section; Shareholding asks for a stock ----------

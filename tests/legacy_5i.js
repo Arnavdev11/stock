@@ -27,8 +27,15 @@ function withoutDecisionEdits(s) {
   for (const e of edits) s = s.replace(e.new, () => e.old);
   return s;
 }
+const CMP = JSON.parse(require("fs").readFileSync(__dirname + "/fixtures/compare_before_search_picker.json", "utf8"));   /* the comparison module before the search-based picker */
 function legacy(h) {
-  let s = withoutCoverageFixes(String(h));
+  let s = String(h);
+  /* Corporate News & Announcements dashboard: a separate module (its own id) is an addition; the older pins see the page without it */
+  s = s.replace(/<script type="module" id="stocklens-announcements">[\s\S]*?<\/script>\n/, "");
+  /* the search-based Compare picker (5 to 10 stocks) replaced the module's picker and limits; the older pins see the module as it was before (exact copy in the
+     fixture, taken from main 21426c1, so it is put back before the approved coverage edits are reversed) */
+  s = s.replace(/<script type="module" id="stocklens-compare">[\s\S]*?<\/script>\n/, () => CMP.compare_module);
+  s = withoutCoverageFixes(s);
   /* Stage 1 coverage: the per-stock-file layer (a classic script with its own id) is an addition; the older pins see the page without it */
   s = s.replace(/<script type="module" id="stocklens-live">[\s\S]*?<\/script>\n/, "");
   s = s.replace(/<script id="stocklens-shards">[\s\S]*?<\/script>\n/, "");
