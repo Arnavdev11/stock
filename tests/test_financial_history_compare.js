@@ -247,6 +247,15 @@ for (const withSearch of [false, true]) {
   eq(syms("infy", ["TCS", "ITC", "LT", "SBIN", "HDFCBANK"]), [], "at five, no result is offered" + tag); re(M.resultsHtml(D(), fiveN, "hdfc"), /5 stocks are selected\. Remove one to choose another\./, "it says to remove one first" + tag);
   ok(syms("infy", ["TCS", "ITC", "LT", "SBIN"]).includes("INFY"), "at four, results are offered again" + tag);
 }
+// the homepage entry point (Compare is not in the top bar): one link under the Market Today heading, added once, to the picker
+{ const kids = [], h1 = { tag: "h1", nextSibling: { tag: "div" } };
+  const sec = { querySelector: (q) => (q === "h1" ? h1 : q === "#homeCompare" ? kids.find((k) => k.id === "homeCompare") || null : null), insertBefore: (c, ref) => { c.ref = ref; kids.push(c); return c; }, firstChild: h1 };
+  mkEnv(); global.document.getElementById = (i) => (i === "mk-today" ? sec : null); global.document.createElement = (tag) => ({ tag, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+  (0, eval)(fhCode); (0, eval)(cmpLive);
+  eq(kids.length, 1, "the homepage gets one Compare link when the page loads"); eq(kids[0].id, "homeCompare", "id"); eq(kids[0].ref, h1.nextSibling, "placed right after the Market Today heading");
+  eq(kids[0].innerHTML, '<a href="#compare-pick" data-home-compare="1">Compare 5 stocks side by side →</a>', "it opens the picker (no stock list)");
+  window.SLCompare.homeLink(); eq(kids.length, 1, "never added twice");
+  mkEnv(); (0, eval)(fhCode); (0, eval)(cmpLive); ok(true, "no homepage section: nothing happens"); }
 mkEnv(); (0, eval)(fhCode); (0, eval)(cmpCode); window.SLFinHistory = F;
 
 // ================= 5. in the page: routing, entry points, files read (the live module) =================

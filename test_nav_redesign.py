@@ -65,6 +65,13 @@ class Navigation(unittest.TestCase):
         keys = re.findall(r'\{key:"([a-z]+)",label:"([^"]+)"(,bar:false)?', nav)
         self.assertEqual([k for k, _, off in keys if not off], ["overview", "fundamentals", "financials", "technical", "research"])
 
+    def test_compare_entry_points_and_limits(self):
+        cmp = PAGE.split('<script type="module" id="stocklens-compare">')[1].split("</script>")[0]
+        self.assertIn("var MIN=5,MAX=5,RESULTS=10;", cmp)                                  # exactly five stocks
+        self.assertIn('<a href="#compare-pick" data-home-compare="1">', cmp)               # the homepage link
+        self.assertIn('href="#compare-pick=', cmp)                                         # "Compare with..." on Stock Detail
+        self.assertNotIn('type="checkbox"', cmp.split("/* ---------- the picker")[1])      # the picker never lists every stock
+
     def test_books_page_bar(self):
         books = (ROOT / "books" / "index.html").read_text(encoding="utf-8")
         labels = [re.sub(r"<[^>]+>", "", x).replace("&amp;", "&").strip() for x in re.findall(r'<li><a href="[^"]*"[^>]*>(.*?)</a></li>', books.split("</nav>")[0])]

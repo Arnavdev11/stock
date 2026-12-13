@@ -1869,10 +1869,18 @@ function detailLink(){
   var p=document.createElement("p");p.id="detailCompare";
   p.innerHTML='<a href="#compare-pick='+encodeURIComponent(s)+'" data-compare-with="'+esc(s)+'">Compare with…</a>';
   var first=d.firstElementChild||null;d.insertBefore(p,first?first.nextSibling:d.firstChild||null)}
+/* the homepage entry point: a link under the Market Today heading (Compare is not in the top bar). The market module redraws only its [data-mk] boxes, so the link stays. */
+function homeLink(){
+  var sec=$("mk-today");
+  if(!sec||!sec.querySelector||!sec.insertBefore||!document.createElement||sec.querySelector("#homeCompare"))return;
+  var h=sec.querySelector("h1"),p=document.createElement("p");
+  p.id="homeCompare";p.className="mk-compare";if(p.setAttribute)p.setAttribute("style","margin:0 0 10px;font-weight:600");
+  p.innerHTML='<a href="#compare-pick" data-home-compare="1">Compare 5 stocks side by side →</a>';
+  sec.insertBefore(p,h?h.nextSibling:sec.firstChild||null)}
 if(typeof MutationObserver!=="undefined"){var d0=$("detail");if(d0)new MutationObserver(function(){detailLink()}).observe(d0,{childList:true})}
 window.addEventListener("hashchange",function(){route();detailLink()});
-addNavLink();route();detailLink();
-window.SLCompare={listOf:listOf,find:find2,resultsHtml:resultsHtml,chosenHtml:chosenHtml,statusText:statusText,validText:validText,RESULTS:RESULTS,priceFor:priceFor,parseHash:parseHash,resolve:resolve,toggle:toggle,canApply:canApply,hashFor:hashFor,knownOf:knownOf,build:build,performance:performance,performanceHtml:performanceHtml,realDate:realDate,route:route,detailLink:detailLink,addNavLink:addNavLink,MIN:MIN,MAX:MAX};
+addNavLink();homeLink();route();detailLink();
+window.SLCompare={listOf:listOf,find:find2,resultsHtml:resultsHtml,chosenHtml:chosenHtml,statusText:statusText,validText:validText,RESULTS:RESULTS,priceFor:priceFor,parseHash:parseHash,resolve:resolve,toggle:toggle,canApply:canApply,hashFor:hashFor,knownOf:knownOf,build:build,performance:performance,performanceHtml:performanceHtml,realDate:realDate,route:route,detailLink:detailLink,homeLink:homeLink,addNavLink:addNavLink,MIN:MIN,MAX:MAX};
 })();
 </script>
 <script type="module" id="stocklens-snapshot">
