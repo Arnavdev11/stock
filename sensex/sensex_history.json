@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "kind": "sensex_history",
- "as_of": "2026-12-11",
+ "as_of": "2026-12-14",
  "source": "Upstox historical candle API (BSE index); the instrument key was read from the Upstox BSE instrument metadata",
  "metadata_source": {
   "url": "https://assets.upstox.com/market-quote/instruments/exchange/BSE.json.gz",
@@ -9,14 +9,14 @@
  },
  "freshness": "EOD",
  "freshness_detail": {
-  "label": "EOD as of 2026-12-11",
-  "source_date": "2026-12-11",
-  "generated_at": "2026-12-12T22:53:57+05:30",
-  "expected_latest_trading_day": "2026-12-11",
-  "source_is_latest_trading_day": true,
+  "label": "EOD as of 2026-12-14",
+  "source_date": "2026-12-14",
+  "generated_at": "2026-12-16T03:42:29+05:30",
+  "expected_latest_trading_day": "2026-12-15",
+  "source_is_latest_trading_day": false,
   "note": "End-of-day candles: the last close, not real-time prices."
  },
- "generated_at": "2026-12-12T22:53:57+05:30",
+ "generated_at": "2026-12-16T03:42:29+05:30",
  "interval": "1day",
  "instrument": {
   "label": "SENSEX",
@@ -27,13 +27,13 @@
   "instrument_type": "INDEX"
  },
  "first_date": "2024-12-11",
- "last_date": "2026-12-11",
- "candle_count": 497,
+ "last_date": "2026-12-14",
+ "candle_count": 498,
  "latest": {
-  "date": "2026-12-11",
-  "close": 84605.19,
-  "prev_close": 83839.77,
-  "change_pct": 0.91
+  "date": "2026-12-14",
+  "close": 84602.55,
+  "prev_close": 84605.19,
+  "change_pct": -0.0
  },
  "data_rights_note": "BSE SENSEX end-of-day index figures from the Upstox API, shown on a free, non-commercial educational website. Public display was approved by the repository owner on 2026-12-11 on the basis of an Upstox developer's forum reply (DATA_RIGHTS.md, evidence 1); the official Upstox API Usage Policy allows private use only, a conflict that is still open. The dataset is withdrawn first if Upstox or BSE objects.",
  "public_display_approved": true,
@@ -4012,6 +4012,14 @@
    "high": 84708.39,
    "low": 83317.45,
    "close": 84605.19,
+   "volume": null
+  },
+  {
+   "date": "2026-12-14",
+   "open": 84916.24,
+   "high": 84980.45,
+   "low": 84098.32,
+   "close": 84602.55,
    "volume": null
   }
  ]
