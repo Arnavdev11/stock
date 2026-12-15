@@ -248,6 +248,37 @@ class Check(unittest.TestCase):
         problems, _ = C.check(self.site, "https://example.invalid", self.repo, fetcher=fetcher, workers=1)
         self.assertEqual(problems, ["out/historical.json: the live site does not serve it (status 503)"])
 
+    def test_rate_limit_is_retried_and_retry_after_is_respected(self):
+        calls, sleeps = [], []
+        headers = {"Retry-After": "7"}
+
+        def opener(req, timeout):
+            calls.append(req.full_url)
+            if len(calls) == 1:
+                raise __import__("urllib.error", fromlist=["HTTPError"]).HTTPError(
+                    req.full_url, 429, "Too Many Requests", headers, None
+                )
+            class Response:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *args): return False
+                def read(self): return b"{}"
+            return Response()
+
+        original_sleep = C.time.sleep
+        C.time.sleep = sleeps.append
+        try:
+            status, body = C.fetch("https://example.invalid", "out/test.json", opener=opener)
+        finally:
+            C.time.sleep = original_sleep
+        self.assertEqual(status, 200)
+        self.assertEqual(body, b"{}")
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sleeps, [7])
+
+    def test_live_check_uses_low_default_concurrency(self):
+        self.assertLessEqual(C.WORKERS, 3)
+
     def test_urls_are_quoted(self):
         self.assertEqual(C.url_of("https://getstocklens.in/", "out/by_symbol/historical/M&M.json"), "https://getstocklens.in/out/by_symbol/historical/M%26M.json")
 

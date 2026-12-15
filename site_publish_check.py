@@ -36,9 +36,10 @@ SHARD_KINDS = ("fundamentals", "financial_history", "shareholding", "quarterly_r
 TOP_LEVEL = re.compile(r"^(index\.html|books/.+|out/.+)$")
 OUT_REF = re.compile(r"out/([A-Za-z0-9_]+\.json)")
 SYMBOL_RE = re.compile(r"^[A-Z0-9&._-]{1,30}$")
-WORKERS = 16
-RETRIES = 4
+WORKERS = 3
+RETRIES = 6
 TIMEOUT = 60
+MAX_RETRY_DELAY = 60
 
 
 def sha(b):
@@ -54,6 +55,7 @@ def fetch(live, rel, head=False, opener=None):
     req = urllib.request.Request(url_of(live, rel), method="HEAD" if head else "GET", headers={"User-Agent": "stocklens-site-publish-check", "Cache-Control": "no-cache"})
     last = None
     for attempt in range(RETRIES):
+        retry_delay = min(MAX_RETRY_DELAY, 2 ** (attempt + 1))
         try:
             with (opener or urllib.request.urlopen)(req, timeout=TIMEOUT) as r:
                 return r.status, (None if head else r.read())
@@ -61,9 +63,17 @@ def fetch(live, rel, head=False, opener=None):
             if e.code == 404:
                 return 404, None
             last = e.code
+            # Respect the origin/CDN's explicit rate-limit instruction. Do not
+            # turn a temporary 429 into a false "file missing" result.
+            if e.code == 429:
+                try:
+                    retry_delay = min(MAX_RETRY_DELAY, max(1, int(e.headers.get("Retry-After", "0"))))
+                except (TypeError, ValueError):
+                    pass
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
             last = "error: %s" % (getattr(e, "reason", None) or e)
-        time.sleep(min(8, 1.5 * (attempt + 1)))
+        if attempt + 1 < RETRIES:
+            time.sleep(retry_delay)
     return last, None
 
 
