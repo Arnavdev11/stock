@@ -54,6 +54,13 @@ APPROVAL = {"min_published": 3}
 LOW = {"min_published": 1}
 
 
+
+def _without_site_build(text):
+    """publish_site_only.yml with its "Build site folder" step removed. That step is byte-identical to update.yml's (test_publish_site_only.py)."""
+    i = text.index("      - name: Build site folder\n")
+    return text[:i] + text[text.index("\n\n", i):]
+
+
 class Fx:
     """A small world: EQ and BE stocks, plus one of every exclusion/review outcome. Built fresh per test."""
 
@@ -553,7 +560,9 @@ class Wiring(unittest.TestCase):
 
     def test_no_other_workflow_mentions_the_directory_and_no_builder_workflow_exists(self):
         for p in self.WF.glob("*.yml"):
-            if p.name not in ("update.yml", "historical.yml", "quarterly_probe.yml", "universe.yml", "coverage_probe.yml"):
+            if p.name == "publish_site_only.yml":                                            # only inside its copy of update.yml's Build site folder step
+                self.assertNotIn("stock_directory", _without_site_build(p.read_text()), p.name)
+            elif p.name not in ("update.yml", "historical.yml", "quarterly_probe.yml", "universe.yml", "coverage_probe.yml"):
                 self.assertNotIn("stock_directory", p.read_text(), p.name)
         # quarterly_probe.yml (manual, read-only test batch) copies the published directory in exactly one command and nowhere else
         probe = [l.strip() for l in (self.WF / "quarterly_probe.yml").read_text().splitlines() if "stock_directory" in l]

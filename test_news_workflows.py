@@ -121,6 +121,12 @@ class WorkflowStructure(unittest.TestCase):
             text, _ = load(name)
             if "upload-pages-artifact" in text or "deploy-pages" in text:
                 with self.subTest(workflow=name):
+                    if name == "publish_site_only.yml":
+                        # the website-only publish runs no news step: it refuses to run at all once news is set up, so it can never publish
+                        # a site without the anchored news publication (or with an unverified one)
+                        self.assertNotIn("news_step.sh", text)
+                        self.assertIn('if [ -f news_trust.json ]; then echo "::error::news_trust.json exists', text)
+                        continue
                     self.assertIn("news_publisher_web/ci/news_step.sh", text)
                     self.assertIn(name, ("update.yml", "market_data.yml"))
 

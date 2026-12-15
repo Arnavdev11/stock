@@ -53,6 +53,13 @@ def quiet(fn, *a, **k):
     return code, lines
 
 
+
+def _without_site_build(text):
+    """publish_site_only.yml with its "Build site folder" step removed. That step is byte-identical to update.yml's (test_publish_site_only.py)."""
+    i = text.index("      - name: Build site folder\n")
+    return text[:i] + text[text.index("\n\n", i):]
+
+
 class Env(unittest.TestCase):
     def test_default_and_every_non_true_value_is_not_approved(self):
         self.assertIs(sp.PUBLISH_DEFAULT, False)
@@ -529,6 +536,10 @@ class Workflows(unittest.TestCase):
     def test_no_other_workflow_mentions_the_guard_or_runs_the_updater(self):
         for p in (ROOT / ".github" / "workflows").glob("*.yml"):
             t = p.read_text().lower()
+            if p.name == "publish_site_only.yml":                                            # only inside its copy of update.yml's Build site folder step
+                self.assertNotIn("sensex", _without_site_build(p.read_text()).lower(), p.name)
+                self.assertNotIn("sensex_data_updater", t, p.name)
+                continue
             if p.name not in WORKFLOWS + ["sensex_data.yml"]:
                 self.assertNotIn("sensex", t, p.name)
             if p.name != "sensex_data.yml":                                              # sensex_data.yml is the one place that runs the updater (test_sensex_workflow.py)

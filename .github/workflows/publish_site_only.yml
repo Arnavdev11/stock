@@ -1,0 +1,142 @@
+name: Publish website only (no data refresh)
+
+# Publishes the website files of the checked-out main branch (index.html, books/) with the data that is ALREADY live, and nothing else.
+#
+# What it does:
+#   1. Refuses to run unless started by hand on main with the confirmation text, and unless news is not set up (no news_trust.json,
+#      every NEWS_PUBLIC_DISPLAY_APPROVED in the workflows is "false").
+#   2. Restores the saved-data cache READ-ONLY (actions/cache/restore: it never saves a cache) and checks out the data branch read-only.
+#   3. Builds the site folder with exactly the "Build site folder" step of "Update data and publish site" (a test keeps the two identical).
+#      No updater runs: nothing is downloaded from Upstox, NSE or any other market-data provider, and no data file is written.
+#   4. site_publish_check.py compares the folder with the LIVE site: every file except index.html and books/index.html must be
+#      byte-identical to the live file, nothing the live site serves may disappear, and no news file may exist. Any difference stops
+#      the run before anything is published, so the live site stays exactly as it is.
+#   5. Only then is the folder uploaded and deployed to GitHub Pages.
+#
+# It reads no secret, pushes nothing, saves no cache and changes no data branch. It shares the concurrency group of
+# "Update data and publish site", so the two never run at the same time and a newer data publish is never overwritten.
+
+"on":
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type PUBLISH-WEBSITE-ONLY to publish the website files of main with the data that is already live."
+        required: true
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stocklens-ledger
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm == 'PUBLISH-WEBSITE-ONLY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check that news is not set up and the display gate is closed
+        run: |
+          if [ -f news_trust.json ]; then echo "::error::news_trust.json exists: a website-only publish runs only while news is not set up. Nothing was published."; exit 1; fi
+          gates=$(grep -rhoE --exclude=publish_site_only.yml 'NEWS_PUBLIC_DISPLAY_APPROVED: *"?[A-Za-z]*"?' .github/workflows | sort | uniq -c)
+          echo "$gates"
+          if [ -z "$gates" ] || printf '%s\n' "$gates" | grep -v 'NEWS_PUBLIC_DISPLAY_APPROVED: "false"$' | grep -q .; then
+            echo "::error::The news display gate is not \"false\" in every workflow. Nothing was published."; exit 1
+          fi
+          echo "News is not set up and the display gate is closed."
+
+      - name: Look for the data branch
+        id: databranch
+        run: |
+          rc=0
+          git ls-remote --exit-code --heads origin stocklens-data >/dev/null 2>&1 || rc=$?
+          case "$rc" in
+            0) echo "exists=true" >> "$GITHUB_OUTPUT" ;;
+            2) echo "exists=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Could not check for the stocklens-data branch (git exit $rc). Nothing was published."; exit 1 ;;
+          esac
+
+      - name: Check out the data branch (read-only)
+        if: steps.databranch.outputs.exists == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: stocklens-data
+          path: ledger-branch
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # restore only: this workflow never saves a cache, so the daily data cache is never replaced
+      - name: Restore saved data (read-only)
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data
+            out
+          key: nse-data-restore-${{ github.run_id }}
+          restore-keys: nse-data-
+          fail-on-cache-miss: true
+
+      - name: Record what was restored
+        run: |
+          echo "Saved data cache: ${{ steps.restore.outputs.cache-matched-key }}"
+          if [ -d ledger-branch ]; then echo "Data branch commit: $(git -C ledger-branch rev-parse HEAD)"; fi
+          echo "Website commit: $GITHUB_SHA"
+
+      - name: Build site folder
+        env:
+          SENSEX_PUBLIC_DISPLAY_APPROVED: "true"
+        run: |
+          mkdir _site
+          cp index.html _site/
+          if [ -d books ]; then cp -r books _site/books; fi
+          mkdir _site/out
+          cp out/*.json _site/out/
+          # the searchable stock directory (built by stock_directory.py, kept on the data branch). Optional and separate from universe.json, which only the research updaters read.
+          if [ -f ledger-branch/stock_directory.json ]; then cp ledger-branch/stock_directory.json _site/out/stock_directory.json; fi
+          if [ -d out/by_symbol ]; then cp -r out/by_symbol _site/out/by_symbol; fi
+          # the saved daily prices (written to the data branch by "Save historical price data"); they replace any copy that came from the saved-data cache
+          if [ -f ledger-branch/historical/historical.json ]; then cp ledger-branch/historical/historical.json _site/out/historical.json; fi
+          if ls ledger-branch/historical/shards/*.json >/dev/null 2>&1; then mkdir -p _site/out/by_symbol/historical; cp ledger-branch/historical/shards/*.json _site/out/by_symbol/historical/; fi
+          # the saved SENSEX end-of-day history (written to the data branch by "SENSEX end-of-day data"); checked by sensex_publish.py below
+          if [ -f ledger-branch/sensex/sensex_history.json ]; then cp ledger-branch/sensex/sensex_history.json _site/out/sensex_history.json; fi
+          cp company_profiles.json _site/out/
+          # index_history.json (Upstox index candles) is not published until its redistribution rights are approved.
+          rm -f _site/out/index_history.json
+          # market_breadth.json, market_movers.json and market_dma.json are not published until their publication has been approved. Only market_activity.json (validated above) is.
+          rm -f _site/out/market_breadth.json _site/out/market_movers.json _site/out/market_dma.json
+          # SENSEX end-of-day file: never published unless SENSEX_PUBLIC_DISPLAY_APPROVED is exactly "true" (sensex_publish.py). Runs after every copy above.
+          # A SENSEX file that is not fit to publish is removed and reported; the rest of the site still publishes (the SENSEX tab then says it is unavailable).
+          if ! python sensex_publish.py guard --site _site; then echo "::warning::The SENSEX end-of-day file was not published (see the error above)."; python sensex_publish.py check --site _site; fi
+
+
+      - name: Compare with the live site (stops on any data difference)
+        run: python site_publish_check.py --site _site --live https://getstocklens.in --repo . --report "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
