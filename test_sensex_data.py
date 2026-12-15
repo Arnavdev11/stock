@@ -1051,6 +1051,10 @@ class Source(unittest.TestCase):
         # the only workflow that RUNS the updater is the manual, non-publishing sensex_data.yml (test_sensex_workflow.py); the two site-building workflows carry only the Stage 4 guard (test_sensex_publish.py)
         for p in (ROOT / ".github" / "workflows").glob("*.yml"):
             t = p.read_text().lower()
+            if p.name == "publish_site_only.yml":                                            # the website-only publish: only inside its copy of update.yml's Build site folder step
+                i = t.index("      - name: build site folder\n")
+                self.assertNotIn("sensex", t[:i] + t[t.index("\n\n", i):], p.name)
+                continue
             self.assertEqual("sensex_data_updater" in t, p.name == "sensex_data.yml", p.name)           # only the manual, non-publishing sensex_data.yml runs the updater
             self.assertEqual("sensex_history" in t, p.name in ("sensex_data.yml", "update.yml"), p.name)        # update.yml only copies the saved file into the site
             self.assertEqual("sensex" in t, p.name in ("update.yml", "market_data.yml", "sensex_data.yml"), p.name)

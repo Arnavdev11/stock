@@ -74,6 +74,13 @@ def commands(steps):
     return [(s.get("name"), s["run"]) for s in steps if "run" in s]
 
 
+
+def _without_site_build(text):
+    """publish_site_only.yml with its "Build site folder" step removed. That step is byte-identical to update.yml's (test_publish_site_only.py)."""
+    i = text.index("      - name: Build site folder\n")
+    return text[:i] + text[text.index("\n\n", i):]
+
+
 class Triggers(unittest.TestCase):
     def test_schedule_and_dispatch_only(self):
         on = WF["on"]
@@ -561,7 +568,9 @@ class Protection(unittest.TestCase):
 
     def test_other_workflows_do_not_mention_sensex_at_all(self):
         for p in (ROOT / ".github" / "workflows").glob("*.yml"):
-            if p.name not in ("update.yml", "market_data.yml", "sensex_data.yml"):
+            if p.name == "publish_site_only.yml":                                            # only inside its copy of update.yml's Build site folder step
+                self.assertNotIn("sensex", _without_site_build(p.read_text()).lower(), p.name)
+            elif p.name not in ("update.yml", "market_data.yml", "sensex_data.yml"):
                 self.assertNotIn("sensex", p.read_text().lower(), p.name)
 
 
