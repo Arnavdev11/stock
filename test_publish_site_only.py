@@ -262,6 +262,7 @@ class Check(unittest.TestCase):
                 status = 200
                 def __enter__(self): return self
                 def __exit__(self, *args): return False
+                def read(self): return b"{}"
             return Response()
 
         original_sleep = C.time.sleep
@@ -271,7 +272,7 @@ class Check(unittest.TestCase):
         finally:
             C.time.sleep = original_sleep
         self.assertEqual(status, 200)
-        self.assertIsNone(body)
+        self.assertEqual(body, b"{}")
         self.assertEqual(len(calls), 2)
         self.assertEqual(sleeps, [7])
 
