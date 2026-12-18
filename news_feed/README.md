@@ -1,6 +1,6 @@
 # News Admin → getstocklens.in: the signed daily-edition feed
 
-**Status: local feature branch `feat/news-edition-feed`. Not merged, not deployed, dormant.** Nothing runs until the owner commits `news_feed_trust.json` and wires the build step into the workflows (below). The display gate `NEWS_PUBLIC_DISPLAY_APPROVED` stays `"false"`.
+**Status: merged into `main` (18 December 2026), dormant.** The build step is wired into `update.yml` and `market_data.yml`. Nothing runs until `news_feed_trust.json` is committed, and nothing is shown until the display gate `NEWS_PUBLIC_DISPLAY_APPROVED` is `"true"` for the news-editions step. It stays `"false"` until the owner's final approval.
 
 ## How an edition reaches the site
 
