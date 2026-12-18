@@ -34,7 +34,7 @@ The browser never contacts the feed, the Worker or any other site for news.
 
 **Residual risks:**
 - **The feed index is unsigned (Phase 1 design).** Someone controlling `pages.dev` cannot forge or alter news, and cannot roll it back past the floor. They could hide an edition by publishing a higher-`feed_version` index without it: a denial of display, not a forgery.
-- **First deploy relies on the pinned minimums.** With no snapshot anywhere, the replay floor comes only from the trust file's minimums. Set them to the live feed's values when enabling.
+- **First deploy relies on the pinned minimums.** With no snapshot anywhere, the replay floor comes only from the trust file's minimums. Set them from the live feed when enabling: `min_feed_version` = its `feed_version`, `min_sequence` = its lowest edition sequence.
 - **Key rotation needs coordination.** Rotating the News Admin key means updating both pins: the Worker's `TRUSTED_KEYS` and `news_feed_trust.json`. During the overlap, keep the old key listed in both until its editions leave the 30-day window.
 
 ## Files
@@ -60,7 +60,7 @@ The browser never contacts the feed, the Worker or any other site for news.
    3. in `update.yml` only, save `news-feed-anchor`.
 
    Every step runs only if `news_feed_trust.json` exists. `publish_site_only.yml` refuses to run once that file exists. The guard tests were extended on purpose: `test_news_workflows.NewsEditionsWiring`, the editions-anchor exception in `test_cache_isolation.py` (the same rule as `news-anchor`), and the step and cache-save counts.
-5. **Commit the trust file.** Commit `news_feed_trust.json` (format `stocklens-news-feed-trust`, the public key, `feed_url` = `https://<project>.pages.dev`, `min_sequence` / `min_feed_version` = the live feed's `last_sequence` / `feed_version`). Run the workflow once: the log must show `"decision": "publish"` with the gate closed, and no news file.
+5. **Commit the trust file.** Commit `news_feed_trust.json`: format `stocklens-news-feed-trust`, the public key, and `feed_url` = `https://<project>.pages.dev`. Set `min_feed_version` = the live feed's `feed_version` (this blocks rolling back to an older feed). Set `min_sequence` = the LOWEST sequence among the editions currently in the feed, or 1 if none; it applies to every edition, so the feed's `last_sequence` would wrongly refuse older dates. The production kit's `make-trust.mjs` writes it from the live feed. Run the workflow once: the log must show `"decision": "publish"` with the gate closed, and no news file.
 6. **Open the display gate.** Separate approval: change `NEWS_PUBLIC_DISPLAY_APPROVED` to `"true"` in the workflow steps, and update the guard tests that pin `"false"`. Check `https://getstocklens.in/#news`.
 
 ## Rollback

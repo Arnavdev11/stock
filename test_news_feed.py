@@ -252,6 +252,16 @@ class ReplayAndDecision(unittest.TestCase):
         r = F.decide(json.dumps(t), feed("feed1"), [("live site", "absent", None)], True, NOW)
         self.assertEqual(r["decision"], "none")
 
+    def test_bootstrap_minimums_taken_from_the_live_feed_accept_it_and_block_an_older_feed(self):
+        """the documented bootstrap: min_feed_version = the feed's feed_version, min_sequence = its LOWEST edition sequence"""
+        idx = json.loads((FIX / "feed2" / "v1" / "feed.json").read_text(encoding="utf-8"))
+        t = json.loads(TRUST_A)
+        t["min_feed_version"], t["min_sequence"] = idx["feed_version"], min(e["sequence"] for e in idx["editions"])
+        self.assertEqual(F.decide(json.dumps(t), feed("feed2"), [("live site", "absent", None)], True, NOW)["decision"], "publish")
+        self.assertEqual(F.decide(json.dumps(t), feed("feed-rollback"), [("live site", "absent", None)], True, NOW)["decision"], "none")
+        t["min_sequence"] = idx["last_sequence"]                                # the WRONG choice refuses the older dates of a good feed
+        self.assertEqual(F.decide(json.dumps(t), feed("feed2"), [("live site", "absent", None)], True, NOW)["decision"], "none")
+
     def test_bad_trust_files_mean_no_news(self):
         t = json.loads(TRUST_A)
         bads = [dict(t, feed_url="http://stocklens-news-feed-test.pages.dev"), dict(t, feed_url="https://x.pages.dev/v1"), dict(t, extra=1),
