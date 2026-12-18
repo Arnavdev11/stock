@@ -56,7 +56,9 @@ class WorkflowStructure(unittest.TestCase):
             news = [i for i, n in enumerate(names) if str(n).startswith("News - ")]
             self.assertTrue(news and all(b < i < u for i in news), names)
             for s in steps(doc)[b + 1:u]:
-                if s.get("id") != "news":
+                if str(s.get("name", "")).startswith("News editions - "):      # the editions feed has its own gate (news_feed_trust.json); see NewsEditionsWiring
+                    self.assertEqual(s.get("if", "").split(" &&")[0], "hashFiles('news_feed_trust.json') != ''", s.get("name"))
+                elif s.get("id") != "news":
                     self.assertEqual(s.get("if", "").split(" &&")[0], "steps.news.outputs.enabled == 'true'", s.get("name"))
 
     def test_news_is_dormant_without_the_trust_file(self):
@@ -153,6 +155,46 @@ def node_ok():
         return int(v.lstrip("v").split(".")[0]) >= 18
     except Exception:
         return False
+
+
+
+class NewsEditionsWiring(unittest.TestCase):
+    """The signed News Admin editions (news_feed/README.md): dormant without news_feed_trust.json, gate "false", HTTPS-only step,
+    anchor saved only by update.yml, and the website-only publish refuses once the editions feed is set up."""
+    def setUp(self):
+        self.upd_text, self.upd = load("update.yml")
+        self.mkt_text, self.mkt = load("market_data.yml")
+
+    def test_both_deploying_workflows_run_the_step_after_the_news_steps_and_before_the_upload(self):
+        for doc in (self.upd, self.mkt):
+            names = [s.get("name") for s in steps(doc)]
+            run = by_name(doc, "News editions - fetch, verify and decide")
+            self.assertEqual(len(run), 1)
+            self.assertEqual(run[0]["run"].strip(), "bash news_feed/ci/feed_step.sh _site")
+            self.assertEqual(run[0]["if"], "hashFiles('news_feed_trust.json') != ''")
+            self.assertEqual(run[0]["env"]["NEWS_PUBLIC_DISPLAY_APPROVED"], "false")
+            i, u = names.index("News editions - fetch, verify and decide"), names.index("Upload Pages artifact")
+            self.assertTrue(max(j for j, n in enumerate(names) if str(n).startswith("News - ")) < i < u)
+            rs = by_name(doc, "News editions - restore the cache anchor")[0]
+            self.assertEqual((rs["uses"], rs["with"]["path"], rs["with"]["restore-keys"]), ("actions/cache/restore@v4", "news-feed-anchor", "news-feed-anchor-"))
+
+    def test_only_update_yml_saves_the_editions_anchor(self):
+        sv = by_name(self.upd, "News editions - save the new cache anchor")
+        self.assertEqual(len(sv), 1)
+        self.assertEqual((sv[0]["uses"], sv[0]["with"]["path"]), ("actions/cache/save@v4", "news-feed-anchor"))
+        self.assertTrue(sv[0]["with"]["key"].startswith("news-feed-anchor-"))
+        for name in sorted(os.listdir(WF)):
+            if name != "update.yml":
+                self.assertNotIn("news-feed-anchor-${{", load(name)[0], name)
+
+    def test_dormant_and_closed_today(self):
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "news_feed_trust.json")))
+        self.assertEqual(self.upd_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"') + self.mkt_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), 0)
+
+    def test_the_website_only_publish_refuses_once_the_editions_feed_is_set_up(self):
+        text, _ = load("publish_site_only.yml")
+        self.assertIn('if [ -f news_feed_trust.json ]; then echo "::error::news_feed_trust.json exists', text)
+        self.assertNotIn("feed_step.sh", text)
 
 
 class _Quiet(http.server.SimpleHTTPRequestHandler):

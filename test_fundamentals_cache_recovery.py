@@ -413,10 +413,10 @@ class NoStateInTheWorkspace(unittest.TestCase):
             for c in s.stub_calls():
                 self.assertNotRegex(c, r"-X|--method|DELETE|-f |-F |--input")
         text = (HERE / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
-        # the only explicit cache save in update.yml is the news replay anchor's (path news-anchor; test_news_workflows.py)
-        self.assertEqual(text.count("actions/cache/save"), 1)
+        # the only explicit cache saves in update.yml are the two news replay anchors (paths news-anchor and news-feed-anchor; test_news_workflows.py)
+        self.assertEqual(text.count("actions/cache/save"), 2)
         save = [s for s in yaml.safe_load(text)["jobs"]["build"]["steps"] if str(s.get("uses", "")).startswith("actions/cache/save")]
-        self.assertEqual([s["with"]["path"] for s in save], ["news-anchor"])
+        self.assertEqual([s["with"]["path"] for s in save], ["news-anchor", "news-feed-anchor"])
         self.assertNotRegex(text, r"gh (api|cache)[^\n]*(-X|--method|delete)")
 
 

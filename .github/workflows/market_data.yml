@@ -105,6 +105,24 @@ jobs:
           REPO: ${{ github.repository }}
         run: bash news_publisher_web/ci/news_step.sh carry-forward
 
+      # ---- News daily editions (news_feed/README.md): the signed News Admin editions from the public Phase 1 feed, verified here against the
+      # key pinned in news_feed_trust.json. Dormant until that file is committed; the display gate below stays "false". market_data.yml restores
+      # the editions anchor read-only and never saves it (only update.yml does), like the news-anchor above.
+      - name: News editions - restore the cache anchor (read-only)
+        if: hashFiles('news_feed_trust.json') != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: news-feed-anchor
+          key: news-feed-anchor-restore-${{ github.run_id }}
+          restore-keys: news-feed-anchor-
+
+      - name: News editions - fetch, verify and decide
+        if: hashFiles('news_feed_trust.json') != ''
+        env:
+          NEWS_PUBLIC_DISPLAY_APPROVED: "false"
+          NEWS_FEED_CACHE: news-feed-anchor
+        run: bash news_feed/ci/feed_step.sh _site
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

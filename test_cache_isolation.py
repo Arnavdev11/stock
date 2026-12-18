@@ -31,6 +31,10 @@ def caches(doc):
             # It is not part of the saved-data cache these isolation rules protect.
             if str((st.get("with") or {}).get("path", "")).strip() == "news-anchor":
                 continue
+            # The news EDITIONS anchor (path news-feed-anchor, prefix news-feed-anchor-; news_feed/README.md) follows the same rule: saved
+            # only by update.yml, restored read-only by update.yml and market_data.yml, checked by test_news_workflows.py.
+            if str((st.get("with") or {}).get("path", "")).strip() == "news-feed-anchor":
+                continue
             kind = "save" if "/save@" in uses else "restore" if "/restore@" in uses else "both"
             w = st.get("with") or {}
             paths = frozenset(p.strip() for p in str(w.get("path", "")).splitlines() if p.strip())

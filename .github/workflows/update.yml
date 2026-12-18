@@ -369,6 +369,30 @@ jobs:
           path: news-anchor
           key: news-anchor-${{ steps.newsdecide.outputs.sequence }}-${{ github.run_id }}
 
+      # ---- News daily editions (news_feed/README.md): the signed News Admin editions from the public Phase 1 feed, verified here against the
+      # key pinned in news_feed_trust.json. Dormant until that file is committed; the display gate below stays "false".
+      - name: News editions - restore the cache anchor (read-only)
+        if: hashFiles('news_feed_trust.json') != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: news-feed-anchor
+          key: news-feed-anchor-restore-${{ github.run_id }}
+          restore-keys: news-feed-anchor-
+
+      - name: News editions - fetch, verify and decide
+        if: hashFiles('news_feed_trust.json') != ''
+        env:
+          NEWS_PUBLIC_DISPLAY_APPROVED: "false"
+          NEWS_FEED_CACHE: news-feed-anchor
+        run: bash news_feed/ci/feed_step.sh _site
+
+      - name: News editions - save the new cache anchor
+        if: hashFiles('news_feed_trust.json') != '' && hashFiles('news-feed-anchor/news_editions.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: news-feed-anchor
+          key: news-feed-anchor-${{ github.run_id }}
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

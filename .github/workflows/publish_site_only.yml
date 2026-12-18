@@ -44,6 +44,7 @@ jobs:
       - name: Check that news is not set up and the display gate is closed
         run: |
           if [ -f news_trust.json ]; then echo "::error::news_trust.json exists: a website-only publish runs only while news is not set up. Nothing was published."; exit 1; fi
+          if [ -f news_feed_trust.json ]; then echo "::error::news_feed_trust.json exists: a website-only publish runs only while news is not set up. Nothing was published."; exit 1; fi
           gates=$(grep -rhoE --exclude=publish_site_only.yml 'NEWS_PUBLIC_DISPLAY_APPROVED: *"?[A-Za-z]*"?' .github/workflows | sort | uniq -c)
           echo "$gates"
           if [ -z "$gates" ] || printf '%s\n' "$gates" | grep -v 'NEWS_PUBLIC_DISPLAY_APPROVED: "false"$' | grep -q .; then

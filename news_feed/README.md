@@ -54,13 +54,12 @@ The browser never contacts the feed, the Worker or any other site for news.
 1. **Phase 1 first.** Deploy the Phase 1 Worker and Pages feed (stocklens-news `docs/SETUP.md`), with `PUBLISHING_ENABLED = "false"`. Confirm that `/v1/status` reports `configured:true`.
 2. **Trusted key on the Worker.** Put the News Admin **public** key (Vault → Save trusted-keys.json) in the Worker's `TRUSTED_KEYS`, enable publishing, and send one real edition with the Sender. Check it with `node tools/check-feed.mjs https://<project>.pages.dev trusted-keys.json`.
 3. **Merge this branch.** Review and merge `feat/news-edition-feed` (the page change, the tests, `news_feed/`). Nothing shows yet: no trust file, gate `"false"`.
-4. **Wire the step into the workflows.** These are protected files: record the change in `tests/approved_workflow_changes.json`, and adjust `test_news_workflows.py` on purpose. Then:
-   - in `update.yml`, between "build the site folder" and "Upload Pages artifact", add:
-     1. `actions/cache/restore@v4` for `news-feed-anchor` (key `news-feed-anchor-restore-${{ github.run_id }}`, restore-keys `news-feed-anchor-`);
-     2. `run: bash news_feed/ci/feed_step.sh _site` with `env: NEWS_PUBLIC_DISPLAY_APPROVED: "false"`;
-     3. `actions/cache/save@v4` for `news-feed-anchor` (key `news-feed-anchor-${{ github.run_id }}`).
-   - Add the same step (restore and run; save optional) to every other Pages-deploying workflow (`market_data.yml`), so that a deploy from it keeps the news.
-   - `publish_site_only.yml` must refuse while `news_feed_trust.json` exists, as it already does for `news_trust.json`.
+4. **Workflow wiring: done on this branch, dormant.** In `update.yml` and `market_data.yml`, between the existing news steps and "Upload Pages artifact":
+   1. restore `news-feed-anchor` (read-only);
+   2. `bash news_feed/ci/feed_step.sh _site` with `NEWS_PUBLIC_DISPLAY_APPROVED: "false"`;
+   3. in `update.yml` only, save `news-feed-anchor`.
+
+   Every step runs only if `news_feed_trust.json` exists. `publish_site_only.yml` refuses to run once that file exists. The guard tests were extended on purpose: `test_news_workflows.NewsEditionsWiring`, the editions-anchor exception in `test_cache_isolation.py` (the same rule as `news-anchor`), and the step and cache-save counts.
 5. **Commit the trust file.** Commit `news_feed_trust.json` (format `stocklens-news-feed-trust`, the public key, `feed_url` = `https://<project>.pages.dev`, `min_sequence` / `min_feed_version` = the live feed's `last_sequence` / `feed_version`). Run the workflow once: the log must show `"decision": "publish"` with the gate closed, and no news file.
 6. **Open the display gate.** Separate approval: change `NEWS_PUBLIC_DISPLAY_APPROVED` to `"true"` in the workflow steps, and update the guard tests that pin `"false"`. Check `https://getstocklens.in/#news`.
 
