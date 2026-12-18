@@ -149,9 +149,23 @@ def in_window(edition_date, now):
     return d is not None and t - dt.timedelta(days=WINDOW_DAYS - 1) <= d <= t + dt.timedelta(days=MAX_DAYS_AHEAD)
 
 
+
+# Signing keys that exist only for TESTING (the same list as tools/known-test-keys.mjs in Arnavdev11/stocklens-news). The production
+# trust file (news_feed_trust.json) may never pin one: load_trust refuses it unless a TEST explicitly passes allow_test_keys=True
+# (command line: --allow-test-keys, which news_feed/ci/feed_step.sh and the workflows never pass; test_news_feed.py checks that).
+KNOWN_TEST_KEYS = {
+    "k_ff67c915e6b1ec5a": "Windows isolated test kit (NewsAdmin-TEST-vault.vault / EXPECTED-trusted-keys.json)",
+    "k_4454734b0af33266": "Windows isolated test kit: the deliberately wrong key",
+    "k_b4d2335616e22447": "News Admin test fixture (previous-build vault)",
+    "k_a9c01a956cfd0deb": "News Admin test fixture (web vault)",
+    "k_b23562049910c864": "the Edge-test key of the earlier web News Admin (test vault)",
+    "k_8dc556063a5a003e": "tests/fixtures/news_feed trust-test-key-A (throwaway)",
+    "k_7171f8643f373959": "tests/fixtures/news_feed trust-test-key-B (throwaway)",
+    "k_0000000000000000": "placeholder used in tests",
+}
 # ------------------------------------------------------------------------------------------------ trust file
-def load_trust(text):
-    """news_feed_trust.json text -> dict with 'points' {key_id: (x, y)}. Raises Refused."""
+def load_trust(text, allow_test_keys=False):
+    """news_feed_trust.json text -> dict with 'points' {key_id: (x, y)}. Raises Refused. A known TEST key is refused unless allow_test_keys."""
     try:
         t = strict_loads(text)
     except (NotCanonical, ValueError):
@@ -172,6 +186,8 @@ def load_trust(text):
     for k in keys:
         if not isinstance(k, dict) or set(k) != {"key_id", "public_key"} or not isinstance(k["key_id"], str) or not KEY_ID_RE.match(k["key_id"]):
             raise Refused("trust file: each key needs exactly key_id and public_key")
+        if k["key_id"] in KNOWN_TEST_KEYS and not allow_test_keys:
+            raise Refused("trust file: %s is a TEST key (%s); never trust it in production" % (k["key_id"], KNOWN_TEST_KEYS[k["key_id"]]))
         if not isinstance(k["public_key"], str) or not SPKI_B64_RE.match(k["public_key"]):
             raise Refused("trust file: public_key must be a base64 P-256 SPKI")
         spki = _b64(k["public_key"])
@@ -373,7 +389,7 @@ def replay_problems(new, prev, trust):
 
 
 # ------------------------------------------------------------------------------------------------ the decision
-def decide(trust_text, feed_dir, previous=(), display_approved=False, now=None):
+def decide(trust_text, feed_dir, previous=(), display_approved=False, now=None, allow_test_keys=False):
     """previous: [(source name, status ok|absent|error, text)] - the last snapshot from the live site and from the build cache.
     -> {decision, display (doc or None), reasons}. decision: publish | carry-forward | none.
     The replay floor is the NEWEST previous snapshot that re-verifies. If a source could not be read (or does not verify) and no
@@ -381,7 +397,7 @@ def decide(trust_text, feed_dir, previous=(), display_approved=False, now=None):
     now = now or dt.datetime.now(IST)
     reasons = []
     try:
-        trust = load_trust(trust_text)
+        trust = load_trust(trust_text, allow_test_keys)
     except Refused as e:
         return {"decision": "none", "display": None, "reasons": [str(e)]}
     verified, unknown = [], False
@@ -460,6 +476,7 @@ def main(argv=None):
     dp.add_argument("--display-approved", choices=("true", "false"), required=True)
     dp.add_argument("--out", required=True)
     dp.add_argument("--now")
+    dp.add_argument("--allow-test-keys", action="store_true", help="TESTS ONLY: accept a trust file that pins a known test key")
     a = ap.parse_args(argv)
     if a.cmd == "paths":
         try:
@@ -488,7 +505,7 @@ def main(argv=None):
             return (name, "error", None)
     approved = a.display_approved == "true"
     previous = [source("live site", a.previous_status, a.previous), source("build cache", a.cache_status, a.cache)]
-    result = decide(trust_text, a.feed_dir, previous, approved, now)
+    result = decide(trust_text, a.feed_dir, previous, approved, now, a.allow_test_keys)
     written = write_display(result, a.out, approved)
     print(json.dumps(dict(summary(result), written=bool(written)), ensure_ascii=True))
     return 0
