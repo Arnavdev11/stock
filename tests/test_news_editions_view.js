@@ -19,7 +19,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 
 // ---------- the real display file, written by the build step from Phase 1-signed fixtures ----------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "news-ed-view-"));
-const run = cp.spawnSync("python3", ["-m", "news_feed.edition_feed", "decide", "--trust", "tests/fixtures/news_feed/trust-test-key-A.json",
+const run = cp.spawnSync("python3", ["-m", "news_feed.edition_feed", "decide", "--allow-test-keys", "--trust", "tests/fixtures/news_feed/trust-test-key-A.json",
   "--feed-dir", "tests/fixtures/news_feed/feed2", "--previous-status", "absent", "--display-approved", "true", "--out", tmp, "--now", "2026-12-18T12:00:00+05:30"],
   { cwd: ROOT, encoding: "utf8" });
 eq(run.status, 0, "the build step ran: " + run.stderr);
