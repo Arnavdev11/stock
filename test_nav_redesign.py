@@ -35,8 +35,9 @@ class EditRecord(unittest.TestCase):
         blob = json.dumps(DOC["edits"], ensure_ascii=False, sort_keys=True)
         self.assertEqual(hashlib.sha256(blob.encode("utf-8")).hexdigest(), DOC["sha256_of_edits"])
         self.assertTrue(DOC["edits"])
+        page = G.without_news_editions(PAGE)                              # the newer approved integration edits are reversed first
         for e in DOC["edits"]:
-            self.assertEqual(PAGE.count(e["new"]), 1)
+            self.assertEqual(page.count(e["new"]), 1)
 
     def test_reversal_gives_back_the_base_page_exactly(self):
         base = at_base("index.html")
@@ -99,8 +100,10 @@ class NewsSafety(unittest.TestCase):
         tag = '<script type="module" id="stocklens-announcements">'
         self.assertEqual(PAGE.count(tag), 1)
         module = PAGE.split(tag)[1].split("</script>")[0]
-        self.assertEqual(re.findall(r"fetch\(([^,)]+)", module), ["FILE"])
+        self.assertEqual(re.findall(r"fetch\(([^,)]+)", module), ["f"])                     # one fetch, in get(f) ...
+        self.assertEqual(re.findall(r"\bget\(([A-Z]+)\)", module), ["FILE", "EFILE"])      # ... called for exactly the two built files
         self.assertEqual(re.findall(r'var FILE="([^"]+)"', module), ["out/news.json"])
+        self.assertEqual(re.findall(r'var EFILE="([^"]+)"', module), ["out/news_editions.json"])
         self.assertNotRegex(module, r"https?://")
 
 

@@ -2746,6 +2746,11 @@ window.SLQuarterly={sectionHtml:sectionHtml,stockOf:stockOf,qLabel:qLabel,num:nu
 var $=function(i){return document.getElementById(i)};
 var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var FILE="out/news.json",WINDOW_DAYS=30;
+/* The daily editions signed in the offline News Admin. The website build (news_feed/) verifies every edition against a key pinned in
+   this repository, applies the replay rules and writes this same-origin file only while the display gate is open. Each item is the
+   signed text, shown as text; it is re-checked here (section, position, safe characters) and anything else is dropped. */
+var EFILE="out/news_editions.json",EDITION_SECTIONS=["order-wins","acquisitions","mergers","fundraising","management-changes","credit-ratings"];
+var UNSAFE=/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/;
 var FIELDS=["schema_version","id","stream","headline","summary","categories","company","symbol","source_name","source_type","url","published_at","approved_at"];
 var CATS=["Financial Results","Orders and Contracts","Acquisitions and Mergers","Fundraising","Dividends and Corporate Actions","Insider and Promoter Transactions","Credit Ratings",
   "Management Changes","Capex and Expansion","Legal and Regulatory","Bulk and Block Deals","Government and Policy","Economy and Markets","Other Material Announcements"];
@@ -2802,6 +2807,28 @@ function itemsOf(doc){
   return p.items}
 function timeOf(r){return Date.parse(DAY.test(r.published_at)?r.published_at+"T00:00:00+05:30":r.published_at)}
 function linkKey(u){try{var x=new URL(u);return(x.hostname.toLowerCase()+x.pathname.replace(/\/+$/,"")+x.search).toLowerCase()}catch(e){return u}}
+/* the signed daily editions to show: one card per item, in the window, newest edition first, items in their signed order */
+function validEditionItem(it,i){
+  if(!it||typeof it!=="object"||Array.isArray(it))return false;
+  var k=Object.keys(it).sort().join(",");if(k!=="position,section,text")return false;
+  if(EDITION_SECTIONS.indexOf(it.section)<0||it.position!==i+1)return false;
+  return typeof it.text==="string"&&it.text.length>=1&&it.text.length<=2000&&!UNSAFE.test(it.text)&&it.text.trim()===it.text}
+function prepareEditions(doc,now){
+  if(!doc||typeof doc!=="object"||doc.format!=="stocklens-news-editions-display"||doc.version!==1||!Array.isArray(doc.editions)||doc.editions.length>31)return null;
+  var t=(now||new Date()).getTime(),from=t-WINDOW_DAYS*86400000,out=[],dates={};
+  doc.editions.forEach(function(e){
+    if(!e||typeof e!=="object"||typeof e.edition_date!=="string"||!DAY.test(e.edition_date)||dates[e.edition_date]||!Array.isArray(e.items)||!e.items.length||e.items.length>200)return;
+    var d=Date.parse(e.edition_date+"T00:00:00+05:30");if(isNaN(d)||d<from||d>t+86400000)return;
+    if(!e.items.every(validEditionItem))return;
+    dates[e.edition_date]=1;
+    e.items.forEach(function(it){out.push({kind:"edition",e:{edition_date:e.edition_date,position:it.position,text:it.text},t:d,section:it.section})})});
+  return out}
+/* everything the page shows: the verified publication (out/news.json) and the verified signed editions (out/news_editions.json) */
+function prepareAll(doc,ed,now){
+  var a=prepare(doc,now),b=prepareEditions(ed,now);
+  if(a===null&&b===null)return null;
+  return(a||[]).concat(b||[]).sort(function(x,y){return y.t-x.t||(x.kind==="edition"&&y.kind==="edition"?x.e.position-y.e.position:0)})}
+
 /* the announcements to show: valid, corporate, in the window, newest first, each once */
 function prepare(doc,now){
   var items=itemsOf(doc);if(!items)return null;
@@ -2818,13 +2845,21 @@ function parseHash(hash){
   if(!m)return null;
   return{key:m[1]&&sectionOf(m[1])?m[1]:"all"}}
 function norm(s){var S=typeof window!=="undefined"&&window.SLSearch&&typeof window.SLSearch.norm==="function"?window.SLSearch:null;return S?S.norm(s):String(s==null?"":s).toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
-function matches(x,q){q=norm(q);if(!q)return true;return norm(x.r.symbol).indexOf(q)>=0||norm(x.r.company).indexOf(q)>=0||norm(x.r.symbol).replace(/ /g,"")===q.replace(/ /g,"")}
+function matches(x,q){q=norm(q);if(!q)return true;if(x.kind==="edition")return norm(x.e.text).indexOf(q)>=0;return norm(x.r.symbol).indexOf(q)>=0||norm(x.r.company).indexOf(q)>=0||norm(x.r.symbol).replace(/ /g,"")===q.replace(/ /g,"")}
 function counts(list){var c={all:list.length};SECTIONS.forEach(function(s){c[s.key]=0});list.forEach(function(x){c[x.section]++});return c}
 
 /* ---------- rendering (text only) ---------- */
 var IST=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"}),ISTT=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:true});
 function when(r){var d=new Date(timeOf(r));return IST.format(d)+(STAMP.test(r.published_at)?", "+ISTT.format(d)+" IST":"")}
+function cardEdition(x){
+  var e=x.e,s=sectionOf(x.section),d=new Date(Date.parse(e.edition_date+"T00:00:00+05:30"));
+  return'<article class="nw-card" data-news-edition="'+esc(e.edition_date)+'-'+esc(e.position)+'">'+
+    '<p class="nw-meta"><b>'+esc(s?s.label:"")+'</b><span class="nw-cat">Daily edition</span></p>'+
+    '<p class="nw-time"><time datetime="'+esc(e.edition_date)+'">'+esc(IST.format(d))+'</time></p>'+
+    '<p class="nw-head">'+esc(e.text)+'</p>'+
+    '<p class="nw-src">From the StockLens daily corporate-news edition (signed, verified before publishing).</p></article>'}
 function card(x){
+  if(x.kind==="edition")return cardEdition(x);
   var r=x.r,s=sectionOf(x.section);
   return'<article class="nw-card" data-news-id="'+esc(r.id)+'">'+
     '<p class="nw-meta"><a href="#stock='+encodeURIComponent(r.symbol)+'" data-news-stock="'+esc(r.symbol)+'"><b>'+esc(r.company)+'</b> <span class="nw-sym">'+esc(r.symbol)+'</span></a>'+
@@ -2849,7 +2884,7 @@ function build(state,list,key,q){
   var h='<p><button class="lk" type="button" data-news-back="1">← Back to StockLens</button></p><h2 style="margin-top:.6em">Corporate News &amp; Announcements</h2>';
   if(state==="loading")return h+'<p class="note" style="padding-left:0">Loading…</p>';
   if(state!=="ready")return h+'<p class="note" style="padding-left:0" data-news-state="'+esc(state)+'">No corporate announcements have been published yet. They appear here only after they have been approved and published.</p>'+filtersHtml(key,counts([]))+body([],key,"");
-  return h+'<p class="note" style="padding-left:0">Approved company announcements from the last '+WINDOW_DAYS+' days, newest first. Summaries are written by StockLens; the original filing or release is linked on each item. Information only, not advice.</p>'+
+  return h+'<p class="note" style="padding-left:0">Approved company announcements from the last '+WINDOW_DAYS+' days, newest first. '+(list.some(function(x){return x.kind==="edition"})?"Daily-edition items are the exact signed text of StockLens&#39;s daily corporate-news edition; other summaries are written by StockLens and link the original filing or release.":"Summaries are written by StockLens; the original filing or release is linked on each item.")+' Information only, not advice.</p>'+
     '<label style="display:block;max-width:28rem"><span class="note" style="padding:0">Find a company</span><input type="search" data-news-search="1" autocomplete="off" spellcheck="false" placeholder="Company name or NSE symbol" aria-label="Search news by company name or NSE symbol" value="'+esc(q||"")+'" style="width:100%;min-height:44px;padding:8px 12px;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit"></label>'+
     filtersHtml(key,counts(list))+'<div data-news-body="1">'+body(list,key,q)+'</div>'}
 
@@ -2864,7 +2899,8 @@ var CSS="#newsView{display:none}.news-mode .w>*:not(#newsView){display:none!impo
 var box=null,STYLED=false,STATE="loading",LIST=[],Q="",DATA=null,TOKEN=0;
 function load(){
   if(DATA)return DATA;
-  DATA=fetch(FILE,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+  var get=function(f){return fetch(f,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})};
+  DATA=Promise.all([get(FILE),get(EFILE)]).then(function(v){return{doc:v[0],ed:v[1]}});
   return DATA}
 function ensure(){
   var detail=$("detail");if(!detail||!detail.parentNode)return null;
@@ -2885,13 +2921,13 @@ function route(){
   var tok=++TOKEN;
   if(STATE==="loading")el.innerHTML=build("loading",[],info.key,Q);
   if(window.scrollTo)window.scrollTo(0,0);
-  load().then(function(doc){
+  load().then(function(d){
     if(tok!==TOKEN)return;
-    var list=prepare(doc);STATE=list===null?"none":"ready";LIST=list||[];
+    var list=prepareAll(d.doc,d.ed);STATE=list===null?"none":"ready";LIST=list||[];
     el.innerHTML=build(STATE,LIST,info.key,Q)})}
 window.addEventListener("hashchange",route);
 route();
-window.SLNews={valid:valid,itemsOf:itemsOf,prepare:prepare,sectionKeyOf:sectionKeyOf,SECTIONS:SECTIONS,parseHash:parseHash,build:build,body:body,matches:matches,counts:counts,FILE:FILE,WINDOW_DAYS:WINDOW_DAYS,route:route};
+window.SLNews={valid:valid,itemsOf:itemsOf,prepare:prepare,prepareEditions:prepareEditions,prepareAll:prepareAll,cardEdition:cardEdition,EFILE:EFILE,sectionKeyOf:sectionKeyOf,SECTIONS:SECTIONS,parseHash:parseHash,build:build,body:body,matches:matches,counts:counts,FILE:FILE,WINDOW_DAYS:WINDOW_DAYS,route:route};
 })();
 </script>
 <script type="module" id="stocklens-nav">

@@ -69,6 +69,25 @@ def without_coverage_fixes(html):
     return html
 
 
+# ---------------------------------------------------------------- index.html: the News Admin -> website integration (tests/approved_news_editions_edits.json)
+_EDITIONS_DOC = json.loads((Path(__file__).parent / "tests" / "approved_news_editions_edits.json").read_text(encoding="utf-8"))
+
+
+def without_news_editions(html):
+    """index.html with exactly the News Admin -> website integration edits reversed (the dashboard also reads out/news_editions.json and
+    shows the signed daily editions). The newest approved page edit: reversed before everything else. A page with none of its edits comes
+    back unchanged; a page with only SOME of them, or one twice, raises ValueError."""
+    edits = _EDITIONS_DOC["edits"]
+    present = [html.count(e["new"]) for e in edits]
+    if not any(present):
+        return html
+    if any(n != 1 for n in present):
+        raise ValueError("news editions: each approved edit must occur exactly once, found %s" % present)
+    for e in edits:
+        html = html.replace(e["new"], e["old"], 1)
+    return html
+
+
 # ---------------------------------------------------------------- index.html: the approved header and navigation redesign (tests/approved_nav_redesign_edits.json)
 _NAV_DOC = json.loads((Path(__file__).parent / "tests" / "approved_nav_redesign_edits.json").read_text(encoding="utf-8"))
 
@@ -77,6 +96,7 @@ def without_nav_redesign(html):
     """index.html with exactly the approved navigation redesign reversed (bar order, Shareholding link, search-based Compare picker, Corporate News dashboard module).
     A page with none of its edits comes back unchanged; a page with only SOME of them, or with one twice, raises ValueError: nothing is removed on a guess.
     It is reversed before everything else: the redesign was made on top of every earlier approved edit."""
+    html = without_news_editions(html)                   # the News Admin -> website integration sits on top of the redesign
     edits = _NAV_DOC["edits"]
     present = [html.count(e["new"]) for e in edits]
     if not any(present):

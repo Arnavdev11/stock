@@ -1,0 +1,14 @@
+{
+  "format": "stocklens-news-feed-trust",
+  "version": 1,
+  "audience": "getstocklens.in",
+  "feed_url": "https://stocklens-news-feed-test.pages.dev",
+  "keys": [
+    {
+      "key_id": "k_7171f8643f373959",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEic5ysfQWEV4NZQCQCZAsFej6JTrh0TMoNJ5xYtzDSsqcW0Qe97BOrSY0zVBCU8eJCLyNVRl4/2a/yzNFn9l1mg=="
+    }
+  ],
+  "min_sequence": 1,
+  "min_feed_version": 1
+}

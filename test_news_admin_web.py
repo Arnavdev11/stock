@@ -292,10 +292,12 @@ class IsolationTests(unittest.TestCase):
                        "NEWS_PUBLIC_DISPLAY_APPROVED", "localStorage", "sessionStorage", "XMLHttpRequest"):
             with self.subTest(in_module=needle):
                 self.assertNotIn(needle, module)
-        self.assertEqual(module.replace("stocklens-news-publication", "").count("stocklens-news"), 0)   # only the envelope's format name
+        self.assertEqual(module.replace("stocklens-news-publication", "").replace("stocklens-news-editions-display", "").count("stocklens-news"), 0)   # only the two format names
         self.assertEqual(module.count('var FILE="out/news.json"'), 1)
+        self.assertEqual(module.count('var EFILE="out/news_editions.json"'), 1)       # the signed daily editions, also built and gated by the website build
         self.assertEqual(module.count("fetch("), 1)
-        self.assertIn("fetch(FILE,", module)
+        self.assertIn("fetch(f,", module)
+        self.assertIn("Promise.all([get(FILE),get(EFILE)])", module)
         self.assertFalse(os.path.exists(os.path.join(ROOT, "news_trust.json")))
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 // Run: node tests/test_news_dashboard.js   (no network, no browser; stubs the DOM and fetch; calls python3 once to check the fixtures against the News Admin's own schema)
 // Tests the Corporate News & Announcements dashboard (module stocklens-announcements, route #news[=SECTION]):
-//   - it reads ONLY the same-origin out/news.json (the file the website build writes only after verification AND only while the display gate is open);
+//   - it reads ONLY the same-origin out/news.json and out/news_editions.json (files the website build writes only after verification AND only while
+//     the display gate is open; the signed daily editions are tested in tests/test_news_editions_view.js);
 //   - every record is re-checked against the 13-field public schema, and anything else is dropped (agreement with news_admin/schema.py validate_public is checked);
 //   - corporate announcements only, last 30 days, newest first, no duplicates (same id or same link), one section each, with the keyword splits;
 //   - the 11 sections and the All News filter, the company search, the empty state when nothing is published (today: no file);
@@ -164,10 +165,10 @@ function boot(hash, { file = undefined, status = 200 } = {}) {
   let t = boot(""); await sleep(20);
   eq(t.fetched.length, 0, "nothing is requested until the news page is opened"); ok(!t.view(), "and nothing is added to the page");
   await t.go("#stock=TCS"); eq(t.fetched.length, 0, "a stock page requests no news");
-  await t.go("#news"); ok(t.classes.has("news-mode"), "the news page is a full page of its own"); eq(t.fetched.map((f) => f[0]), ["out/news.json"], "it requests only out/news.json");
-  eq(t.fetched[0][1], { cache: "no-store" }, "without a cached copy"); re(t.html(), /No corporate announcements have been published yet\./, "today (no file): the empty state");
+  await t.go("#news"); ok(t.classes.has("news-mode"), "the news page is a full page of its own"); eq(t.fetched.map((f) => f[0]), ["out/news.json", "out/news_editions.json"], "it requests only the two same-origin files out/news.json and out/news_editions.json");
+  eq(t.fetched.map((f) => f[1]), [{ cache: "no-store" }, { cache: "no-store" }], "without a cached copy"); re(t.html(), /No corporate announcements have been published yet\./, "today (no file): the empty state");
   eq(t.headNodes.length, 1, "one style element"); re(t.headNodes[0].textContent, /\.news-mode \.w>\*:not\(#newsView\)\{display:none!important\}/, "which hides the rest of the page only on the news page");
-  eq(sections(t.html()), ["all"], "All News first"); await t.go("#news=order-wins"); eq(t.fetched.length, 1, "changing the filter makes no new request"); eq(sections(t.html()), ["order-wins"], "and shows the chosen section");
+  eq(sections(t.html()), ["all"], "All News first"); await t.go("#news=order-wins"); eq(t.fetched.length, 2, "changing the filter makes no new request"); eq(sections(t.html()), ["order-wins"], "and shows the chosen section");
   await t.go("#compare-pick"); ok(!t.classes.has("news-mode"), "leaving the news route leaves the news page"); await t.go(""); ok(!t.classes.has("news-mode"), "and the dashboard comes back");
   for (const [k, f, st] of [["a 404", undefined, 404], ["a network error", "reject", 200], ["not a publication", { items: [rec()] }, 200], ["a string", "x", 200]]) {
     t = boot("#news", { file: f, status: st }); await sleep(20); re(t.html(), /data-news-state="none"/, k + ": the empty state, no error"); eq(cards(t.html()), [], k + ": no cards"); }
@@ -183,7 +184,8 @@ function boot(hash, { file = undefined, status = 200 } = {}) {
   global.Date = RealDate; Date.now = realNow;
 
   // ================= 8. what the module does not do =================
-  eq((code.match(/fetch\(/g) || []).length, 1, "one fetch call"); re(code, /fetch\(FILE,\{cache:"no-store"\}\)/, "of FILE only");
+  eq((code.match(/fetch\(/g) || []).length, 1, "one fetch call"); re(code, /fetch\(f,\{cache:"no-store"\}\)/, "uncached"); re(code, /Promise\.all\(\[get\(FILE\),get\(EFILE\)\]\)/, "of FILE and EFILE only");
+  eq((code.match(/get\(/g) || []).length, 2, "get() is called exactly for those two files");
   no(code, /https?:\/\/(?!\/)/, "no outside address in the code"); no(code, /news_state|approved_news|news_trust|api\.github|githubusercontent|NEWS_PUBLIC_DISPLAY_APPROVED/, "no anchor, no news repository, no trust file, no gate switch");
   no(code, /localStorage|sessionStorage|indexedDB|XMLHttpRequest|eval\(|Function\(|document\.write|innerHTML\s*\+=|insertAdjacentHTML|<script/, "no storage, no eval, no raw HTML insertion");
   no(html.replace(TAG + code + "</script>", ""), /news\.json/, "nothing else in the page reads the news file");
