@@ -41,7 +41,8 @@ jobs:
 
           for name in (".github/workflows/update.yml", ".github/workflows/market_data.yml"):
               text = Path(name).read_text(encoding="utf-8")
-              assert 'NEWS_PUBLIC_DISPLAY_APPROVED: "true"' not in text, name
+              open_gate = 'NEWS_PUBLIC_DISPLAY_APPROVED: "' + "true" + '"'
+  assert open_gate not in text, name
               assert 'NEWS_PUBLIC_DISPLAY_APPROVED: "false"' in text, name
 
           print("Production trust file is valid; both website display gates are closed.")
