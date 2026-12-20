@@ -107,16 +107,20 @@ class WorkflowStructure(unittest.TestCase):
             if name != "update.yml":
                 self.assertNotIn("news-anchor-${{", text, name)
 
-    def test_display_gate_stays_closed_and_no_test_override_is_set(self):
+    def test_public_display_is_enabled_only_for_signed_daily_editions_and_no_test_override_is_set(self):
         for name in sorted(os.listdir(WF)):
             text, _ = load(name)
             with self.subTest(workflow=name):
-                self.assertNotIn('NEWS_PUBLIC_DISPLAY_APPROVED: "true"', text)
+                expected = 1 if name in ("update.yml", "market_data.yml") else 0
+                self.assertEqual(text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), expected)
                 self.assertNotIn("NEWS_SITE_BASE", text)
         for doc in (self.upd, self.mkt):
             for s in steps(doc):
-                if "news_step.sh" in str(s.get("run", "")):
+                run = str(s.get("run", ""))
+                if "news_step.sh" in run:
                     self.assertEqual(s["env"]["NEWS_PUBLIC_DISPLAY_APPROVED"], "false")
+                if "news_feed/ci/feed_step.sh" in run:
+                    self.assertEqual(s["env"]["NEWS_PUBLIC_DISPLAY_APPROVED"], "true")
 
     def test_every_pages_deploying_workflow_runs_the_news_step(self):
         for name in sorted(os.listdir(WF)):
@@ -159,8 +163,7 @@ def node_ok():
 
 
 class NewsEditionsWiring(unittest.TestCase):
-    """The signed News Admin editions (news_feed/README.md): dormant without news_feed_trust.json, gate "false", HTTPS-only step,
-    anchor saved only by update.yml, and the website-only publish refuses once the editions feed is set up."""
+    """The signed News Admin editions: public display is enabled only in the two verified site-deploy steps."""
     def setUp(self):
         self.upd_text, self.upd = load("update.yml")
         self.mkt_text, self.mkt = load("market_data.yml")
@@ -172,7 +175,7 @@ class NewsEditionsWiring(unittest.TestCase):
             self.assertEqual(len(run), 1)
             self.assertEqual(run[0]["run"].strip(), "bash news_feed/ci/feed_step.sh _site")
             self.assertEqual(run[0]["if"], "hashFiles('news_feed_trust.json') != ''")
-            self.assertEqual(run[0]["env"]["NEWS_PUBLIC_DISPLAY_APPROVED"], "false")
+            self.assertEqual(run[0]["env"]["NEWS_PUBLIC_DISPLAY_APPROVED"], "true")
             i, u = names.index("News editions - fetch, verify and decide"), names.index("Upload Pages artifact")
             self.assertTrue(max(j for j, n in enumerate(names) if str(n).startswith("News - ")) < i < u)
             rs = by_name(doc, "News editions - restore the cache anchor")[0]
@@ -187,7 +190,7 @@ class NewsEditionsWiring(unittest.TestCase):
             if name != "update.yml":
                 self.assertNotIn("news-feed-anchor-${{", load(name)[0], name)
 
-    def test_configured_and_closed_today(self):
+    def test_configured_and_publicly_enabled_today(self):
         trust_path = os.path.join(ROOT, "news_feed_trust.json")
         self.assertTrue(os.path.isfile(trust_path), "the production website trust file must be committed")
         with open(trust_path, encoding="utf-8") as f:
@@ -202,12 +205,12 @@ class NewsEditionsWiring(unittest.TestCase):
             self.assertEqual(set(key), {"key_id", "public_key"})
             self.assertTrue(key["key_id"].startswith("k_"))
             self.assertTrue(key["public_key"])
-        self.assertEqual(self.upd_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"') + self.mkt_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), 0)
-        # The workflows contain multiple fail-closed false gates; verify the news-editions steps directly.
+        self.assertEqual(self.upd_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"') + self.mkt_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), 2)
+        # Exactly one enabled gate per deploying workflow; legacy publisher steps remain closed.
         for doc in (self.upd, self.mkt):
             run = by_name(doc, "News editions - fetch, verify and decide")
             self.assertEqual(len(run), 1)
-            self.assertEqual(run[0]["env"]["NEWS_PUBLIC_DISPLAY_APPROVED"], "false")
+            self.assertEqual(run[0]["env"]["NEWS_PUBLIC_DISPLAY_APPROVED"], "true")
 
     def test_the_website_only_publish_refuses_once_the_editions_feed_is_set_up(self):
         text, _ = load("publish_site_only.yml")
