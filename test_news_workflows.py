@@ -203,7 +203,11 @@ class NewsEditionsWiring(unittest.TestCase):
             self.assertTrue(key["key_id"].startswith("k_"))
             self.assertTrue(key["public_key"])
         self.assertEqual(self.upd_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"') + self.mkt_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), 0)
-        self.assertEqual(self.upd_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "false"') + self.mkt_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "false"'), 2)
+        # The workflows contain multiple fail-closed false gates; verify the news-editions steps directly.
+        for doc in (self.upd, self.mkt):
+            run = by_name(doc, "News editions - fetch, verify and decide")
+            self.assertEqual(len(run), 1)
+            self.assertEqual(run[0]["env"]["NEWS_PUBLIC_DISPLAY_APPROVED"], "false")
 
     def test_the_website_only_publish_refuses_once_the_editions_feed_is_set_up(self):
         text, _ = load("publish_site_only.yml")
