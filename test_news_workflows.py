@@ -187,9 +187,23 @@ class NewsEditionsWiring(unittest.TestCase):
             if name != "update.yml":
                 self.assertNotIn("news-feed-anchor-${{", load(name)[0], name)
 
-    def test_dormant_and_closed_today(self):
-        self.assertFalse(os.path.exists(os.path.join(ROOT, "news_feed_trust.json")))
+    def test_configured_and_closed_today(self):
+        trust_path = os.path.join(ROOT, "news_feed_trust.json")
+        self.assertTrue(os.path.isfile(trust_path), "the production website trust file must be committed")
+        with open(trust_path, encoding="utf-8") as f:
+            trust = json.load(f)
+        self.assertEqual(trust.get("format"), "stocklens-news-feed-trust")
+        self.assertEqual(trust.get("version"), 1)
+        self.assertEqual(trust.get("audience"), "getstocklens.in")
+        self.assertEqual(trust.get("feed_url"), "https://stocklens-news-feed.pages.dev")
+        self.assertEqual((trust.get("min_sequence"), trust.get("min_feed_version")), (1, 0))
+        self.assertTrue(isinstance(trust.get("keys"), list) and trust["keys"])
+        for key in trust["keys"]:
+            self.assertEqual(set(key), {"key_id", "public_key"})
+            self.assertTrue(key["key_id"].startswith("k_"))
+            self.assertTrue(key["public_key"])
         self.assertEqual(self.upd_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"') + self.mkt_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), 0)
+        self.assertEqual(self.upd_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "false"') + self.mkt_text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "false"'), 2)
 
     def test_the_website_only_publish_refuses_once_the_editions_feed_is_set_up(self):
         text, _ = load("publish_site_only.yml")
