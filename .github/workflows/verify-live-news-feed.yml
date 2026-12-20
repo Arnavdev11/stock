@@ -39,7 +39,7 @@ jobs:
 
           for name in (".github/workflows/update.yml", ".github/workflows/market_data.yml"):
               text = Path(name).read_text(encoding="utf-8")
-              open_gate = 'NEWS_PUBLIC_DISPLAY_APPROVED: "true"'
+              open_gate = "NEWS_PUBLIC_DISPLAY_APPROVED: " + chr(34) + "true" + chr(34)
               step_name = "- name: News editions - fetch, verify and decide"
               assert text.count(open_gate) == 1, name
               assert step_name in text, name
