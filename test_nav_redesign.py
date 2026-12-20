@@ -93,8 +93,13 @@ class NewsSafety(unittest.TestCase):
         self.assertFalse((ROOT / "out" / "news.json").exists())
         for wf in ("update.yml", "market_data.yml"):
             text = (ROOT / ".github" / "workflows" / wf).read_text(encoding="utf-8")
-            self.assertIn('NEWS_PUBLIC_DISPLAY_APPROVED: "false"', text)
-            self.assertNotIn('NEWS_PUBLIC_DISPLAY_APPROVED: "true"', text)
+            self.assertIn('NEWS_PUBLIC_DISPLAY_APPROVED: "false"', text)  # the legacy publisher remains closed
+            self.assertEqual(text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), 1)
+            step_name = "- name: News editions - fetch, verify and decide"
+            start = text.index(step_name)
+            end = text.find("\n      - name:", start + len(step_name))
+            feed_step = text[start:] if end < 0 else text[start:end]
+            self.assertIn('NEWS_PUBLIC_DISPLAY_APPROVED: "true"', feed_step)
 
     def test_the_dashboard_reads_only_the_built_file(self):
         tag = '<script type="module" id="stocklens-announcements">'
