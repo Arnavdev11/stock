@@ -25,13 +25,22 @@ TRUST_B = (FIX / "trust-test-key-B.json").read_text(encoding="utf-8")
 ORACLE = json.loads((FIX / "oracle.json").read_text(encoding="utf-8"))
 
 
+# The fixtures are signed with throwaway TEST keys, which the production trust check refuses; these tests opt in explicitly.
+def decide_t(*a, **k):
+    return F.decide(*a, allow_test_keys=True, **k)
+
+
+def load_trust_t(text):
+    return F.load_trust(text, allow_test_keys=True)
+
+
 def feed(name):
     return str(FIX / name)
 
 
 def snapshot(name, now=NOW):
     """the display document a successful build would have deployed for this feed"""
-    r = F.decide(TRUST_A, feed(name), [], True, now)
+    r = decide_t(TRUST_A, feed(name), [], True, now)
     assert r["decision"] == "publish", r
     return F.canonical(r["display"])
 
@@ -56,7 +65,7 @@ def copy_feed(name, dst):
 
 class IndependentVerification(unittest.TestCase):
     def test_agrees_with_the_phase1_verifier_on_every_fixture_feed(self):
-        t = F.load_trust(TRUST_A)
+        t = load_trust_t(TRUST_A)
         for name, verdict in ORACLE["feeds"].items():
             try:
                 F.check_feed(feed(name), t, NOW)
@@ -71,12 +80,12 @@ class IndependentVerification(unittest.TestCase):
         self.assertTrue(F.text_problems("lone \ud800 surrogate"))
 
     def test_a_key_pinned_only_in_another_trust_file_verifies_nothing(self):
-        t = F.load_trust(TRUST_B)
+        t = load_trust_t(TRUST_B)
         with self.assertRaisesRegex(F.Refused, "not pinned on the website"):
             F.check_feed(feed("feed1"), t, NOW)
 
     def test_display_holds_only_signed_values_and_the_exact_signed_text(self):
-        d = F.check_feed(feed("feed2"), F.load_trust(TRUST_A), NOW)
+        d = F.check_feed(feed("feed2"), load_trust_t(TRUST_A), NOW)
         self.assertEqual([e["edition_date"] for e in d["editions"]], ["2026-12-18", "2026-12-17", "2026-12-16"])
         for e in d["editions"]:
             env = json.loads(e["signed_edition"])
@@ -85,7 +94,7 @@ class IndependentVerification(unittest.TestCase):
             self.assertEqual(set(e), F.DISPLAY_EDITION_KEYS)
         secs = {i["section"] for e in d["editions"] for i in e["items"]}
         self.assertTrue(secs <= set(F.SECTION_OF.values()))
-        d1 = F.check_feed(feed("feed1"), F.load_trust(TRUST_A), NOW)
+        d1 = F.check_feed(feed("feed1"), load_trust_t(TRUST_A), NOW)
         self.assertIn("mergers", {i["section"] for e in d1["editions"] for i in e["items"]})   # mergers-jvs -> the website's "mergers" section
         self.assertTrue(any("\u20b9" in i["text"] for e in d["editions"] for i in e["items"]))
         self.assertTrue(any("<b>not bold</b>" in i["text"] for e in d["editions"] for i in e["items"]))  # kept as text; the page escapes it
@@ -93,7 +102,7 @@ class IndependentVerification(unittest.TestCase):
 
 class Tampering(unittest.TestCase):
     def setUp(self):
-        self.t = F.load_trust(TRUST_A)
+        self.t = load_trust_t(TRUST_A)
 
     def _edition_file(self, fdir, date):
         idx = json.loads((fdir / "v1" / "feed.json").read_text(encoding="utf-8"))
@@ -192,64 +201,64 @@ class Tampering(unittest.TestCase):
 
 class ReplayAndDecision(unittest.TestCase):
     def test_first_publication_then_correction_then_withdrawal(self):
-        r1 = F.decide(TRUST_A, feed("feed1"), [("live site", "absent", None)], True, NOW)
+        r1 = decide_t(TRUST_A, feed("feed1"), [("live site", "absent", None)], True, NOW)
         self.assertEqual(r1["decision"], "publish")
-        r2 = F.decide(TRUST_A, feed("feed2"), live(F.canonical(r1["display"])), True, NOW)
+        r2 = decide_t(TRUST_A, feed("feed2"), live(F.canonical(r1["display"])), True, NOW)
         self.assertEqual(r2["decision"], "publish")
         e17 = next(e for e in r2["display"]["editions"] if e["edition_date"] == "2026-12-17")
         self.assertEqual(e17["sequence"], 1200)                                  # the correction replaced the 17th
-        r3 = F.decide(TRUST_A, feed("feed3"), live(F.canonical(r2["display"])), True, NOW)
+        r3 = decide_t(TRUST_A, feed("feed3"), live(F.canonical(r2["display"])), True, NOW)
         self.assertEqual(r3["decision"], "publish")
         self.assertEqual([e["edition_date"] for e in r3["display"]["editions"]], ["2026-12-18", "2026-12-17"])   # 16th withdrawn
 
     def test_a_rolled_back_feed_is_refused_and_the_last_verified_news_is_kept(self):
         prev = snapshot("feed2")
-        r = F.decide(TRUST_A, feed("feed-rollback"), live(prev), True, NOW)
+        r = decide_t(TRUST_A, feed("feed-rollback"), live(prev), True, NOW)
         self.assertEqual(r["decision"], "carry-forward")
         self.assertTrue(any("older" in x for x in r["reasons"]))
         self.assertEqual(F.canonical(dict(r["display"], generated_at=None)), F.canonical(dict(json.loads(prev), generated_at=None)))
 
     def test_a_crafted_index_bringing_back_a_superseded_edition_is_refused(self):
-        r = F.decide(TRUST_A, feed("feed-old-correction"), live(snapshot("feed2")), True, NOW)
+        r = decide_t(TRUST_A, feed("feed-old-correction"), live(snapshot("feed2")), True, NOW)
         self.assertEqual(r["decision"], "carry-forward")
         self.assertTrue(any("went back to an older edition" in x for x in r["reasons"]))
 
     def test_any_refused_feed_keeps_the_last_verified_news(self):
         prev = snapshot("feed1")
         for name in ("feed-wrongkey", "feed-badtext", "feed-withdrawal-listed"):
-            r = F.decide(TRUST_A, feed(name), live(prev), True, NOW)
+            r = decide_t(TRUST_A, feed(name), live(prev), True, NOW)
             self.assertEqual(r["decision"], "carry-forward", name)
         with TempDir() as d:
-            r = F.decide(TRUST_A, str(d / "nothing-fetched"), live(prev), True, NOW)
+            r = decide_t(TRUST_A, str(d / "nothing-fetched"), live(prev), True, NOW)
             self.assertEqual(r["decision"], "carry-forward")
 
     def test_unknown_replay_floor_accepts_nothing_new(self):
-        r = F.decide(TRUST_A, feed("feed2"), [("live site", "error", None)], True, NOW)
+        r = decide_t(TRUST_A, feed("feed2"), [("live site", "error", None)], True, NOW)
         self.assertEqual((r["decision"], r["display"]), ("none", None))
-        r = F.decide(TRUST_A, feed("feed2"), live('{"format":"something else"}'), True, NOW)
+        r = decide_t(TRUST_A, feed("feed2"), live('{"format":"something else"}'), True, NOW)
         self.assertEqual((r["decision"], r["display"]), ("none", None))
 
     def test_the_cache_anchor_covers_an_unreadable_live_site_and_the_newest_floor_wins(self):
         cache = ("build cache", "ok", snapshot("feed2"))
-        r = F.decide(TRUST_A, feed("feed3"), [("live site", "error", None), cache], True, NOW)
+        r = decide_t(TRUST_A, feed("feed3"), [("live site", "error", None), cache], True, NOW)
         self.assertEqual(r["decision"], "publish")
-        r = F.decide(TRUST_A, feed("feed-rollback"), [("live site", "ok", snapshot("feed1")), cache], True, NOW)
+        r = decide_t(TRUST_A, feed("feed-rollback"), [("live site", "ok", snapshot("feed1")), cache], True, NOW)
         self.assertEqual(r["decision"], "carry-forward")                         # floor = the newer (feed2) snapshot
 
     def test_a_tampered_previous_snapshot_is_not_trusted(self):
         prev = json.loads(snapshot("feed1"))
         prev["editions"][0]["items"][0]["text"] = "TEST injected text that was never signed (fictional)."
-        r = F.decide(TRUST_A, feed("feed2"), live(F.canonical(prev)), True, NOW)
+        r = decide_t(TRUST_A, feed("feed2"), live(F.canonical(prev)), True, NOW)
         self.assertEqual((r["decision"], r["display"]), ("none", None))
         self.assertTrue(any("does not match its signed edition" in x for x in r["reasons"]))
 
     def test_pinned_minimums_refuse_an_old_feed_at_first_start(self):
         t = json.loads(TRUST_A)
         t["min_feed_version"] = 5
-        r = F.decide(json.dumps(t), feed("feed1"), [("live site", "absent", None)], True, NOW)
+        r = decide_t(json.dumps(t), feed("feed1"), [("live site", "absent", None)], True, NOW)
         self.assertEqual(r["decision"], "none")
         t["min_feed_version"], t["min_sequence"] = 1, 1150
-        r = F.decide(json.dumps(t), feed("feed1"), [("live site", "absent", None)], True, NOW)
+        r = decide_t(json.dumps(t), feed("feed1"), [("live site", "absent", None)], True, NOW)
         self.assertEqual(r["decision"], "none")
 
     def test_bootstrap_minimums_taken_from_the_live_feed_accept_it_and_block_an_older_feed(self):
@@ -257,10 +266,10 @@ class ReplayAndDecision(unittest.TestCase):
         idx = json.loads((FIX / "feed2" / "v1" / "feed.json").read_text(encoding="utf-8"))
         t = json.loads(TRUST_A)
         t["min_feed_version"], t["min_sequence"] = idx["feed_version"], min(e["sequence"] for e in idx["editions"])
-        self.assertEqual(F.decide(json.dumps(t), feed("feed2"), [("live site", "absent", None)], True, NOW)["decision"], "publish")
-        self.assertEqual(F.decide(json.dumps(t), feed("feed-rollback"), [("live site", "absent", None)], True, NOW)["decision"], "none")
+        self.assertEqual(decide_t(json.dumps(t), feed("feed2"), [("live site", "absent", None)], True, NOW)["decision"], "publish")
+        self.assertEqual(decide_t(json.dumps(t), feed("feed-rollback"), [("live site", "absent", None)], True, NOW)["decision"], "none")
         t["min_sequence"] = idx["last_sequence"]                                # the WRONG choice refuses the older dates of a good feed
-        self.assertEqual(F.decide(json.dumps(t), feed("feed2"), [("live site", "absent", None)], True, NOW)["decision"], "none")
+        self.assertEqual(decide_t(json.dumps(t), feed("feed2"), [("live site", "absent", None)], True, NOW)["decision"], "none")
 
     def test_bad_trust_files_mean_no_news(self):
         t = json.loads(TRUST_A)
@@ -268,9 +277,9 @@ class ReplayAndDecision(unittest.TestCase):
                 dict(t, keys=[dict(t["keys"][0], key_id="k_0000000000000000")]), dict(t, keys=[]), dict(t, keys=[t["keys"][0], t["keys"][0]]),
                 dict(t, audience="evil.example")]
         for b in bads:
-            r = F.decide(json.dumps(b), feed("feed1"), [("live site", "absent", None)], True, NOW)
+            r = decide_t(json.dumps(b), feed("feed1"), [("live site", "absent", None)], True, NOW)
             self.assertEqual(r["decision"], "none", json.dumps(b)[:80])
-        self.assertEqual(F.decide("", feed("feed1"), [], True, NOW)["decision"], "none")
+        self.assertEqual(decide_t("", feed("feed1"), [], True, NOW)["decision"], "none")
 
 
 class GateAndOutput(unittest.TestCase):
@@ -279,26 +288,26 @@ class GateAndOutput(unittest.TestCase):
             out = d / "out"
             out.mkdir()
             (out / F.DISPLAY_FILE).write_text("stale", encoding="utf-8")
-            r = F.decide(TRUST_A, feed("feed1"), [("live site", "absent", None)], False, NOW)
+            r = decide_t(TRUST_A, feed("feed1"), [("live site", "absent", None)], False, NOW)
             self.assertEqual(r["decision"], "publish")                           # verified (dry run) ...
             self.assertIsNone(F.write_display(r, str(out), False))               # ... but nothing is written
             self.assertFalse((out / F.DISPLAY_FILE).exists())
 
     def test_open_gate_writes_the_canonical_display_file(self):
         with TempDir() as d:
-            r = F.decide(TRUST_A, feed("feed2"), [("live site", "absent", None)], True, NOW)
+            r = decide_t(TRUST_A, feed("feed2"), [("live site", "absent", None)], True, NOW)
             p = F.write_display(r, str(d / "out"), True)
             text = Path(p).read_text(encoding="utf-8")
             self.assertEqual(text, F.canonical(json.loads(text)))
-            self.assertEqual(F.check_display(text, F.load_trust(TRUST_A), NOW)["editions"], r["display"]["editions"])
-            r0 = F.decide(TRUST_A, feed("feed-wrongkey"), [("live site", "absent", None)], True, NOW)
+            self.assertEqual(F.check_display(text, load_trust_t(TRUST_A), NOW)["editions"], r["display"]["editions"])
+            r0 = decide_t(TRUST_A, feed("feed-wrongkey"), [("live site", "absent", None)], True, NOW)
             self.assertIsNone(F.write_display(r0, str(d / "out"), True))       # "none" removes it
             self.assertFalse(Path(p).exists())
 
     def test_command_line_summary_has_no_news_text(self):
         with TempDir() as d:
             r = subprocess.run(["python3", "-m", "news_feed.edition_feed", "decide", "--trust", str(FIX / "trust-test-key-A.json"), "--feed-dir", feed("feed2"),
-                                "--previous-status", "absent", "--display-approved", "true", "--out", str(d / "out"), "--now", NOW.isoformat()],
+                                "--previous-status", "absent", "--display-approved", "true", "--out", str(d / "out"), "--now", NOW.isoformat(), "--allow-test-keys"],
                                cwd=str(ROOT), capture_output=True, text=True, timeout=120)
             self.assertEqual(r.returncode, 0, r.stderr)
             s = json.loads(r.stdout)
@@ -314,6 +323,56 @@ class PageView(unittest.TestCase):
         r = subprocess.run(["node", "tests/test_news_editions_view.js"], cwd=str(ROOT), capture_output=True, text=True, timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
         self.assertIn("News editions view tests passed", r.stdout)
+
+
+class TestKeysNeverTrustedInProduction(unittest.TestCase):
+    def test_every_known_test_key_is_refused_by_default(self):
+        for text in (TRUST_A, TRUST_B):
+            with self.assertRaisesRegex(F.Refused, "is a TEST key"):
+                F.load_trust(text)
+            r = F.decide(text, feed("feed1"), [("live site", "absent", None)], True, NOW)
+            self.assertEqual((r["decision"], r["display"]), ("none", None))
+            self.assertIn("TEST key", r["reasons"][0])
+        t = json.loads(TRUST_A)
+        t["keys"] = t["keys"] + json.loads(TRUST_B)["keys"]
+        with self.assertRaisesRegex(F.Refused, "TEST key"):
+            F.load_trust(json.dumps(t))
+
+    def test_the_command_line_refuses_test_keys_unless_told_otherwise(self):
+        with TempDir() as d:
+            args = ["python3", "-m", "news_feed.edition_feed", "decide", "--trust", str(FIX / "trust-test-key-A.json"), "--feed-dir", feed("feed2"),
+                    "--previous-status", "absent", "--display-approved", "true", "--out", str(d / "out"), "--now", NOW.isoformat()]
+            r = subprocess.run(args, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+            s = json.loads(r.stdout)
+            self.assertEqual((s["decision"], s["written"]), ("none", False))
+            self.assertFalse((d / "out" / F.DISPLAY_FILE).exists())
+
+    def test_the_list_covers_every_key_id_in_this_repository_and_matches_the_news_repository(self):
+        import re
+        found = {}
+        for p in ROOT.rglob("*"):
+            if not p.is_file() or any(part in (".git", "node_modules", "_site", "out", "data", "cache") for part in p.relative_to(ROOT).parts):
+                continue
+            if p.suffix not in (".py", ".js", ".mjs", ".json", ".md", ".yml", ".sh", ".html", ".txt"):
+                continue
+            if str(p.relative_to(ROOT)) in ("news_feed_trust.json", "news_trust.json"):      # the production trust files pin the REAL keys
+                continue
+            try:
+                text = p.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            for m in re.findall(r"\bk_[0-9a-f]{16}\b", text):
+                found.setdefault(m, str(p.relative_to(ROOT)))
+        unknown = {k: v for k, v in found.items() if k not in F.KNOWN_TEST_KEYS}
+        self.assertEqual(unknown, {}, "key ids committed in this repository must all be known TEST keys "
+                                      "(production keys appear only in the root trust files news_feed_trust.json / news_trust.json)")
+        self.assertEqual(set(F.KNOWN_TEST_KEYS), {"k_ff67c915e6b1ec5a", "k_4454734b0af33266", "k_b4d2335616e22447", "k_a9c01a956cfd0deb",
+                                                  "k_b23562049910c864", "k_8dc556063a5a003e", "k_7171f8643f373959", "k_0000000000000000"})
+
+    def test_production_paths_never_allow_test_keys(self):
+        for rel in ("news_feed/ci/feed_step.sh", ".github/workflows/update.yml", ".github/workflows/market_data.yml", ".github/workflows/publish_site_only.yml"):
+            self.assertNotIn("allow-test-keys", (ROOT / rel).read_text(encoding="utf-8"), rel)
+            self.assertNotIn("allow_test_keys", (ROOT / rel).read_text(encoding="utf-8"), rel)
 
 
 class StepScriptAndRepositoryState(unittest.TestCase):
