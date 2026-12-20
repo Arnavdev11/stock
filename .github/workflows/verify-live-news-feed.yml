@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Confirm production trust configuration and closed display gates
+      - name: Confirm production trust configuration and approved display scope
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -39,11 +39,17 @@ jobs:
 
           for name in (".github/workflows/update.yml", ".github/workflows/market_data.yml"):
               text = Path(name).read_text(encoding="utf-8")
-              open_gate = "NEWS_PUBLIC_DISPLAY_APPROVED: " + chr(34) + "true" + chr(34)
-              assert open_gate not in text, name
+              open_gate = 'NEWS_PUBLIC_DISPLAY_APPROVED: "true"'
+              step_name = "- name: News editions - fetch, verify and decide"
+              assert text.count(open_gate) == 1, name
+              assert step_name in text, name
+              start = text.index(step_name)
+              end = text.find("\n      - name:", start + len(step_name))
+              feed_step = text[start:] if end < 0 else text[start:end]
+              assert open_gate in feed_step, name
               assert 'NEWS_PUBLIC_DISPLAY_APPROVED: "false"' in text, name
 
-          print("Production trust file is valid; both website display gates are closed.")
+          print("Production trust file is valid; public display is enabled only for signed daily editions.")
           print("Trusted production key:", trust["keys"][0]["key_id"])
           print("Feed origin:", trust["feed_url"])
           PY
