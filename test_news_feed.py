@@ -402,14 +402,16 @@ class StepScriptAndRepositoryState(unittest.TestCase):
         self.assertNotRegex(s, r"\beval\b|\bsource\b|\| *(ba)?sh\b")
         self.assertTrue(s.rstrip().endswith("exit 0"))
 
-    def test_no_test_key_is_pinned_in_production_and_the_gate_stays_closed(self):
+    def test_no_test_key_is_pinned_in_production_and_display_is_enabled_only_for_signed_editions(self):
         test_ids = {k["key_id"] for t in (TRUST_A, TRUST_B) for k in json.loads(t)["keys"]}
         for p in ROOT.glob("*.json"):
             text = p.read_text(encoding="utf-8", errors="replace")
             for k in test_ids:
                 self.assertNotIn(k, text, p.name)
         for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
-            self.assertNotIn('NEWS_PUBLIC_DISPLAY_APPROVED: "true"', wf.read_text(encoding="utf-8"), wf.name)
+            text = wf.read_text(encoding="utf-8")
+            expected = 1 if wf.name in ("update.yml", "market_data.yml") else 0
+            self.assertEqual(text.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), expected, wf.name)
 
 
 if __name__ == "__main__":

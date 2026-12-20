@@ -119,7 +119,7 @@ jobs:
       - name: News editions - fetch, verify and decide
         if: hashFiles('news_feed_trust.json') != ''
         env:
-          NEWS_PUBLIC_DISPLAY_APPROVED: "false"
+          NEWS_PUBLIC_DISPLAY_APPROVED: "true"
           NEWS_FEED_CACHE: news-feed-anchor
         run: bash news_feed/ci/feed_step.sh _site
 

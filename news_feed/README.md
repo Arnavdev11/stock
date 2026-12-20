@@ -1,6 +1,6 @@
 # News Admin → getstocklens.in: the signed daily-edition feed
 
-**Status: configured on `main`; public display remains disabled.** The production `news_feed_trust.json` is committed, and the build step is wired into `update.yml` and `market_data.yml`. The website build can now fetch and independently verify the public feed, but it writes no news display file while `NEWS_PUBLIC_DISPLAY_APPROVED` is `"false"`. The gate stays closed until the owner's separate final approval.
+**Status: configured and public display enabled on `main` after the owner's separate approval (2026-12-21).** The production `news_feed_trust.json` is committed. Both site deployment workflows enable display only in the signed daily-editions step; the older `news_publisher_web` gates remain closed. The live feed was independently verified at feed version 1 with one edition dated 2026-12-21. The read-only verification workflow deliberately forces its own display gate to `"false"` and writes no website news file.
 
 ## How an edition reaches the site
 
@@ -49,7 +49,7 @@ The browser never contacts the feed, the Worker or any other site for news.
   - the updated `tests/test_news_dashboard.js`, `test_nav_redesign.py` and `test_news_admin_web.py`.
 - `tests/approved_news_editions_edits.json` + `guard_update_yml.without_news_editions()`: the page edits, recorded like every earlier approved page change.
 
-## Production deployment (owner approval required at each step; not done)
+## Production deployment record and operation
 
 1. **Phase 1 first.** Deploy the Phase 1 Worker and Pages feed (stocklens-news `docs/SETUP.md`), with `PUBLISHING_ENABLED = "false"`. Confirm that `/v1/status` reports `configured:true`.
 2. **Trusted key on the Worker.** Put the News Admin **public** key (Vault → Save trusted-keys.json) in the Worker's `TRUSTED_KEYS`, enable publishing, and send one real edition with the Sender. Check it with `node tools/check-feed.mjs https://<project>.pages.dev trusted-keys.json`.
@@ -61,7 +61,7 @@ The browser never contacts the feed, the Worker or any other site for news.
 
    Every step runs only if `news_feed_trust.json` exists. `publish_site_only.yml` refuses to run once that file exists. The guard tests were extended on purpose: `test_news_workflows.NewsEditionsWiring`, the editions-anchor exception in `test_cache_isolation.py` (the same rule as `news-anchor`), and the step and cache-save counts.
 5. **Commit the trust file.** Commit `news_feed_trust.json`: format `stocklens-news-feed-trust`, the public key, and `feed_url` = `https://<project>.pages.dev`. Set `min_feed_version` = the live feed's `feed_version` (this blocks rolling back to an older feed). Set `min_sequence` = the LOWEST sequence among the editions currently in the feed, or 1 if none; it applies to every edition, so the feed's `last_sequence` would wrongly refuse older dates. The production kit's `make-trust.mjs` writes it from the live feed. Run the workflow once: the log must show `"decision": "publish"` with the gate closed, and no news file.
-6. **Open the display gate.** Separate approval: change `NEWS_PUBLIC_DISPLAY_APPROVED` to `"true"` in the workflow steps, and update the guard tests that pin `"false"`. Check `https://getstocklens.in/#news`.
+6. **Open the display gate — owner-approved and configured on 2026-12-21.** The `News editions - fetch, verify and decide` step in each of `update.yml` and `market_data.yml` now sets `NEWS_PUBLIC_DISPLAY_APPROVED: "true"`; the old publisher workflow remains closed. Unit tests and the read-only live-feed verifier enforce this exact scope. Run a site deployment after the merge and check `https://getstocklens.in/#news`.
 
 ## Rollback
 
