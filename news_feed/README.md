@@ -1,6 +1,6 @@
 # News Admin → getstocklens.in: the signed daily-edition feed
 
-**Status: merged into `main` (18 December 2026), dormant.** The build step is wired into `update.yml` and `market_data.yml`. Nothing runs until `news_feed_trust.json` is committed, and nothing is shown until the display gate `NEWS_PUBLIC_DISPLAY_APPROVED` is `"true"` for the news-editions step. It stays `"false"` until the owner's final approval.
+**Status: configured on `main`; public display remains disabled.** The production `news_feed_trust.json` is committed, and the build step is wired into `update.yml` and `market_data.yml`. The website build can now fetch and independently verify the public feed, but it writes no news display file while `NEWS_PUBLIC_DISPLAY_APPROVED` is `"false"`. The gate stays closed until the owner's separate final approval.
 
 ## How an edition reaches the site
 
