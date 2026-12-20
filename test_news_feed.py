@@ -377,12 +377,18 @@ class TestKeysNeverTrustedInProduction(unittest.TestCase):
 
 class StepScriptAndRepositoryState(unittest.TestCase):
     def test_step_is_dormant_without_the_trust_file(self):
-        self.assertFalse((ROOT / "news_feed_trust.json").exists(), "the integration must stay dormant until the owner commits the trust file")
+        # Simulate a fresh checkout without the optional trust file in an isolated temporary repo.
+        # The real repository now intentionally contains its production trust file.
         with TempDir() as d:
-            out = d / "_site" / "out"
+            repo = d / "repo"
+            script = repo / "news_feed" / "ci" / "feed_step.sh"
+            script.parent.mkdir(parents=True)
+            shutil.copy2(ROOT / "news_feed" / "ci" / "feed_step.sh", script)
+            site = d / "_site"
+            out = site / "out"
             out.mkdir(parents=True)
             (out / F.DISPLAY_FILE).write_text("stale", encoding="utf-8")
-            r = subprocess.run(["bash", str(ROOT / "news_feed" / "ci" / "feed_step.sh"), str(d / "_site")], capture_output=True, text=True, timeout=60,
+            r = subprocess.run(["bash", str(script), str(site)], capture_output=True, text=True, timeout=60,
                                env=dict(os.environ, NEWS_PUBLIC_DISPLAY_APPROVED="true"))
             self.assertEqual(r.returncode, 0)
             self.assertIn("not set up", r.stdout)
