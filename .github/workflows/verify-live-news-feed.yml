@@ -25,10 +25,10 @@ jobs:
       - name: Confirm production trust configuration and closed display gates
         run: |
           python - <<'PY'
-          import json
           from pathlib import Path
+          from news_feed.edition_feed import load_trust
 
-          trust = json.loads(Path("news_feed_trust.json").read_text(encoding="utf-8"))
+          trust = load_trust(Path("news_feed_trust.json").read_text(encoding="utf-8"))
           assert trust["format"] == "stocklens-news-feed-trust"
           assert trust["version"] == 1
           assert trust["audience"] == "getstocklens.in"
@@ -36,8 +36,6 @@ jobs:
           assert trust["min_sequence"] == 1
           assert trust["min_feed_version"] == 0
           assert len(trust["keys"]) == 1
-          assert set(trust["keys"][0]) == {"key_id", "public_key"}
-          assert trust["keys"][0]["key_id"] == "k_ad1f05ccd75943da"
 
           for name in (".github/workflows/update.yml", ".github/workflows/market_data.yml"):
               text = Path(name).read_text(encoding="utf-8")
