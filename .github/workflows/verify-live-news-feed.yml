@@ -1,0 +1,101 @@
+name: Verify live corporate news feed (read-only)
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Pages feed, signatures and replay floor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out website verifier
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Confirm production trust configuration and closed display gates
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from news_feed.edition_feed import load_trust
+
+          trust = load_trust(Path("news_feed_trust.json").read_text(encoding="utf-8"))
+          assert trust["format"] == "stocklens-news-feed-trust"
+          assert trust["version"] == 1
+          assert trust["audience"] == "getstocklens.in"
+          assert trust["feed_url"] == "https://stocklens-news-feed.pages.dev"
+          assert trust["min_sequence"] == 1
+          assert trust["min_feed_version"] == 0
+          assert len(trust["keys"]) == 1
+
+          for name in (".github/workflows/update.yml", ".github/workflows/market_data.yml"):
+              text = Path(name).read_text(encoding="utf-8")
+              open_gate = "NEWS_PUBLIC_DISPLAY_APPROVED: " + chr(34) + "true" + chr(34)
+              assert open_gate not in text, name
+              assert 'NEWS_PUBLIC_DISPLAY_APPROVED: "false"' in text, name
+
+          print("Production trust file is valid; both website display gates are closed.")
+          print("Trusted production key:", trust["keys"][0]["key_id"])
+          print("Feed origin:", trust["feed_url"])
+          PY
+
+      - name: Fetch and independently verify the live feed (display remains disabled)
+        env:
+          NEWS_PUBLIC_DISPLAY_APPROVED: "false"
+          NEWS_FEED_SITE: "https://getstocklens.in"
+        run: |
+          set -euo pipefail
+          mkdir -p _site/out
+          bash news_feed/ci/feed_step.sh _site 2>&1 | tee "$RUNNER_TEMP/news-feed-check.log"
+
+          python - "$RUNNER_TEMP/news-feed-check.log" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          lines = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace").splitlines()
+          summaries = []
+          for line in lines:
+              try:
+                  value = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              if isinstance(value, dict) and "decision" in value and "written" in value:
+                  summaries.append(value)
+
+          if not summaries:
+              raise SystemExit("The feed verifier did not return a decision summary.")
+          result = summaries[-1]
+
+          if result.get("feed_version") is None or result.get("last_sequence") is None:
+              raise SystemExit("The live Pages feed could not be independently verified: " + "; ".join(result.get("reasons", [])))
+          if result.get("decision") not in ("publish", "carry-forward"):
+              raise SystemExit("The live feed was not accepted: " + "; ".join(result.get("reasons", [])))
+          if result.get("written") is not False:
+              raise SystemExit("Safety check failed: a website news display file was written.")
+          if not any("display gate closed" in reason for reason in result.get("reasons", [])):
+              raise SystemExit("Safety check failed: the closed display gate was not confirmed.")
+
+          print("LIVE FEED VERIFICATION: PASS")
+          print(json.dumps({
+              "decision": result["decision"],
+              "feed_version": result["feed_version"],
+              "last_sequence": result["last_sequence"],
+              "verified_editions": result["editions"],
+              "verified_dates": result["dates"],
+              "display_file_written": result["written"],
+              "display_gate": "closed"
+          }, sort_keys=True))
+          PY
+
+          test ! -e _site/out/news_editions.json
+          echo "Confirmed: no website news display file was generated."
