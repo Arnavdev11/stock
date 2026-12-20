@@ -91,8 +91,13 @@ class Workflow(unittest.TestCase):
         self.assertFalse((ROOT / "news_trust.json").exists())
         for wf in ("update.yml", "market_data.yml"):
             t = (ROOT / ".github" / "workflows" / wf).read_text(encoding="utf-8")
-            self.assertIn('NEWS_PUBLIC_DISPLAY_APPROVED: "false"', t)
-            self.assertNotIn('NEWS_PUBLIC_DISPLAY_APPROVED: "true"', t)
+            self.assertIn('NEWS_PUBLIC_DISPLAY_APPROVED: "false"', t)  # legacy publisher remains closed
+            self.assertEqual(t.count('NEWS_PUBLIC_DISPLAY_APPROVED: "true"'), 1)
+            step_name = "- name: News editions - fetch, verify and decide"
+            start = t.index(step_name)
+            end = t.find("\n      - name:", start + len(step_name))
+            feed_step = t[start:] if end < 0 else t[start:end]
+            self.assertIn('NEWS_PUBLIC_DISPLAY_APPROVED: "true"', feed_step)
 
     def test_the_other_workflows_are_unchanged_by_this_one(self):
         # this workflow only adds itself: update.yml and market_data.yml keep their triggers (no new schedule, nothing calls this workflow)
