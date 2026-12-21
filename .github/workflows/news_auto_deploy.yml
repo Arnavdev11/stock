@@ -1,0 +1,258 @@
+name: Auto deploy signed news editions
+
+# Independent monitor for the signed daily-edition feed.
+# It does not modify News Admin, the Sender, the Cloudflare Worker, site code,
+# or any existing workflow. The existing Market Data workflow remains the
+# only deployment path and performs the normal signature/replay verification.
+#
+# Scheduled runs on main may dispatch market_data.yml when the public feed is
+# newer than the website. Manual runs are dry-run by default.
+
+"on":
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Safe default: inspect only. Set false to intentionally dispatch a deployment."
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: stocklens-news-auto-deploy-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Compare signed feed with live website
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check versions and dispatch only when the site is behind
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import os
+          import re
+          import sys
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlsplit
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+          AUDIENCE = "getstocklens.in"
+          TRUST_PATH = "news_feed_trust.json"
+          SITE_URL = "https://getstocklens.in/out/news_editions.json"
+          MARKET_WORKFLOW = "market_data.yml"
+          MAX_SAFE = 9007199254740991
+          ACTIVE = {"queued", "in_progress", "waiting", "pending", "requested"}
+          COOLDOWN_MINUTES = 10
+
+          def stop(message):
+              print("::error::" + message, file=sys.stderr)
+              raise SystemExit(1)
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = build_opener(NoRedirect())
+
+          def get(url, headers=None, limit=1024 * 1024):
+              req = Request(url, headers=headers or {}, method="GET")
+              try:
+                  with opener.open(req, timeout=20) as response:
+                      body = response.read(limit + 1)
+                      if len(body) > limit:
+                          stop("Response exceeded the permitted size: " + url.split("?")[0])
+                      return response.status, body
+              except HTTPError as exc:
+                  body = exc.read(limit + 1)
+                  if len(body) > limit:
+                      stop("Error response exceeded the permitted size.")
+                  return exc.code, body
+              except (URLError, TimeoutError, OSError) as exc:
+                  stop("Could not safely read a required endpoint: " + type(exc).__name__)
+
+          def load_json(raw, label):
+              try:
+                  return json.loads(raw.decode("utf-8"))
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  stop(label + " did not return valid UTF-8 JSON.")
+
+          def safe_version(value, label):
+              if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_SAFE:
+                  stop(label + " is not a valid non-negative safe integer.")
+              return value
+
+          try:
+              with open(TRUST_PATH, "r", encoding="utf-8") as handle:
+                  trust = json.load(handle)
+          except (OSError, json.JSONDecodeError):
+              stop("The website trust file is missing or invalid.")
+
+          if (trust.get("format") != "stocklens-news-feed-trust"
+                  or trust.get("version") != 1
+                  or trust.get("audience") != AUDIENCE):
+              stop("The website trust file has an unexpected format or audience.")
+
+          feed_origin = trust.get("feed_url")
+          parsed = urlsplit(feed_origin if isinstance(feed_origin, str) else "")
+          if (parsed.scheme != "https" or not parsed.hostname
+                  or parsed.username or parsed.password
+                  or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
+              stop("The trusted feed URL is not a plain HTTPS origin.")
+
+          feed_status, feed_body = get(feed_origin.rstrip("/") + "/v1/feed.json", limit=256 * 1024)
+          if feed_status != 200:
+              stop("The signed news feed returned HTTP " + str(feed_status) + ".")
+
+          feed = load_json(feed_body, "The signed news feed")
+          if (not isinstance(feed, dict)
+                  or feed.get("format") != "stocklens-news-feed"
+                  or feed.get("version") != 1
+                  or feed.get("audience") != AUDIENCE
+                  or not isinstance(feed.get("editions"), list)
+                  or len(feed["editions"]) > 31):
+              stop("The feed index has an unexpected structure.")
+          feed_version = safe_version(feed.get("feed_version"), "Feed version")
+
+          site_status, site_body = get(SITE_URL, limit=4 * 1024 * 1024)
+          if site_status == 404:
+              site_version = 0
+          elif site_status == 200:
+              site = load_json(site_body, "The live website news file")
+              if (not isinstance(site, dict)
+                      or site.get("format") != "stocklens-news-editions-display"
+                      or site.get("version") != 1
+                      or site.get("audience") != AUDIENCE):
+                  stop("The live website news file has an unexpected structure.")
+              site_version = safe_version(site.get("feed_version"), "Live website feed version")
+          else:
+              stop("The live website news file returned HTTP " + str(site_status) + ".")
+
+          print("Signed feed version: " + str(feed_version))
+          print("Live website version: " + str(site_version))
+
+          if feed_version <= site_version:
+              print("Already current. No deployment is needed.")
+              raise SystemExit(0)
+
+          repository = os.environ.get("REPOSITORY", "")
+          token = os.environ.get("GH_TOKEN", "")
+          if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+              stop("The repository context is missing or malformed.")
+          if not token:
+              stop("The GitHub Actions token is unavailable.")
+
+          api_headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": "Bearer " + token,
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+          runs_url = (
+              "https://api.github.com/repos/" + repository
+              + "/actions/workflows/" + MARKET_WORKFLOW + "/runs?per_page=50"
+          )
+          runs_status, runs_body = get(runs_url, headers=api_headers, limit=2 * 1024 * 1024)
+          if runs_status != 200:
+              stop("Could not safely inspect the existing Market Data workflow runs (HTTP "
+                   + str(runs_status) + ").")
+          runs_doc = load_json(runs_body, "The Market Data workflow run list")
+          runs = runs_doc.get("workflow_runs") if isinstance(runs_doc, dict) else None
+          if not isinstance(runs, list):
+              stop("The Market Data workflow run list has an unexpected structure.")
+
+          active_runs = [run for run in runs
+                         if isinstance(run, dict) and run.get("status") in ACTIVE]
+          if active_runs:
+              print("A Market Data deployment is already queued or running. "
+                    "The next scheduled check will compare versions again.")
+              raise SystemExit(0)
+
+          now = dt.datetime.now(dt.timezone.utc)
+          recent = []
+          for run in runs:
+              if not isinstance(run, dict):
+                  continue
+              stamp = run.get("updated_at") or run.get("created_at")
+              if not isinstance(stamp, str):
+                  continue
+              try:
+                  when = dt.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+              except ValueError:
+                  continue
+              if now - when < dt.timedelta(minutes=COOLDOWN_MINUTES):
+                  recent.append(run)
+          if recent:
+              print("A Market Data run was updated within the "
+                    + str(COOLDOWN_MINUTES)
+                    + " minute retry window. Waiting before retrying.")
+              raise SystemExit(0)
+
+          event_name = os.environ.get("EVENT_NAME", "")
+          dry_run = event_name == "workflow_dispatch" and (
+              os.environ.get("DRY_RUN_INPUT", "true").strip().lower() != "false"
+          )
+          ref = os.environ.get("REF", "")
+          if dry_run:
+              print("DRY RUN: the live site is behind. Would dispatch "
+                    + MARKET_WORKFLOW + " for feed version " + str(feed_version) + ".")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("## News auto-deploy dry run\n\n")
+                  summary.write("- Feed version: " + str(feed_version) + "\n")
+                  summary.write("- Live website version: " + str(site_version) + "\n")
+                  summary.write("- Result: deployment not triggered.\n")
+              raise SystemExit(0)
+
+          if ref != "refs/heads/main":
+              stop("Live dispatches are restricted to the main branch.")
+          if event_name not in ("schedule", "workflow_dispatch"):
+              stop("Unexpected event type; no deployment was triggered.")
+
+          payload = json.dumps({"ref": "main"}).encode("utf-8")
+          dispatch_url = (
+              "https://api.github.com/repos/" + repository
+              + "/actions/workflows/" + MARKET_WORKFLOW + "/dispatches"
+          )
+          request = Request(
+              dispatch_url,
+              data=payload,
+              headers={**api_headers, "Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with opener.open(request, timeout=20) as response:
+                  if response.status != 204:
+                      stop("GitHub did not accept the workflow dispatch (HTTP "
+                           + str(response.status) + ").")
+          except HTTPError as exc:
+              stop("GitHub rejected the workflow dispatch (HTTP " + str(exc.code) + ").")
+          except (URLError, TimeoutError, OSError) as exc:
+              stop("The workflow dispatch result could not be confirmed: "
+                   + type(exc).__name__)
+
+          print("GitHub accepted the Market Data workflow dispatch.")
+          print("The existing workflow will verify the signed feed and deploy the site.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## News auto-deploy\n\n")
+              summary.write("- Feed version: " + str(feed_version) + "\n")
+              summary.write("- Live website version before dispatch: " + str(site_version) + "\n")
+              summary.write("- Result: Market Data workflow dispatch accepted.\n")
+          PY
