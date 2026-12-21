@@ -107,7 +107,8 @@ jobs:
           except (OSError, json.JSONDecodeError):
               stop("The website trust file is missing or invalid.")
 
-          if (trust.get("format") != "stocklens-news-feed-trust"
+          if (not isinstance(trust, dict)
+                  or trust.get("format") != "stocklens-news-feed-trust"
                   or trust.get("version") != 1
                   or trust.get("audience") != AUDIENCE):
               stop("The website trust file has an unexpected format or audience.")
