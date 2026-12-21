@@ -75,7 +75,11 @@ jobs:
           opener = build_opener(NoRedirect())
 
           def get(url, headers=None, limit=1024 * 1024):
-              req = Request(url, headers=headers or {}, method="GET")
+              # Match the working feed fetcher's conventional User-Agent; some
+              # edge security rules reject Python-urllib's default User-Agent.
+              request_headers = {"User-Agent": "curl/8.5.0"}
+              request_headers.update(headers or {})
+              req = Request(url, headers=request_headers, method="GET")
               try:
                   with opener.open(req, timeout=20) as response:
                       body = response.read(limit + 1)
