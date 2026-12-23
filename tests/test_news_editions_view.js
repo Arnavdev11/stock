@@ -41,6 +41,8 @@ eq(route("Financial Results", "Quarterly results announced"), "other", "financia
 eq(route("Orders and Contracts", "Company receives a major order"), "order-wins", "orders route to Order Wins");
 eq(route("Acquisitions and Mergers", "Company acquired a controlling stake"), "acquisitions", "acquisitions stay separate from mergers");
 eq(route("Acquisitions and Mergers", "Company announces a merger"), "mergers", "mergers stay separate from acquisitions");
+eq(route("Acquisitions and Mergers", "Material corporate update"), "other", "ambiguous acquisition or merger goes to Other");
+eq(route("Acquisitions and Mergers", "Company acquisition and merger proposal"), "other", "mixed acquisition and merger wording goes to Other");
 eq(route("Fundraising", "Company completes a QIP"), "fundraising", "fundraising routes correctly");
 eq(route("Dividends and Corporate Actions", "Board recommends dividend"), "other", "dividends use Other Corporate Announcements");
 eq(route("Insider and Promoter Transactions", "Promoter share purchase disclosed"), "insider-trading", "insider transactions route correctly");
@@ -50,6 +52,8 @@ eq(route("Capex and Expansion", "New plant expansion announced"), "expansion-cap
 eq(route("Legal and Regulatory", "Regulatory order received"), "other", "legal and regulatory items use Other Corporate Announcements");
 eq(route("Bulk and Block Deals", "Bulk deal disclosed"), "bulk-deals", "bulk deals remain separate");
 eq(route("Bulk and Block Deals", "Block deal disclosed"), "block-deals", "block deals remain separate");
+eq(route("Bulk and Block Deals", "Shares traded between investors"), "other", "ambiguous bulk or block deal goes to Other");
+eq(route("Bulk and Block Deals", "Bulk and block deal disclosed"), "other", "mixed bulk and block wording goes to Other");
 eq(route("Government and Policy", "Government policy update"), "other", "government and policy use Other Corporate Announcements");
 eq(route("Economy and Markets", "Inflation data released"), "other", "economy and markets use Other Corporate Announcements");
 eq(route("Other Material Announcements", "Material announcement"), "other", "other announcements use the Other section");
