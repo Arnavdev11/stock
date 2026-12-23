@@ -17,7 +17,7 @@
     },
     {
       "old": "function when(r){var d=new Date(timeOf(r));return IST.format(d)+(STAMP.test(r.published_at)?\", \"+ISTT.format(d)+\" IST\":\"\")}\nfunction card(x){\n",
-      "new": "function when(r){var d=new Date(timeOf(r));return IST.format(d)+(STAMP.test(r.published_at)?\", \"+ISTT.format(d)+\" IST\":\"\")}\nfunction cardEdition(x){\n  var e=x.e,s=sectionOf(x.section),d=new Date(Date.parse(e.edition_date+\"T00:00:00+05:30\"));\n  return'<article class=\"nw-card\" data-news-edition=\"'+esc(e.edition_date)+'-'+esc(e.position)+'\">'+\n    '<p class=\"nw-meta\"><b>'+esc(s?s.label:\"\")+'</b><span class=\"nw-cat\">Daily edition</span></p>'+\n    '<p class=\"nw-time\"><time datetime=\"'+esc(e.edition_date)+'\">'+esc(IST.format(d))+'</time></p>'+\n    '<p class=\"nw-head\">'+esc(e.text)+'</p>'+\n    '<p class=\"nw-src\">From the StockLens daily corporate-news edition (signed, verified before publishing).</p></article>'}\nfunction card(x){\n"
+      "new": "function when(r){var d=new Date(timeOf(r));return IST.format(d)+(STAMP.test(r.published_at)?\", \"+ISTT.format(d)+\" IST\":\"\")}\nfunction cardEdition(x){\n  var e=x.e,s=sectionOf(x.section),d=new Date(Date.parse(e.edition_date+\"T00:00:00+05:30\"));\n  return'<article class=\"nw-card\" data-news-edition=\"'+esc(e.edition_date)+'-'+esc(e.position)+'\">'+\n    '<p class=\"nw-meta\"><b>'+esc(s?s.label:\"\")+'</b><span class=\"nw-cat\">Daily edition</span></p>'+\n    '<p class=\"nw-time\"><time datetime=\"'+esc(e.edition_date)+'\">'+esc(IST.format(d))+'</time></p>'+\n    '<p class=\"nw-head\">'+esc(e.text)+'</p>'+\n    '</article>'\nfunction card(x){\n"
     },
     {
       "old": "function card(x){\n  var r=x.r,s=sectionOf(x.section);\n",
@@ -44,5 +44,5 @@
       "new": "route();\nwindow.SLNews={valid:valid,itemsOf:itemsOf,prepare:prepare,prepareEditions:prepareEditions,prepareAll:prepareAll,cardEdition:cardEdition,EFILE:EFILE,sectionKeyOf:sectionKeyOf,SECTIONS:SECTIONS,parseHash:parseHash,build:build,body:body,matches:matches,counts:counts,FILE:FILE,WINDOW_DAYS:WINDOW_DAYS,route:route};\n})();\n"
     }
   ],
-  "sha256_of_edits": "7a1b28580260212676734e9fb514aa41bdd6ab6566a8e8238499843e6dc1fd77"
+  "sha256_of_edits": "6f41fa8892054bfef6f39e978a62b4e4bda12a2e07c786b8d826e53c62ba68c3"
 }
