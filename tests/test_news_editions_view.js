@@ -34,6 +34,25 @@ global.document = { getElementById: () => null, querySelector: () => null, body:
 (0, eval)(code);
 const N = window.SLNews;
 eq(N.EFILE, "out/news_editions.json", "the editions file is same-origin");
+
+// ---------- the 14 detailed Admin categories route to the 11 website sections ----------
+const route = (category, headline) => N.sectionKeyOf({ categories: [category], headline, summary: "" });
+eq(route("Financial Results", "Quarterly results announced"), "other", "financial results use Other Corporate Announcements");
+eq(route("Orders and Contracts", "Company receives a major order"), "order-wins", "orders route to Order Wins");
+eq(route("Acquisitions and Mergers", "Company acquired a controlling stake"), "acquisitions", "acquisitions stay separate from mergers");
+eq(route("Acquisitions and Mergers", "Company announces a merger"), "mergers", "mergers stay separate from acquisitions");
+eq(route("Fundraising", "Company completes a QIP"), "fundraising", "fundraising routes correctly");
+eq(route("Dividends and Corporate Actions", "Board recommends dividend"), "other", "dividends use Other Corporate Announcements");
+eq(route("Insider and Promoter Transactions", "Promoter share purchase disclosed"), "insider-trading", "insider transactions route correctly");
+eq(route("Credit Ratings", "Credit rating upgraded"), "credit-ratings", "credit ratings route correctly");
+eq(route("Management Changes", "New CEO appointed"), "management-changes", "management changes route correctly");
+eq(route("Capex and Expansion", "New plant expansion announced"), "expansion-capex", "capex routes correctly");
+eq(route("Legal and Regulatory", "Regulatory order received"), "other", "legal and regulatory items use Other Corporate Announcements");
+eq(route("Bulk and Block Deals", "Bulk deal disclosed"), "bulk-deals", "bulk deals remain separate");
+eq(route("Bulk and Block Deals", "Block deal disclosed"), "block-deals", "block deals remain separate");
+eq(route("Government and Policy", "Government policy update"), "other", "government and policy use Other Corporate Announcements");
+eq(route("Economy and Markets", "Inflation data released"), "other", "economy and markets use Other Corporate Announcements");
+eq(route("Other Material Announcements", "Material announcement"), "other", "other announcements use the Other section");
 const list = N.prepareEditions(ED, NOW);
 eq(list.length, 6, "one card per signed item (3 + 1 + 2)");
 eq(list.map((x) => x.e.edition_date), ["2026-12-18", "2026-12-18", "2026-12-18", "2026-12-17", "2026-12-16", "2026-12-16"], "newest edition first");
@@ -50,7 +69,7 @@ re(page, /&lt;b&gt;not bold&lt;\/b&gt; &amp; &#39;quoted&#39;/, "HTML in signed 
 no(page, /<b>not bold<\/b>/, "never as markup");
 re(page, /₹50 Cr/, "rupee sign kept"); re(page, /data-news-edition="2026-12-18-1"/, "cards are identified by date and position");
 re(page, /Daily edition/, "labelled as the daily edition");
-re(page, /Daily-edition items are the exact signed text/, "the intro says edition items are signed text without a source link");
+no(page, /From the StockLens daily corporate-news edition/, "daily-edition cards omit the repetitive footer message");
 no(N.build("ready", N.prepare(null, NOW) || [], "all", ""), /Daily-edition items/, "a page without editions keeps the original intro"); no(page, /href="https?:/, "no outside link on an edition card");
 eq((N.body(all, "fundraising", "").match(/data-news-edition=/g) || []).length, 1, "the section filter works");
 eq((N.body(all, "all", "zeta").match(/data-news-edition=/g) || []).length, 1, "search finds signed text");
