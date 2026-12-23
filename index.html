@@ -2857,7 +2857,7 @@ function cardEdition(x){
     '<p class="nw-meta"><b>'+esc(s?s.label:"")+'</b><span class="nw-cat">Daily edition</span></p>'+
     '<p class="nw-time"><time datetime="'+esc(e.edition_date)+'">'+esc(IST.format(d))+'</time></p>'+
     '<p class="nw-head">'+esc(e.text)+'</p>'+
-    '<p class="nw-src">From the StockLens daily corporate-news edition (signed, verified before publishing).</p></article>'}
+    '</article>'}
 function card(x){
   if(x.kind==="edition")return cardEdition(x);
   var r=x.r,s=sectionOf(x.section);
