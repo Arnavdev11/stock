@@ -62,7 +62,7 @@ re(N.build("none", [], "all", ""), /No corporate announcements have been publish
 const one = (mut) => { const d = clone(ED); mut(d); return N.prepareEditions(d, NOW); };
 eq(one((d) => { d.format = "x"; }), null, "another format: nothing");
 eq(one((d) => { d.version = 2; }), null, "another version: nothing");
-eq(one((d) => { d.editions[0].items[0].section = "other"; }).length, 3, "an unknown section drops that whole edition");
+eq(one((d) => { d.editions[0].items[0].section = "unknown-section"; }).length, 3, "an unknown section drops that whole edition");
 eq(one((d) => { d.editions[0].items[1].position = 5; }).length, 3, "a wrong position drops that edition");
 eq(one((d) => { d.editions[0].items[0].href = "https://x"; }).length, 3, "an extra field drops that edition");
 eq(one((d) => { d.editions[0].items[0].text = "evil \u202e text"; }).length, 3, "a bidi override drops that edition");

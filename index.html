@@ -2749,7 +2749,7 @@ var FILE="out/news.json",WINDOW_DAYS=30;
 /* The daily editions signed in the offline News Admin. The website build (news_feed/) verifies every edition against a key pinned in
    this repository, applies the replay rules and writes this same-origin file only while the display gate is open. Each item is the
    signed text, shown as text; it is re-checked here (section, position, safe characters) and anything else is dropped. */
-var EFILE="out/news_editions.json",EDITION_SECTIONS=["order-wins","acquisitions","mergers","fundraising","management-changes","credit-ratings"];
+var EFILE="out/news_editions.json",EDITION_SECTIONS=["order-wins","acquisitions","mergers","expansion-capex","fundraising","management-changes","credit-ratings","bulk-deals","block-deals","insider-trading","other"];
 var UNSAFE=/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/;
 var FIELDS=["schema_version","id","stream","headline","summary","categories","company","symbol","source_name","source_type","url","published_at","approved_at"];
 var CATS=["Financial Results","Orders and Contracts","Acquisitions and Mergers","Fundraising","Dividends and Corporate Actions","Insider and Promoter Transactions","Credit Ratings",
