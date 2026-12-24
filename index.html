@@ -2758,7 +2758,7 @@ var SOURCE_TYPES={corporate_announcements:["exchange_filing","company_release"],
 var SYM=/^[A-Z0-9][A-Z0-9&\-]{0,19}$/,ID=/^n_[0-9a-f]{20}$/,DAY=/^\d{4}-\d{2}-\d{2}$/,STAMP=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30$/;
 var ACQUISITION=/\b(acquisition|acquire[sd]?|acquiring|takeover|buyout|stake purchase)\b/i;
 var MERGER=/\b(merger|merge[sd]?|amalgamat\w*|scheme of arrangement|demerger)\b/i;
-var BULK=/\bbulk deals?\b/i,BLOCK=/\bblock deals?\b/i;
+var BULK=/\bbulk(?:\s+and\s+block)?\s+deals?\b/i,BLOCK=/\bblock deals?\b/i;
 /* The combined Admin categories are split only when announcement text explicitly identifies the transaction type.
    Ambiguous items fall through to Other Corporate Announcements instead of being guessed. */
 function hasCat(r,c){return r.categories.indexOf(c)>=0}
