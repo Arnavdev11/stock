@@ -69,7 +69,7 @@ re(page, /&lt;b&gt;not bold&lt;\/b&gt; &amp; &#39;quoted&#39;/, "HTML in signed 
 no(page, /<b>not bold<\/b>/, "never as markup");
 re(page, /₹50 Cr/, "rupee sign kept"); re(page, /data-news-edition="2026-12-18-1"/, "cards are identified by date and position");
 re(page, /Daily edition/, "labelled as the daily edition");
-re(page, /Daily-edition items are the exact signed text/, "the intro says edition items are signed text without a source link");
+no(page, /From the StockLens daily corporate-news edition/, "daily-edition cards omit the repetitive footer message");
 no(N.build("ready", N.prepare(null, NOW) || [], "all", ""), /Daily-edition items/, "a page without editions keeps the original intro"); no(page, /href="https?:/, "no outside link on an edition card");
 eq((N.body(all, "fundraising", "").match(/data-news-edition=/g) || []).length, 1, "the section filter works");
 eq((N.body(all, "all", "zeta").match(/data-news-edition=/g) || []).length, 1, "search finds signed text");
