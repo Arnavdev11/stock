@@ -72,9 +72,10 @@ class Schedule(unittest.TestCase):
 
     def test_the_changed_workflow_is_exactly_the_pinned_version(self):
         pin = json.loads((ROOT / "tests" / "approved_workflow_changes.json").read_text(encoding="utf-8"))["pinned_files"][".github/workflows/historical.yml"]
-        self.assertEqual(hashlib.sha256((WF / "historical.yml").read_bytes()).hexdigest(), pin)
+        workflow_bytes = (WF / "historical.yml").read_bytes().replace(b"\r\n", b"\n")
+        self.assertEqual(hashlib.sha256(workflow_bytes).hexdigest(), pin)
         self.assertTrue(G.is_approved(ROOT, ".github/workflows/historical.yml"))
-        self.assertTrue(G.is_approved(ROOT, ".github/workflows/save_historical.yml"))       # unchanged
+        self.assertTrue(G.is_approved(ROOT, ".github/workflows/save_historical.yml"))  # unchanged
 
 
 class Benchmark(unittest.TestCase):

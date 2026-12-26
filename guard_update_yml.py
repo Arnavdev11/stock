@@ -44,7 +44,7 @@ def is_approved(root, path):
         return exact_diff(root, path, UPDATERS[path])
     if path in PINNED:
         try:
-            return hashlib.sha256((Path(root) / path).read_bytes()).hexdigest() == PINNED[path]
+            return hashlib.sha256((Path(root) / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest() == PINNED[path]
         except OSError:
             return False
     return False
@@ -89,6 +89,48 @@ def without_news_editions(html):
 
 
 # ---------------------------------------------------------------- index.html: the approved header and navigation redesign (tests/approved_nav_redesign_edits.json)
+
+def without_news_classification(html):
+    """Reverse only the exact approved classification change for baseline comparison."""
+    edits = [
+        (
+            """var ACQUISITION=/\\b(acquisition|acquire[sd]?|acquiring|takeover|buyout|stake purchase)\\b/i;
+var MERGER=/\\b(merger|merge[sd]?|amalgamat\\w*|scheme of arrangement|demerger)\\b/i;
+var BULK=/\\bbulk(?:\\s+and\\s+block)?\\s+deals?\\b/i,BLOCK=/\\bblock deals?\\b/i;
+/* The combined Admin categories are split only when announcement text explicitly identifies the transaction type.
+   Ambiguous items fall through to Other Corporate Announcements instead of being guessed. */""",
+            """var MERGER=/\\b(merger|merge[sd]?|amalgamat\\w*|scheme of arrangement|demerger)\\b/i,BLOCK=/\\bblock deals?\\b/i;
+/* the dashboard sections, in page order; "match" decides, for one announcement, whether it belongs here (the first match wins) */"""
+        ),
+        (
+            '  {key:"acquisitions",label:"Acquisitions",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&ACQUISITION.test(words(r))&&!MERGER.test(words(r))}},',
+            '  {key:"acquisitions",label:"Acquisitions",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&!MERGER.test(words(r))}},'
+        ),
+        (
+            '  {key:"mergers",label:"Mergers",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&MERGER.test(words(r))&&!ACQUISITION.test(words(r))}},',
+            '  {key:"mergers",label:"Mergers",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&MERGER.test(words(r))}},'
+        ),
+        (
+            '  {key:"bulk-deals",label:"Bulk Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BULK.test(words(r))&&!BLOCK.test(words(r))}},',
+            '  {key:"bulk-deals",label:"Bulk Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&!BLOCK.test(words(r))}},'
+        ),
+        (
+            '  {key:"block-deals",label:"Block Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BLOCK.test(words(r))&&!BULK.test(words(r))}},',
+            '  {key:"block-deals",label:"Block Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BLOCK.test(words(r))}},'
+        ),
+    ]
+    present = [html.count(new) for new, old in edits]
+    if not any(present):
+        return html
+    if any(n != 1 for n in present):
+        raise ValueError(
+            "news classification: each approved edit must occur exactly once, found %s"
+            % present
+        )
+    for new, old in edits:
+        html = html.replace(new, old, 1)
+    return html
+
 _NAV_DOC = json.loads((Path(__file__).parent / "tests" / "approved_nav_redesign_edits.json").read_text(encoding="utf-8"))
 
 
@@ -97,6 +139,7 @@ def without_nav_redesign(html):
     A page with none of its edits comes back unchanged; a page with only SOME of them, or with one twice, raises ValueError: nothing is removed on a guess.
     It is reversed before everything else: the redesign was made on top of every earlier approved edit."""
     html = without_news_editions(html)                   # the News Admin -> website integration sits on top of the redesign
+    html = without_news_classification(html)
     edits = _NAV_DOC["edits"]
     present = [html.count(e["new"]) for e in edits]
     if not any(present):

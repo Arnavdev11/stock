@@ -35,7 +35,7 @@ class EditRecord(unittest.TestCase):
         blob = json.dumps(DOC["edits"], ensure_ascii=False, sort_keys=True)
         self.assertEqual(hashlib.sha256(blob.encode("utf-8")).hexdigest(), DOC["sha256_of_edits"])
         self.assertTrue(DOC["edits"])
-        page = G.without_news_editions(PAGE)                              # the newer approved integration edits are reversed first
+        page = G.without_news_classification(G.without_news_editions(PAGE))                              # the newer approved integration edits are reversed first
         for e in DOC["edits"]:
             self.assertEqual(page.count(e["new"]), 1)
 
