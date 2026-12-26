@@ -11,12 +11,12 @@
  "freshness_detail": {
   "label": "EOD as of 2026-12-24",
   "source_date": "2026-12-24",
-  "generated_at": "2026-12-25T15:02:58+05:30",
-  "expected_latest_trading_day": "2026-12-24",
-  "source_is_latest_trading_day": true,
+  "generated_at": "2026-12-26T14:37:31+05:30",
+  "expected_latest_trading_day": "2026-12-25",
+  "source_is_latest_trading_day": false,
   "note": "End-of-day candles: the last close, not real-time prices."
  },
- "generated_at": "2026-12-25T15:02:58+05:30",
+ "generated_at": "2026-12-26T14:37:31+05:30",
  "interval": "1day",
  "instrument": {
   "label": "SENSEX",
