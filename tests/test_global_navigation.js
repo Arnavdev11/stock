@@ -4,7 +4,7 @@
 const fs = require("fs"), cp = require("child_process"), assert = require("assert");
 const { legacy } = require("./legacy_5i.js");
 const ROOT = __dirname + "/..";
-const html = fs.readFileSync(ROOT + "/index.html", "utf8");
+const html = fs.readFileSync(ROOT + "/index.html", "utf8").replace(/\r\n/g, "\n");
 let checks = 0;
 const eq = (a, b, m) => { checks++; assert.deepStrictEqual(a, b, m); }, ok = (c, m) => { checks++; assert.ok(c, m); }, re = (s, r, m) => { checks++; assert.match(s, r, m); }, no = (s, r, m) => { checks++; assert.doesNotMatch(s, r, m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,7 +17,7 @@ const css = html.split("<style>")[1].split("</style>")[0];
 ok(navCode.length > 2000 && srchCode.length > 2000 && detailCode.length > 2000, "the navigation, search and Stock Detail code are found");
 
 // ---------- 1. the 5I layer is the ONLY change to the Phase 5H.6 page ----------
-let base = ""; try { base = cp.execSync("git show aa4ace1:index.html", { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }); } catch (e) { base = ""; }
+let base = ""; try { base = cp.execSync("git show aa4ace1:index.html", { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).replace(/\r\n/g, "\n"); } catch (e) { base = ""; }
 // The search module was changed on purpose after 5I (universe search, test_company_search.js pins it). It is compared on its own below; EVERYTHING ELSE is still compared byte for byte.
 const SRCHMOD = /<script type="module" id="stocklens-search">[\s\S]*?<\/script>\n/;
 if (base) {

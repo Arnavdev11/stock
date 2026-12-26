@@ -191,7 +191,13 @@ function boot(hash, { file = undefined, status = 200 } = {}) {
   no(html.replace(TAG + code + "</script>", ""), /news\.json/, "nothing else in the page reads the news file");
   // the repository's safety state is unchanged
   ok(!fs.existsSync(ROOT + "/news_trust.json"), "no news_trust.json in the repository");
-  for (const wf of ["update.yml", "market_data.yml"]) { const w = fs.readFileSync(ROOT + "/.github/workflows/" + wf, "utf8"); re(w, /NEWS_PUBLIC_DISPLAY_APPROVED: "false"/, wf + ": the display gate is still \"false\""); no(w, /NEWS_PUBLIC_DISPLAY_APPROVED: "true"/, wf + ": and never \"true\""); }
+  const updateWorkflow = fs.readFileSync(ROOT + "/.github/workflows/update.yml", "utf8");
+re(updateWorkflow, /NEWS_PUBLIC_DISPLAY_APPROVED: "false"/, "corporate news display gate remains closed");
+re(updateWorkflow, /if: hashFiles\('news_feed_trust\.json'\) != ''[\s\S]*?NEWS_PUBLIC_DISPLAY_APPROVED: "true"[\s\S]*?run: bash news_feed\/ci\/feed_step\.sh _site/, "update workflow enables only trusted signed editions");
+
+const marketWorkflow = fs.readFileSync(ROOT + "/.github/workflows/market_data.yml", "utf8");
+re(marketWorkflow, /NEWS_PUBLIC_DISPLAY_APPROVED: "false"/, "corporate news carry-forward gate remains closed");
+re(marketWorkflow, /if: hashFiles\('news_feed_trust\.json'\) != ''[\s\S]*?NEWS_PUBLIC_DISPLAY_APPROVED: "true"[\s\S]*?run: bash news_feed\/ci\/feed_step\.sh _site/, "market workflow enables only trusted signed editions");
   ok(!fs.existsSync(ROOT + "/out/news.json"), "no news file in the repository");
   console.log("News dashboard tests passed (" + checks + " checks)");
 })().catch((e) => { console.error(e); process.exit(1); });

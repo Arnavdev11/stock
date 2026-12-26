@@ -2756,20 +2756,23 @@ var CATS=["Financial Results","Orders and Contracts","Acquisitions and Mergers",
   "Management Changes","Capex and Expansion","Legal and Regulatory","Bulk and Block Deals","Government and Policy","Economy and Markets","Other Material Announcements"];
 var SOURCE_TYPES={corporate_announcements:["exchange_filing","company_release"],business_market_headlines:["government_regulator","media"]};
 var SYM=/^[A-Z0-9][A-Z0-9&\-]{0,19}$/,ID=/^n_[0-9a-f]{20}$/,DAY=/^\d{4}-\d{2}-\d{2}$/,STAMP=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30$/;
-var MERGER=/\b(merger|merge[sd]?|amalgamat\w*|scheme of arrangement|demerger)\b/i,BLOCK=/\bblock deals?\b/i;
-/* the dashboard sections, in page order; "match" decides, for one announcement, whether it belongs here (the first match wins) */
+var ACQUISITION=/\b(acquisition|acquire[sd]?|acquiring|takeover|buyout|stake purchase)\b/i;
+var MERGER=/\b(merger|merge[sd]?|amalgamat\w*|scheme of arrangement|demerger)\b/i;
+var BULK=/\bbulk(?:\s+and\s+block)?\s+deals?\b/i,BLOCK=/\bblock deals?\b/i;
+/* The combined Admin categories are split only when announcement text explicitly identifies the transaction type.
+   Ambiguous items fall through to Other Corporate Announcements instead of being guessed. */
 function hasCat(r,c){return r.categories.indexOf(c)>=0}
 function words(r){return r.headline+" "+r.summary}
 var SECTIONS=[
   {key:"order-wins",label:"Order Wins",match:function(r){return hasCat(r,"Orders and Contracts")}},
-  {key:"acquisitions",label:"Acquisitions",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&!MERGER.test(words(r))}},
-  {key:"mergers",label:"Mergers",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&MERGER.test(words(r))}},
+  {key:"acquisitions",label:"Acquisitions",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&ACQUISITION.test(words(r))&&!MERGER.test(words(r))}},
+  {key:"mergers",label:"Mergers",match:function(r){return hasCat(r,"Acquisitions and Mergers")&&MERGER.test(words(r))&&!ACQUISITION.test(words(r))}},
   {key:"expansion-capex",label:"Expansion & Capex",match:function(r){return hasCat(r,"Capex and Expansion")}},
   {key:"fundraising",label:"Fundraising",match:function(r){return hasCat(r,"Fundraising")}},
   {key:"management-changes",label:"Management Changes",match:function(r){return hasCat(r,"Management Changes")}},
   {key:"credit-ratings",label:"Credit Rating Changes",match:function(r){return hasCat(r,"Credit Ratings")}},
-  {key:"bulk-deals",label:"Bulk Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&!BLOCK.test(words(r))}},
-  {key:"block-deals",label:"Block Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BLOCK.test(words(r))}},
+  {key:"bulk-deals",label:"Bulk Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BULK.test(words(r))&&!BLOCK.test(words(r))}},
+  {key:"block-deals",label:"Block Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BLOCK.test(words(r))&&!BULK.test(words(r))}},
   {key:"insider-trading",label:"Insider Trading",match:function(r){return hasCat(r,"Insider and Promoter Transactions")}},
   {key:"other",label:"Other Corporate Announcements",match:function(){return true}}];
 function sectionKeyOf(r){for(var i=0;i<SECTIONS.length;i++)if(SECTIONS[i].match(r))return SECTIONS[i].key;return"other"}
