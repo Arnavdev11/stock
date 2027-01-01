@@ -60,6 +60,20 @@ class GrowthEventValidationTests(unittest.TestCase):
         errors = validate_growth_event(sample(event_type="misc"))
         self.assertTrue(any("event_type is not one" in e for e in errors))
 
+    def test_malformed_types_are_rejected_without_crashing(self):
+        for changes in (
+            {"event_type": []}, {"measure": []}, {"status": {}},
+            {"source_url": "https://?"},
+        ):
+            with self.subTest(changes=changes):
+                self.assertTrue(validate_growth_event(sample(**changes)))
+
+    def test_source_url_rejects_credentials_and_invalid_port(self):
+        for url in ("https://user:pass@example.com/a", "https://example.com:bad/a"):
+            with self.subTest(url=url):
+                errors = validate_growth_event(sample(source_url=url))
+                self.assertTrue(any("valid HTTPS URL" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
