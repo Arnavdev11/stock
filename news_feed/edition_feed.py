@@ -73,10 +73,10 @@ SECTION_OF = {
     "acquisitions": "acquisitions",
     "mergers-jvs": "mergers",
 }
-ACQUISITION_WORDS = re.compile(r"\\b(acquisition|acquire[sd]?|acquiring|takeover|takes over|buyout)\\b", re.I)
-MERGER_WORDS = re.compile(r"\\b(merger|merge[sd]?|amalgamat\\w*|demerger)\\b", re.I)
-BULK_WORDS = re.compile(r"\\bbulk deals?\\b", re.I)
-BLOCK_WORDS = re.compile(r"\\bblock deals?\\b", re.I)
+ACQUISITION_WORDS = re.compile(r"\b(acquisition|acquire[sd]?|acquiring|takeover|takes over|buyout)\b", re.I)
+MERGER_WORDS = re.compile(r"\b(merger|merge[sd]?|amalgamat\w*|demerger)\b", re.I)
+BULK_WORDS = re.compile(r"\bbulk deals?\b", re.I)
+BLOCK_WORDS = re.compile(r"\bblock deals?\b", re.I)
 
 
 def section_for(category, text):
