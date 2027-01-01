@@ -137,6 +137,36 @@ class AdminCategoryRouting(unittest.TestCase):
         self.assertEqual(F.section_for("mergers-jvs", "Merger announced"), "mergers")
 
 
+    def test_display_edition_uses_mapped_section_and_preserves_signed_text(self):
+        categories = [
+            ("financial-results", "Quarterly results announced", "other"),
+            ("orders-and-contracts", "Company receives a major order", "order-wins"),
+            ("acquisitions-and-mergers", "Company acquired a controlling stake", "acquisitions"),
+            ("acquisitions-and-mergers", "Company announces merger", "mergers"),
+            ("fundraising", "Company completes a QIP", "fundraising"),
+            ("dividends-and-corporate-actions", "Board recommends dividend", "other"),
+            ("insider-and-promoter-transactions", "Promoter share purchase disclosed", "insider-trading"),
+            ("credit-ratings", "Credit rating upgraded", "credit-ratings"),
+            ("management-changes", "New CEO appointed", "management-changes"),
+            ("capex-and-expansion", "New plant expansion announced", "expansion-capex"),
+            ("legal-and-regulatory", "Regulatory order received", "other"),
+            ("bulk-and-block-deals", "Bulk deal disclosed", "bulk-deals"),
+            ("bulk-and-block-deals", "Block deal disclosed", "block-deals"),
+            ("bulk-and-block-deals", "Bulk and block deal disclosed", "other"),
+            ("government-and-policy", "Government policy update", "other"),
+            ("economy-and-markets", "Inflation data released", "other"),
+            ("other-material-announcements", "Material announcement", "other"),
+        ]
+        env = {"payload": {"edition_date": "2026-12-18", "sequence": 1, "key_id": "k_0000000000000000",
+                           "signed_at": "2026-12-18T12:00:00+05:30",
+                           "items": [{"category": category, "position": n, "text": text}
+                                     for n, (category, text, _) in enumerate(categories, 1)]},
+               "payload_sha256": "0" * 64}
+        shown = F.display_edition(env, "signed edition")
+        self.assertEqual([item["section"] for item in shown["items"]], [expected for _, _, expected in categories])
+        self.assertEqual([item["text"] for item in shown["items"]], [text for _, text, _ in categories])
+
+
 class Tampering(unittest.TestCase):
     def setUp(self):
         self.t = load_trust_t(TRUST_A)
