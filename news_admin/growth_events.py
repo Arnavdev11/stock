@@ -42,7 +42,7 @@ REQUIRED = {
     "source_url", "source_date", "retrieved_on", "evidence_quote",
 }
 SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9&-]{0,19}$")
-URL_RE = re.compile(r"^https://[^\\s/]+(?:/[^\\s]*)?$", re.I)
+URL_RE = re.compile(r"^https://[^\s/]+(?:/[^\s]*)?$", re.I)
 
 
 def _date(value):
