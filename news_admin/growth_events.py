@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import math
 import re
+from urllib.parse import urlsplit
 
 EVENT_TYPES = {
     "order": "Orders / Contracts",
@@ -76,24 +77,42 @@ def validate_growth_event(event):
     if event["source_date"] is not None and not _date(event["source_date"]):
         errors.append("source_date must be null or YYYY-MM-DD")
     kind = event["event_type"]
-    if kind not in EVENT_TYPES:
+    if not isinstance(kind, str) or kind not in EVENT_TYPES:
         errors.append("event_type is not one of the six Growth Events types")
-    elif event["measure"] not in MEASURES_BY_TYPE[kind]:
-        errors.append("measure is not permitted for this event_type")
     measure = event["measure"]
-    if measure is not None and measure not in STATUSES_BY_MEASURE:
+    if measure is not None and not isinstance(measure, str):
+        errors.append("measure must be null or text")
+    elif isinstance(kind, str) and kind in MEASURES_BY_TYPE and measure not in MEASURES_BY_TYPE[kind]:
+        errors.append("measure is not permitted for this event_type")
+    if measure is not None and isinstance(measure, str) and measure not in STATUSES_BY_MEASURE:
         errors.append("measure is unknown")
-    elif measure in STATUSES_BY_MEASURE and event["status"] not in STATUSES_BY_MEASURE[measure]:
+    status = event["status"]
+    if status is not None and not isinstance(status, str):
+        errors.append("status must be null or text")
+    elif isinstance(measure, str) and measure in STATUSES_BY_MEASURE and status not in STATUSES_BY_MEASURE[measure]:
         errors.append("status is not permitted for this measure")
-    if event["status"] is not None and event["status"] not in {
-        "announced", "planned", "approved", "completed"
-    }:
+    if isinstance(status, str) and status not in {"announced", "planned", "approved", "completed"}:
         errors.append("status is not recognised")
     for field in ("title", "description", "source_name", "evidence_quote"):
         if not isinstance(event[field], str) or not event[field].strip():
             errors.append(field + " must be non-empty text")
-    if not isinstance(event["source_url"], str) or not URL_RE.fullmatch(event["source_url"]):
-        errors.append("source_url must be an HTTPS URL")
+    source_url = event["source_url"]
+    try:
+        parsed_url = urlsplit(source_url) if isinstance(source_url, str) else None
+        valid_url = bool(
+            parsed_url
+            and parsed_url.scheme.lower() == "https"
+            and parsed_url.hostname
+            and not parsed_url.username
+            and not parsed_url.password
+            and not any(ch.isspace() for ch in source_url)
+        )
+        if parsed_url:
+            parsed_url.port  # force validation of malformed ports
+    except ValueError:
+        valid_url = False
+    if not valid_url:
+        errors.append("source_url must be a valid HTTPS URL without credentials")
     if event["segment"] is not None and not isinstance(event["segment"], str):
         errors.append("segment must be null or text")
     value = event["value"]
