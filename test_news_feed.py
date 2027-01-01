@@ -100,6 +100,43 @@ class IndependentVerification(unittest.TestCase):
         self.assertTrue(any("<b>not bold</b>" in i["text"] for e in d["editions"] for i in e["items"]))  # kept as text; the page escapes it
 
 
+class AdminCategoryRouting(unittest.TestCase):
+    def test_all_14_admin_categories_map_to_existing_website_sections(self):
+        expected = {
+            "financial-results": "other",
+            "orders-and-contracts": "order-wins",
+            "acquisitions-and-mergers": "other",
+            "fundraising": "fundraising",
+            "dividends-and-corporate-actions": "other",
+            "insider-and-promoter-transactions": "insider-trading",
+            "credit-ratings": "credit-ratings",
+            "management-changes": "management-changes",
+            "capex-and-expansion": "expansion-capex",
+            "legal-and-regulatory": "other",
+            "bulk-and-block-deals": "other",
+            "government-and-policy": "other",
+            "economy-and-markets": "other",
+            "other-material-announcements": "other",
+        }
+        self.assertEqual({key: F.section_for(key, "General corporate announcement") for key in expected}, expected)
+
+    def test_acquisition_and_merger_are_split_only_when_unambiguous(self):
+        self.assertEqual(F.section_for("acquisitions-and-mergers", "Company acquired a controlling stake"), "acquisitions")
+        self.assertEqual(F.section_for("acquisitions-and-mergers", "Company announces merger"), "mergers")
+        self.assertEqual(F.section_for("acquisitions-and-mergers", "Acquisition and merger proposal"), "other")
+        self.assertEqual(F.section_for("acquisitions-and-mergers", "Material corporate update"), "other")
+
+    def test_bulk_and_block_remain_separate_and_mixed_items_go_to_other(self):
+        self.assertEqual(F.section_for("bulk-and-block-deals", "Bulk deal disclosed"), "bulk-deals")
+        self.assertEqual(F.section_for("bulk-and-block-deals", "Block deal disclosed"), "block-deals")
+        self.assertEqual(F.section_for("bulk-and-block-deals", "Bulk and block deal disclosed"), "other")
+        self.assertEqual(F.section_for("bulk-and-block-deals", "Shares traded between investors"), "other")
+
+    def test_legacy_signed_category_keys_remain_supported(self):
+        self.assertEqual(F.section_for("order-wins", "Order received"), "order-wins")
+        self.assertEqual(F.section_for("mergers-jvs", "Merger announced"), "mergers")
+
+
 class Tampering(unittest.TestCase):
     def setUp(self):
         self.t = load_trust_t(TRUST_A)
