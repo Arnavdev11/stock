@@ -17,7 +17,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.join(ROOT, "news_admin")
-CORE = {"__init__.py", "categories.py", "duplicates.py", "parsing.py", "process.py", "rights.py", "schema.py", "symbols.py", "text.py", "xlsx.py"}
+CORE = {"__init__.py", "categories.py", "duplicates.py", "growth_events.py", "parsing.py", "process.py", "rights.py", "schema.py", "symbols.py", "text.py", "xlsx.py"}
 APP = {"vault.py", "store.py", "web.py", "pages.py", "__main__.py"}
 BUILD = {"publication.py"}                       # website-side check of signed publications (development prototype, not wired)
 APP_ALLOWED = {
