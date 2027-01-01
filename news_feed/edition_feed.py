@@ -49,9 +49,53 @@ MAX_TEXT = 1000
 MAX_FUTURE = dt.timedelta(minutes=10)
 MAX_DAYS_AHEAD = 1
 MAX_KEYS = 4
-# Phase 1 category key -> the website's news section key (index.html, module stocklens-announcements)
-SECTION_OF = {"order-wins": "order-wins", "acquisitions": "acquisitions", "mergers-jvs": "mergers", "fundraising": "fundraising",
-              "management-changes": "management-changes", "credit-ratings": "credit-ratings"}
+# Admin category key -> the website's existing section key.
+# The 14 detailed Admin categories remain unchanged in the encrypted vault and signed record.
+# Categories without a dedicated website section are deliberately grouped under "other".
+# Legacy Phase 1 keys remain accepted for already-signed editions.
+SECTION_OF = {
+    "financial-results": "other",
+    "orders-and-contracts": "order-wins",
+    "acquisitions-and-mergers": "other",  # classified from signed text by section_for()
+    "fundraising": "fundraising",
+    "dividends-and-corporate-actions": "other",
+    "insider-and-promoter-transactions": "insider-trading",
+    "credit-ratings": "credit-ratings",
+    "management-changes": "management-changes",
+    "capex-and-expansion": "expansion-capex",
+    "legal-and-regulatory": "other",
+    "bulk-and-block-deals": "other",  # classified from signed text by section_for()
+    "government-and-policy": "other",
+    "economy-and-markets": "other",
+    "other-material-announcements": "other",
+    # Existing Phase 1 signed keys (backward compatibility).
+    "order-wins": "order-wins",
+    "acquisitions": "acquisitions",
+    "mergers-jvs": "mergers",
+}
+ACQUISITION_WORDS = re.compile(r"\b(acquisition|acquire[sd]?|acquiring|takeover|takes over|buyout)\b", re.I)
+MERGER_WORDS = re.compile(r"\b(merger|merge[sd]?|amalgamat\w*|demerger)\b", re.I)
+BULK_WORDS = re.compile(r"\bbulk\b", re.I)
+BLOCK_WORDS = re.compile(r"\bblock\b", re.I)
+
+
+def section_for(category, text):
+    """Map a detailed Admin category to one existing website section without guessing ambiguous cases."""
+    section = SECTION_OF[category]
+    text = text if isinstance(text, str) else ""
+    if category == "acquisitions-and-mergers":
+        acquisition = bool(ACQUISITION_WORDS.search(text))
+        merger = bool(MERGER_WORDS.search(text))
+        if acquisition != merger:
+            return "acquisitions" if acquisition else "mergers"
+        return "other"
+    if category == "bulk-and-block-deals":
+        bulk = bool(BULK_WORDS.search(text))
+        block = bool(BLOCK_WORDS.search(text))
+        if bulk != block:
+            return "bulk-deals" if bulk else "block-deals"
+        return "other"
+    return section
 
 TOP_KEYS = {"format", "payload", "payload_sha256", "signature", "version"}
 PAYLOAD_KEYS = {"action", "audience", "document_sha256", "edition_date", "items", "key_id", "sequence", "signed_at"}
@@ -329,7 +373,7 @@ def display_edition(env, text):
     pl = env["payload"]
     return {"edition_date": pl["edition_date"], "sequence": pl["sequence"], "payload_sha256": env["payload_sha256"], "key_id": pl["key_id"],
             "signed_at": pl["signed_at"], "signed_edition": text,
-            "items": [{"section": SECTION_OF[it["category"]], "position": it["position"], "text": it["text"]} for it in pl["items"]]}
+            "items": [{"section": section_for(it["category"], it["text"]), "position": it["position"], "text": it["text"]} for it in pl["items"]]}
 
 
 # ------------------------------------------------------------------------------------------------ the previous snapshot

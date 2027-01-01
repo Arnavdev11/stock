@@ -100,6 +100,73 @@ class IndependentVerification(unittest.TestCase):
         self.assertTrue(any("<b>not bold</b>" in i["text"] for e in d["editions"] for i in e["items"]))  # kept as text; the page escapes it
 
 
+class AdminCategoryRouting(unittest.TestCase):
+    def test_all_14_admin_categories_map_to_existing_website_sections(self):
+        expected = {
+            "financial-results": "other",
+            "orders-and-contracts": "order-wins",
+            "acquisitions-and-mergers": "other",
+            "fundraising": "fundraising",
+            "dividends-and-corporate-actions": "other",
+            "insider-and-promoter-transactions": "insider-trading",
+            "credit-ratings": "credit-ratings",
+            "management-changes": "management-changes",
+            "capex-and-expansion": "expansion-capex",
+            "legal-and-regulatory": "other",
+            "bulk-and-block-deals": "other",
+            "government-and-policy": "other",
+            "economy-and-markets": "other",
+            "other-material-announcements": "other",
+        }
+        self.assertEqual({key: F.section_for(key, "General corporate announcement") for key in expected}, expected)
+
+    def test_acquisition_and_merger_are_split_only_when_unambiguous(self):
+        self.assertEqual(F.section_for("acquisitions-and-mergers", "Company acquired a controlling stake"), "acquisitions")
+        self.assertEqual(F.section_for("acquisitions-and-mergers", "Company announces merger"), "mergers")
+        self.assertEqual(F.section_for("acquisitions-and-mergers", "Acquisition and merger proposal"), "other")
+        self.assertEqual(F.section_for("acquisitions-and-mergers", "Material corporate update"), "other")
+
+    def test_bulk_and_block_remain_separate_and_mixed_items_go_to_other(self):
+        self.assertEqual(F.section_for("bulk-and-block-deals", "Bulk deal disclosed"), "bulk-deals")
+        self.assertEqual(F.section_for("bulk-and-block-deals", "Block deal disclosed"), "block-deals")
+        self.assertEqual(F.section_for("bulk-and-block-deals", "Bulk and block deal disclosed"), "other")
+        self.assertEqual(F.section_for("bulk-and-block-deals", "Shares traded between investors"), "other")
+
+    def test_legacy_signed_category_keys_remain_supported(self):
+        self.assertEqual(F.section_for("order-wins", "Order received"), "order-wins")
+        self.assertEqual(F.section_for("mergers-jvs", "Merger announced"), "mergers")
+
+
+    def test_display_edition_uses_mapped_section_and_preserves_signed_text(self):
+        categories = [
+            ("financial-results", "Quarterly results announced", "other"),
+            ("orders-and-contracts", "Company receives a major order", "order-wins"),
+            ("acquisitions-and-mergers", "Company acquired a controlling stake", "acquisitions"),
+            ("acquisitions-and-mergers", "Company announces merger", "mergers"),
+            ("fundraising", "Company completes a QIP", "fundraising"),
+            ("dividends-and-corporate-actions", "Board recommends dividend", "other"),
+            ("insider-and-promoter-transactions", "Promoter share purchase disclosed", "insider-trading"),
+            ("credit-ratings", "Credit rating upgraded", "credit-ratings"),
+            ("management-changes", "New CEO appointed", "management-changes"),
+            ("capex-and-expansion", "New plant expansion announced", "expansion-capex"),
+            ("legal-and-regulatory", "Regulatory order received", "other"),
+            ("bulk-and-block-deals", "Bulk deal disclosed", "bulk-deals"),
+            ("bulk-and-block-deals", "Block deal disclosed", "block-deals"),
+            ("bulk-and-block-deals", "Bulk and block deal disclosed", "other"),
+            ("government-and-policy", "Government policy update", "other"),
+            ("economy-and-markets", "Inflation data released", "other"),
+            ("other-material-announcements", "Material announcement", "other"),
+        ]
+        env = {"payload": {"edition_date": "2026-12-18", "sequence": 1, "key_id": "k_0000000000000000",
+                           "signed_at": "2026-12-18T12:00:00+05:30",
+                           "items": [{"category": category, "position": n, "text": text}
+                                     for n, (category, text, _) in enumerate(categories, 1)]},
+               "payload_sha256": "0" * 64}
+        shown = F.display_edition(env, "signed edition")
+        self.assertEqual([item["section"] for item in shown["items"]], [expected for _, _, expected in categories])
+        self.assertEqual([item["text"] for item in shown["items"]], [text for _, text, _ in categories])
+
+
 class Tampering(unittest.TestCase):
     def setUp(self):
         self.t = load_trust_t(TRUST_A)
