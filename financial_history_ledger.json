@@ -179655,15 +179655,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-09"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-09"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-27",
-     "last_confirmed": "2026-12-09",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -179699,15 +179699,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-09"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-09"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-27",
-     "last_confirmed": "2026-12-09",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -179745,15 +179745,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-09"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-09"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-27",
-     "last_confirmed": "2026-12-09",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -179789,29 +179789,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-09"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-09"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-27",
-     "last_confirmed": "2026-12-09",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-09",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-09",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -187805,6 +187807,59 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 6.81,
+      "profit_before_tax": 2.7,
+      "profit_after_tax": 2.7,
+      "eps_basic": 0.92,
+      "eps_diluted": 0.92,
+      "operating_cash_flow": 0.74,
+      "investing_cash_flow": 1.4,
+      "financing_cash_flow": -0.72,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 3.15,
+       "Total Expenses": 4.11,
+       "Tax": 0.0
+      }
+     }
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -187848,6 +187903,61 @@
      },
      "first_seen": "2026-10-27",
      "last_confirmed": "2026-12-09",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 3.09,
+       "Total Expenses": 3.14,
+       "Tax": 0.02
+      }
+     }
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 7.19,
+      "profit_before_tax": 3.86,
+      "profit_after_tax": 3.84,
+      "eps_basic": 1.3,
+      "eps_diluted": 1.3,
+      "operating_cash_flow": -3.64,
+      "investing_cash_flow": 1.65,
+      "financing_cash_flow": -0.73,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_net_profit_equals_pat"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": false
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -187911,6 +188021,59 @@
      }
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 2.09,
+      "profit_before_tax": 0.88,
+      "profit_after_tax": 0.88,
+      "eps_basic": 0.3,
+      "eps_diluted": 0.3,
+      "operating_cash_flow": -0.05,
+      "investing_cash_flow": 0.21,
+      "financing_cash_flow": -0.02,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.77,
+       "Total Expenses": 1.14,
+       "Tax": 0.0
+      }
+     }
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -187960,6 +188123,59 @@
        "Other Income": 1.16,
        "Total Expenses": 2.55,
        "Tax": 0.17
+      }
+     }
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 1.53,
+      "profit_before_tax": 0.02,
+      "profit_after_tax": 0.02,
+      "eps_basic": 0.01,
+      "eps_diluted": 0.01,
+      "operating_cash_flow": 0.52,
+      "investing_cash_flow": 0.17,
+      "financing_cash_flow": -0.02,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.67,
+       "Total Expenses": 1.11,
+       "Tax": 0.0
       }
      }
     },
@@ -188020,14 +188236,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-09",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-09",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -218905,6 +219123,53 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "consolidated",
+     "values": {
+      "revenue": 683.01,
+      "total_revenue": 699.44,
+      "profit_before_tax": 16.76,
+      "profit_after_tax": 12.81,
+      "eps_basic": 0.08,
+      "eps_diluted": 0.08,
+      "operating_cash_flow": null,
+      "investing_cash_flow": null,
+      "financing_cash_flow": null,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "operating_cash_flow",
+      "investing_cash_flow",
+      "financing_cash_flow"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_revenue_equals_total_revenue"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": false,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": null
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -218937,7 +219202,7 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-10"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
@@ -218945,7 +219210,7 @@
       }
      },
      "first_seen": "2026-10-29",
-     "last_confirmed": "2026-12-10",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -218981,7 +219246,7 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-10"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
@@ -218989,7 +219254,7 @@
       }
      },
      "first_seen": "2026-10-29",
-     "last_confirmed": "2026-12-10",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -219025,7 +219290,7 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-10"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
@@ -219033,7 +219298,7 @@
       }
      },
      "first_seen": "2026-10-29",
-     "last_confirmed": "2026-12-10",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -219084,7 +219349,7 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-10",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
      "error": null
     },
@@ -228197,6 +228462,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 5784.27,
+      "total_revenue": 5820.59,
+      "profit_before_tax": 191.58,
+      "profit_after_tax": 129.95,
+      "eps_basic": 1.42,
+      "eps_diluted": 1.42,
+      "operating_cash_flow": 357.97,
+      "investing_cash_flow": -241.88,
+      "financing_cash_flow": -208.9,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -228238,6 +228547,50 @@
      },
      "first_seen": "2026-10-29",
      "last_confirmed": "2026-12-11",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 6350.8,
+      "total_revenue": 6418.46,
+      "profit_before_tax": 777.99,
+      "profit_after_tax": 557.88,
+      "eps_basic": 6.25,
+      "eps_diluted": 6.18,
+      "operating_cash_flow": 311.28,
+      "investing_cash_flow": -352.21,
+      "financing_cash_flow": 88.0,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -228285,6 +228638,50 @@
      "revisions": []
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 6413.78,
+      "total_revenue": 6628.87,
+      "profit_before_tax": 963.21,
+      "profit_after_tax": 879.56,
+      "eps_basic": 55.89,
+      "eps_diluted": 52.39,
+      "operating_cash_flow": 838.72,
+      "investing_cash_flow": -398.22,
+      "financing_cash_flow": -416.31,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -228328,6 +228725,50 @@
      },
      "first_seen": "2026-10-29",
      "last_confirmed": "2026-12-11",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 6125.07,
+      "total_revenue": 6160.56,
+      "profit_before_tax": 104.92,
+      "profit_after_tax": 57.82,
+      "eps_basic": 4.49,
+      "eps_diluted": 4.11,
+      "operating_cash_flow": 320.91,
+      "investing_cash_flow": -118.58,
+      "financing_cash_flow": -192.07,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -228378,14 +228819,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-11",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-11",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -240398,6 +240841,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 2944.29,
+      "total_revenue": 3011.85,
+      "profit_before_tax": 451.19,
+      "profit_after_tax": 333.19,
+      "eps_basic": 9.07,
+      "eps_diluted": 9.07,
+      "operating_cash_flow": 412.13,
+      "investing_cash_flow": -276.95,
+      "financing_cash_flow": -159.77,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -240439,6 +240926,50 @@
      },
      "first_seen": "2026-10-30",
      "last_confirmed": "2026-12-11",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 2843.92,
+      "total_revenue": 2899.39,
+      "profit_before_tax": 489.55,
+      "profit_after_tax": 371.17,
+      "eps_basic": 10.11,
+      "eps_diluted": 10.11,
+      "operating_cash_flow": 311.51,
+      "investing_cash_flow": -161.2,
+      "financing_cash_flow": -157.47,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -240486,6 +241017,50 @@
      "revisions": []
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 2754.03,
+      "total_revenue": 2807.7,
+      "profit_before_tax": 478.92,
+      "profit_after_tax": 369.89,
+      "eps_basic": 10.07,
+      "eps_diluted": 10.07,
+      "operating_cash_flow": 458.01,
+      "investing_cash_flow": -344.39,
+      "financing_cash_flow": -134.81,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -240527,6 +241102,50 @@
      },
      "first_seen": "2026-10-30",
      "last_confirmed": "2026-12-11",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 2481.95,
+      "total_revenue": 2521.43,
+      "profit_before_tax": 298.96,
+      "profit_after_tax": 239.52,
+      "eps_basic": 6.52,
+      "eps_diluted": 6.52,
+      "operating_cash_flow": 328.83,
+      "investing_cash_flow": -48.27,
+      "financing_cash_flow": -250.68,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -240577,14 +241196,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-11",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-11",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -242853,15 +243474,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-11"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-11"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-30",
-     "last_confirmed": "2026-12-11",
+     "last_confirmed": "2027-01-01",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -242906,15 +243527,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-11"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-11"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-30",
-     "last_confirmed": "2026-12-11",
+     "last_confirmed": "2027-01-01",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -242959,15 +243580,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-11"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-11"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-30",
-     "last_confirmed": "2026-12-11",
+     "last_confirmed": "2027-01-01",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -243012,15 +243633,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-11"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-11"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-30",
-     "last_confirmed": "2026-12-11",
+     "last_confirmed": "2027-01-01",
      "revisions": [],
      "other_lines": {
       "income": {
@@ -243034,14 +243655,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-11",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-11",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -261423,15 +262046,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-12"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-12"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-31",
-     "last_confirmed": "2026-12-12",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -261471,15 +262094,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-12"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-12"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-31",
-     "last_confirmed": "2026-12-12",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -261519,15 +262142,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-12"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-12"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-31",
-     "last_confirmed": "2026-12-12",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -261567,29 +262190,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-12"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-12"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-10-31",
-     "last_confirmed": "2026-12-12",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-12",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-12",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -270266,6 +270891,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 104.31,
+      "total_revenue": 104.41,
+      "profit_before_tax": 5.82,
+      "profit_after_tax": 4.39,
+      "eps_basic": 0.88,
+      "eps_diluted": 0.88,
+      "operating_cash_flow": -11.62,
+      "investing_cash_flow": -4.94,
+      "financing_cash_flow": 16.5,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -270307,6 +270976,50 @@
      },
      "first_seen": "2026-11-02",
      "last_confirmed": "2026-12-15",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 87.82,
+      "total_revenue": 88.01,
+      "profit_before_tax": 13.92,
+      "profit_after_tax": 10.58,
+      "eps_basic": 5.07,
+      "eps_diluted": 5.07,
+      "operating_cash_flow": -23.53,
+      "investing_cash_flow": 3.44,
+      "financing_cash_flow": 19.61,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -270354,19 +271067,111 @@
      "first_seen": "2026-11-02",
      "last_confirmed": "2026-12-15",
      "revisions": []
+    },
+    {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 201.93,
+      "total_revenue": 202.08,
+      "profit_before_tax": 13.0,
+      "profit_after_tax": 9.48,
+      "eps_basic": 4.54,
+      "eps_diluted": 4.54,
+      "operating_cash_flow": -8.63,
+      "investing_cash_flow": -8.14,
+      "financing_cash_flow": 16.82,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_revenue_equals_total_revenue"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": false,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 60.88,
+      "total_revenue": 60.91,
+      "profit_before_tax": 0.55,
+      "profit_after_tax": 0.4,
+      "eps_basic": 0.19,
+      "eps_diluted": 0.19,
+      "operating_cash_flow": 5.26,
+      "investing_cash_flow": -1.1,
+      "financing_cash_flow": -4.73,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-15",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-15",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -270411,15 +271216,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-15"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-15"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-02",
-     "last_confirmed": "2026-12-15",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -270455,15 +271260,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-15"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-15"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-02",
-     "last_confirmed": "2026-12-15",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -270499,15 +271304,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-15"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-15"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-02",
-     "last_confirmed": "2026-12-15",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -270543,29 +271348,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-15"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-15"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-02",
-     "last_confirmed": "2026-12-15",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-15",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-15",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -299172,6 +299979,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 412.93,
+      "total_revenue": 484.59,
+      "profit_before_tax": 57.09,
+      "profit_after_tax": 44.29,
+      "eps_basic": 18.17,
+      "eps_diluted": 17.3,
+      "operating_cash_flow": -105.11,
+      "investing_cash_flow": 125.93,
+      "financing_cash_flow": -20.89,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -299213,6 +300064,50 @@
      },
      "first_seen": "2026-11-04",
      "last_confirmed": "2026-12-16",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 447.76,
+      "total_revenue": 449.64,
+      "profit_before_tax": 7.58,
+      "profit_after_tax": 4.52,
+      "eps_basic": 1.91,
+      "eps_diluted": 1.91,
+      "operating_cash_flow": 19.24,
+      "investing_cash_flow": -3.95,
+      "financing_cash_flow": -15.19,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -299260,6 +300155,50 @@
      "revisions": []
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 436.93,
+      "total_revenue": 446.32,
+      "profit_before_tax": 8.82,
+      "profit_after_tax": 7.12,
+      "eps_basic": 14.27,
+      "eps_diluted": 14.27,
+      "operating_cash_flow": 20.34,
+      "investing_cash_flow": 0.68,
+      "financing_cash_flow": -20.96,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -299301,6 +300240,50 @@
      },
      "first_seen": "2026-11-04",
      "last_confirmed": "2026-12-16",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 467.4,
+      "total_revenue": 470.87,
+      "profit_before_tax": 11.49,
+      "profit_after_tax": 9.75,
+      "eps_basic": 19.92,
+      "eps_diluted": 19.01,
+      "operating_cash_flow": -30.02,
+      "investing_cash_flow": -7.13,
+      "financing_cash_flow": 35.86,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -299351,14 +300334,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-16",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-16",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -307753,6 +308738,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 592.1,
+      "total_revenue": 602.95,
+      "profit_before_tax": 63.8,
+      "profit_after_tax": 47.42,
+      "eps_basic": 7.26,
+      "eps_diluted": 7.25,
+      "operating_cash_flow": 132.34,
+      "investing_cash_flow": -35.39,
+      "financing_cash_flow": -89.73,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -307794,6 +308823,50 @@
      },
      "first_seen": "2026-11-04",
      "last_confirmed": "2026-12-16",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 618.18,
+      "total_revenue": 624.26,
+      "profit_before_tax": 91.83,
+      "profit_after_tax": 68.41,
+      "eps_basic": 10.54,
+      "eps_diluted": 10.52,
+      "operating_cash_flow": 159.12,
+      "investing_cash_flow": -19.7,
+      "financing_cash_flow": -95.83,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -307841,6 +308914,50 @@
      "revisions": []
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 567.33,
+      "total_revenue": 571.94,
+      "profit_before_tax": 78.86,
+      "profit_after_tax": 59.16,
+      "eps_basic": 9.2,
+      "eps_diluted": 9.19,
+      "operating_cash_flow": 56.26,
+      "investing_cash_flow": -34.56,
+      "financing_cash_flow": -27.77,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -307882,6 +308999,50 @@
      },
      "first_seen": "2026-11-04",
      "last_confirmed": "2026-12-16",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 498.18,
+      "total_revenue": 511.32,
+      "profit_before_tax": 103.75,
+      "profit_after_tax": 77.45,
+      "eps_basic": 12.05,
+      "eps_diluted": 12.05,
+      "operating_cash_flow": 74.52,
+      "investing_cash_flow": -21.21,
+      "financing_cash_flow": -81.8,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -307932,14 +309093,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-16",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-16",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -315523,6 +316686,59 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 19.86,
+      "profit_before_tax": 16.7,
+      "profit_after_tax": 12.43,
+      "eps_basic": 42.06,
+      "eps_diluted": 42.06,
+      "operating_cash_flow": 6.01,
+      "investing_cash_flow": -5.22,
+      "financing_cash_flow": -0.15,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.0,
+       "Total Expenses": 3.16,
+       "Tax": 4.27
+      }
+     }
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -315572,6 +316788,165 @@
        "Other Income": 0.06,
        "Total Expenses": 3.13,
        "Tax": 2.37
+      }
+     }
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 13.99,
+      "profit_before_tax": 10.86,
+      "profit_after_tax": 8.49,
+      "eps_basic": 28.72,
+      "eps_diluted": 28.72,
+      "operating_cash_flow": 4.97,
+      "investing_cash_flow": -4.75,
+      "financing_cash_flow": -0.12,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.06,
+       "Total Expenses": 3.13,
+       "Tax": 2.37
+      }
+     }
+    },
+    {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 17.09,
+      "profit_before_tax": 14.63,
+      "profit_after_tax": 11.05,
+      "eps_basic": 44.98,
+      "eps_diluted": 44.98,
+      "operating_cash_flow": 7.16,
+      "investing_cash_flow": -7.05,
+      "financing_cash_flow": -0.1,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.01,
+       "Total Expenses": 2.46,
+       "Tax": 3.58
+      }
+     }
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 10.16,
+      "profit_before_tax": 7.88,
+      "profit_after_tax": 5.27,
+      "eps_basic": 21.46,
+      "eps_diluted": 21.46,
+      "operating_cash_flow": 5.74,
+      "investing_cash_flow": -11.82,
+      "financing_cash_flow": 0.0,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.01,
+       "Total Expenses": 2.28,
+       "Tax": 2.61
       }
      }
     },
@@ -315696,14 +317071,16 @@
    },
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-17",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-17",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -319954,6 +321331,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 0.0,
+      "total_revenue": 0.2,
+      "profit_before_tax": -5.28,
+      "profit_after_tax": -5.28,
+      "eps_basic": -0.79,
+      "eps_diluted": -0.79,
+      "operating_cash_flow": -0.09,
+      "investing_cash_flow": -0.33,
+      "financing_cash_flow": 0.34,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -319995,6 +321416,50 @@
      },
      "first_seen": "2026-11-05",
      "last_confirmed": "2026-12-17",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 0.0,
+      "total_revenue": 0.56,
+      "profit_before_tax": 3.94,
+      "profit_after_tax": 3.94,
+      "eps_basic": 0.59,
+      "eps_diluted": 0.59,
+      "operating_cash_flow": -0.43,
+      "investing_cash_flow": 0.32,
+      "financing_cash_flow": 0.16,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -320042,6 +321507,50 @@
      "revisions": []
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 0.0,
+      "total_revenue": 0.0,
+      "profit_before_tax": -12.45,
+      "profit_after_tax": -12.45,
+      "eps_basic": -1.86,
+      "eps_diluted": -1.86,
+      "operating_cash_flow": -1.07,
+      "investing_cash_flow": 0.0,
+      "financing_cash_flow": 1.07,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -320083,6 +321592,50 @@
      },
      "first_seen": "2026-11-05",
      "last_confirmed": "2026-12-17",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 0.0,
+      "total_revenue": 0.0,
+      "profit_before_tax": -17.24,
+      "profit_after_tax": -17.31,
+      "eps_basic": -2.59,
+      "eps_diluted": -2.59,
+      "operating_cash_flow": -1.08,
+      "investing_cash_flow": 0.0,
+      "financing_cash_flow": 0.99,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -320133,14 +321686,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-17",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-17",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -332798,6 +334353,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 476.92,
+      "total_revenue": 482.46,
+      "profit_before_tax": 20.72,
+      "profit_after_tax": 15.38,
+      "eps_basic": 4.7,
+      "eps_diluted": 4.7,
+      "operating_cash_flow": -7.09,
+      "investing_cash_flow": -11.23,
+      "financing_cash_flow": 36.28,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -332845,6 +334444,50 @@
      "revisions": []
     },
     {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 490.14,
+      "total_revenue": 494.06,
+      "profit_before_tax": 29.17,
+      "profit_after_tax": 21.65,
+      "eps_basic": 6.79,
+      "eps_diluted": 6.79,
+      "operating_cash_flow": 32.64,
+      "investing_cash_flow": -44.23,
+      "financing_cash_flow": 4.9,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2024,
      "period": "Mar 2024",
      "period_end": "2024-03-31",
@@ -332886,6 +334529,50 @@
      },
      "first_seen": "2026-11-06",
      "last_confirmed": "2026-12-18",
+     "revisions": []
+    },
+    {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 410.5,
+      "total_revenue": 421.32,
+      "profit_before_tax": 13.51,
+      "profit_after_tax": 10.03,
+      "eps_basic": 3.15,
+      "eps_diluted": 3.15,
+      "operating_cash_flow": 38.84,
+      "investing_cash_flow": -49.96,
+      "financing_cash_flow": 15.83,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "not_checked",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": null
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -332931,19 +334618,65 @@
      "first_seen": "2026-11-06",
      "last_confirmed": "2026-12-18",
      "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 109.76,
+      "total_revenue": 131.95,
+      "profit_before_tax": 33.6,
+      "profit_after_tax": 22.3,
+      "eps_basic": 1966.64,
+      "eps_diluted": 1966.64,
+      "operating_cash_flow": 36.4,
+      "investing_cash_flow": -0.07,
+      "financing_cash_flow": -18.23,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "not_checked",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": null
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-18",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-18",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -360862,6 +362595,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 1232.59,
+      "total_revenue": 1237.85,
+      "profit_before_tax": 111.9,
+      "profit_after_tax": 83.12,
+      "eps_basic": 14.33,
+      "eps_diluted": 14.33,
+      "operating_cash_flow": 49.47,
+      "investing_cash_flow": -38.43,
+      "financing_cash_flow": 0.14,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -360903,6 +362680,50 @@
      },
      "first_seen": "2026-11-09",
      "last_confirmed": "2026-12-22",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 1012.49,
+      "total_revenue": 1015.59,
+      "profit_before_tax": 59.29,
+      "profit_after_tax": 43.57,
+      "eps_basic": 7.51,
+      "eps_diluted": 7.51,
+      "operating_cash_flow": 22.36,
+      "investing_cash_flow": -22.57,
+      "financing_cash_flow": 10.23,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -360952,6 +362773,52 @@
      "revisions": []
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 876.57,
+      "total_revenue": 887.56,
+      "profit_before_tax": 33.52,
+      "profit_after_tax": 18.14,
+      "eps_basic": 3.13,
+      "eps_diluted": 3.13,
+      "operating_cash_flow": 115.62,
+      "investing_cash_flow": -17.91,
+      "financing_cash_flow": -115.11,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_revenue_equals_total_revenue"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": false,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -360994,19 +362861,65 @@
      "first_seen": "2026-11-09",
      "last_confirmed": "2026-12-22",
      "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 930.08,
+      "total_revenue": 932.59,
+      "profit_before_tax": 58.27,
+      "profit_after_tax": 48.59,
+      "eps_basic": 8.38,
+      "eps_diluted": 8.38,
+      "operating_cash_flow": 29.03,
+      "investing_cash_flow": -52.27,
+      "financing_cash_flow": 11.41,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "not_checked",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": null
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-22",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-22",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -371658,15 +373571,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-23"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-23"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-10",
-     "last_confirmed": "2026-12-23",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -371702,15 +373615,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-23"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-23"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-10",
-     "last_confirmed": "2026-12-23",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -371746,15 +373659,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-23"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-23"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-10",
-     "last_confirmed": "2026-12-23",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -371790,29 +373703,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-23"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-23"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-10",
-     "last_confirmed": "2026-12-23",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-23",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-23",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -389482,6 +391397,59 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 7.49,
+      "profit_before_tax": 4.24,
+      "profit_after_tax": 2.69,
+      "eps_basic": 2.28,
+      "eps_diluted": 2.28,
+      "operating_cash_flow": -6.99,
+      "investing_cash_flow": 5.4,
+      "financing_cash_flow": 0.92,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 2.22,
+       "Total Expenses": 3.25,
+       "Tax": 1.55
+      }
+     }
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -389531,6 +391499,59 @@
        "Other Income": 5.0,
        "Total Expenses": 109.64,
        "Tax": 7.55
+      }
+     }
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 8.8,
+      "profit_before_tax": 6.65,
+      "profit_after_tax": 5.12,
+      "eps_basic": 3.75,
+      "eps_diluted": 3.75,
+      "operating_cash_flow": -2.67,
+      "investing_cash_flow": 2.75,
+      "financing_cash_flow": -0.4,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.05,
+       "Total Expenses": 2.15,
+       "Tax": 1.52
       }
      }
     },
@@ -389588,6 +391609,59 @@
      }
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 12.37,
+      "profit_before_tax": 9.67,
+      "profit_after_tax": 7.62,
+      "eps_basic": 6.26,
+      "eps_diluted": 6.26,
+      "operating_cash_flow": -1.48,
+      "investing_cash_flow": 3.01,
+      "financing_cash_flow": 0.0,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 2.8,
+       "Total Expenses": 2.71,
+       "Tax": 2.05
+      }
+     }
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -389637,6 +391711,59 @@
        "Other Income": 6.28,
        "Total Expenses": 82.48,
        "Tax": 3.2
+      }
+     }
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 8.75,
+      "profit_before_tax": 6.16,
+      "profit_after_tax": 5.03,
+      "eps_basic": 3.89,
+      "eps_diluted": 3.89,
+      "operating_cash_flow": -3.81,
+      "investing_cash_flow": 3.7,
+      "financing_cash_flow": -0.09,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 2.88,
+       "Total Expenses": 2.58,
+       "Tax": 1.13
       }
      }
     },
@@ -389697,14 +391824,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-24",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-24",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -390352,15 +392481,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-24"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-24"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-11",
-     "last_confirmed": "2026-12-24",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -390396,15 +392525,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-24"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-24"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-11",
-     "last_confirmed": "2026-12-24",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -390440,15 +392569,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-24"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-24"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-11",
-     "last_confirmed": "2026-12-24",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -390484,29 +392613,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-24"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-24"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-11",
-     "last_confirmed": "2026-12-24",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-24",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-24",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -399462,6 +401593,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 142.64,
+      "total_revenue": 143.6,
+      "profit_before_tax": 9.08,
+      "profit_after_tax": 6.79,
+      "eps_basic": 1.39,
+      "eps_diluted": 1.52,
+      "operating_cash_flow": -1.69,
+      "investing_cash_flow": -18.58,
+      "financing_cash_flow": 20.26,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -399503,6 +401678,50 @@
      },
      "first_seen": "2026-11-12",
      "last_confirmed": "2026-12-24",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 97.51,
+      "total_revenue": 97.83,
+      "profit_before_tax": 5.39,
+      "profit_after_tax": 3.99,
+      "eps_basic": 0.98,
+      "eps_diluted": 0.98,
+      "operating_cash_flow": 0.27,
+      "investing_cash_flow": -7.01,
+      "financing_cash_flow": 6.73,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -399550,6 +401769,50 @@
      "revisions": []
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 71.45,
+      "total_revenue": 71.82,
+      "profit_before_tax": -0.87,
+      "profit_after_tax": -0.85,
+      "eps_basic": -0.21,
+      "eps_diluted": -0.21,
+      "operating_cash_flow": 3.59,
+      "investing_cash_flow": -10.59,
+      "financing_cash_flow": 6.98,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -399591,6 +401854,50 @@
      },
      "first_seen": "2026-11-12",
      "last_confirmed": "2026-12-24",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 57.74,
+      "total_revenue": 58.25,
+      "profit_before_tax": -2.23,
+      "profit_after_tax": -1.67,
+      "eps_basic": -0.41,
+      "eps_diluted": -0.41,
+      "operating_cash_flow": -0.78,
+      "investing_cash_flow": -3.49,
+      "financing_cash_flow": 4.28,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -399641,14 +401948,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-24",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-24",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -404532,6 +406841,59 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 1679.5,
+      "profit_before_tax": 603.59,
+      "profit_after_tax": 450.83,
+      "eps_basic": 4.13,
+      "eps_diluted": 4.1,
+      "operating_cash_flow": -1892.7,
+      "investing_cash_flow": 130.99,
+      "financing_cash_flow": 1977.35,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.68,
+       "Total Expenses": 1075.91,
+       "Tax": 152.76
+      }
+     }
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -404581,6 +406943,59 @@
        "Other Income": 0.59,
        "Total Expenses": 848.01,
        "Tax": 113.43
+      }
+     }
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 1306.11,
+      "profit_before_tax": 458.52,
+      "profit_after_tax": 345.17,
+      "eps_basic": 3.2,
+      "eps_diluted": 3.15,
+      "operating_cash_flow": -1415.26,
+      "investing_cash_flow": 175.62,
+      "financing_cash_flow": 1280.85,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 0.99,
+       "Total Expenses": 847.59,
+       "Tax": 113.35
       }
      }
     },
@@ -404638,6 +407053,59 @@
      }
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 1019.82,
+      "profit_before_tax": 316.06,
+      "profit_after_tax": 237.02,
+      "eps_basic": 2.35,
+      "eps_diluted": 2.29,
+      "operating_cash_flow": -1155.35,
+      "investing_cash_flow": 158.37,
+      "financing_cash_flow": 1037.42,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 1.28,
+       "Total Expenses": 703.76,
+       "Tax": 79.04
+      }
+     }
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -404687,6 +407155,59 @@
        "Other Income": 7.55,
        "Total Expenses": 539.0,
        "Tax": 51.63
+      }
+     }
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": null,
+      "total_revenue": 740.36,
+      "profit_before_tax": 201.45,
+      "profit_after_tax": 149.8,
+      "eps_basic": 1.71,
+      "eps_diluted": 1.62,
+      "operating_cash_flow": -1244.59,
+      "investing_cash_flow": 205.87,
+      "financing_cash_flow": 1071.01,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "revenue"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": [],
+     "other_lines": {
+      "income": {
+       "Other Income": 7.55,
+       "Total Expenses": 538.92,
+       "Tax": 51.65
       }
      }
     },
@@ -404747,14 +407268,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-25",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-25",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -405977,15 +408500,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-25"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-25"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-12",
-     "last_confirmed": "2026-12-25",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -406021,15 +408544,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-25"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-25"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-12",
-     "last_confirmed": "2026-12-25",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -406065,15 +408588,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-25"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-25"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-12",
-     "last_confirmed": "2026-12-25",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -406109,29 +408632,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-25"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-25"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-12",
-     "last_confirmed": "2026-12-25",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-25",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-25",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -440334,15 +442859,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-29"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-29"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-16",
-     "last_confirmed": "2026-12-29",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -440378,15 +442903,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-29"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-29"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-16",
-     "last_confirmed": "2026-12-29",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -440422,15 +442947,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-29"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-29"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-16",
-     "last_confirmed": "2026-12-29",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -440466,29 +442991,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-29"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-29"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-16",
-     "last_confirmed": "2026-12-29",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-29",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-29",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -448173,6 +450700,54 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 74.44,
+      "total_revenue": 76.27,
+      "profit_before_tax": 54.06,
+      "profit_after_tax": 40.02,
+      "eps_basic": 15.19,
+      "eps_diluted": 15.19,
+      "operating_cash_flow": -33.21,
+      "investing_cash_flow": 25.94,
+      "financing_cash_flow": -3.9,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_net_profit_equals_pat",
+       "summary_operating_profit_equals_pbt",
+       "summary_revenue_equals_total_revenue"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": false,
+       "summary_operating_profit_equals_pbt": false,
+       "summary_net_profit_equals_pat": false
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -448214,6 +450789,50 @@
      },
      "first_seen": "2026-11-17",
      "last_confirmed": "2026-12-30",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 103.33,
+      "total_revenue": 105.8,
+      "profit_before_tax": 46.79,
+      "profit_after_tax": 35.08,
+      "eps_basic": 13.31,
+      "eps_diluted": 13.31,
+      "operating_cash_flow": 41.15,
+      "investing_cash_flow": -23.55,
+      "financing_cash_flow": -7.29,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "not_checked",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": null,
+       "summary_operating_profit_equals_pbt": null,
+       "summary_net_profit_equals_pat": null
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -448264,6 +450883,52 @@
      "revisions": []
     },
     {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 133.8,
+      "total_revenue": 139.46,
+      "profit_before_tax": 70.17,
+      "profit_after_tax": 52.45,
+      "eps_basic": 18.18,
+      "eps_diluted": 18.18,
+      "operating_cash_flow": 31.57,
+      "investing_cash_flow": -29.97,
+      "financing_cash_flow": -0.63,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_operating_profit_equals_pbt"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": false,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2023,
      "period": "Mar 2023",
      "period_end": "2023-03-31",
@@ -448307,6 +450972,52 @@
      },
      "first_seen": "2026-11-17",
      "last_confirmed": "2026-12-30",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 26.51,
+      "total_revenue": 26.9,
+      "profit_before_tax": 3.12,
+      "profit_after_tax": 2.31,
+      "eps_basic": 164.34,
+      "eps_diluted": 164.34,
+      "operating_cash_flow": -5.01,
+      "investing_cash_flow": -4.48,
+      "financing_cash_flow": 6.32,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_revenue_equals_total_revenue"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": false,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -448357,14 +451068,16 @@
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-30",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-30",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -450272,15 +452985,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-30"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-30"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-17",
-     "last_confirmed": "2026-12-30",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -450318,15 +453031,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-30"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-30"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-17",
-     "last_confirmed": "2026-12-30",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -450362,15 +453075,15 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-30"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-30"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-17",
-     "last_confirmed": "2026-12-30",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -450406,29 +453119,31 @@
       "provider": "Upstox",
       "income": {
        "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
-       "fetched": "2026-12-30"
+       "fetched": "2027-01-01"
       },
       "cash_flow": {
        "endpoint": "cash-flow?type=consolidated&fs=true",
-       "fetched": "2026-12-30"
+       "fetched": "2027-01-01"
       }
      },
      "first_seen": "2026-11-17",
-     "last_confirmed": "2026-12-30",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-30",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-30",
+     "fetched": "2027-01-01",
      "basis": "consolidated",
-     "error": null
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -451045,6 +453760,50 @@
    "fiscal_year_end_month": 3,
    "years": [
     {
+     "fy": 2026,
+     "period": "Mar 2026",
+     "period_end": "2026-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 20.83,
+      "total_revenue": 27.76,
+      "profit_before_tax": 1.56,
+      "profit_after_tax": 1.24,
+      "eps_basic": 0.25,
+      "eps_diluted": 0.25,
+      "operating_cash_flow": 5.31,
+      "investing_cash_flow": -7.97,
+      "financing_cash_flow": 2.74,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
      "fy": 2025,
      "period": "Mar 2025",
      "period_end": "2025-03-31",
@@ -451086,6 +453845,140 @@
      },
      "first_seen": "2026-11-17",
      "last_confirmed": "2026-12-30",
+     "revisions": []
+    },
+    {
+     "fy": 2025,
+     "period": "Mar 2025",
+     "period_end": "2025-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 38.8,
+      "total_revenue": 39.98,
+      "profit_before_tax": 0.04,
+      "profit_after_tax": 0.06,
+      "eps_basic": 0.01,
+      "eps_diluted": 0.01,
+      "operating_cash_flow": 1.51,
+      "investing_cash_flow": 4.7,
+      "financing_cash_flow": -5.72,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
+     "fy": 2024,
+     "period": "Mar 2024",
+     "period_end": "2024-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 17.71,
+      "total_revenue": 18.86,
+      "profit_before_tax": -0.9,
+      "profit_after_tax": -1.26,
+      "eps_basic": -0.26,
+      "eps_diluted": -0.26,
+      "operating_cash_flow": 0.11,
+      "investing_cash_flow": -0.01,
+      "financing_cash_flow": 0.06,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_revenue_equals_total_revenue"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": false,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
+     "fy": 2023,
+     "period": "Mar 2023",
+     "period_end": "2023-03-31",
+     "basis": "standalone",
+     "values": {
+      "revenue": 42.18,
+      "total_revenue": 46.96,
+      "profit_before_tax": 3.31,
+      "profit_after_tax": 2.28,
+      "eps_basic": 0.46,
+      "eps_diluted": 0.46,
+      "operating_cash_flow": 9.92,
+      "investing_cash_flow": 0.29,
+      "financing_cash_flow": -10.09,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=standalone&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": {
+       "endpoint": "cash-flow?type=standalone&fs=true",
+       "fetched": "2027-01-01"
+      }
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
      "revisions": []
     },
     {
@@ -451152,14 +454045,16 @@
    },
    "fetch_state": {
     "income": {
-     "fetched": "2026-12-30",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
-     "fetched": "2026-12-30",
-     "basis": "consolidated",
-     "error": null
+     "fetched": "2027-01-01",
+     "basis": "standalone",
+     "error": null,
+     "standalone_checked": "2027-01-01"
     }
    }
   },
@@ -481647,21 +484542,203 @@
      "first_seen": "2026-11-19",
      "last_confirmed": "2026-11-19",
      "revisions": []
+    },
+    {
+     "fy": 2019,
+     "period": "Mar 2019",
+     "period_end": "2019-03-31",
+     "basis": "consolidated",
+     "values": {
+      "revenue": 2760.71,
+      "total_revenue": 2764.45,
+      "profit_before_tax": 15.61,
+      "profit_after_tax": 8.83,
+      "eps_basic": 5.29,
+      "eps_diluted": 5.28,
+      "operating_cash_flow": null,
+      "investing_cash_flow": null,
+      "financing_cash_flow": null,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "operating_cash_flow",
+      "investing_cash_flow",
+      "financing_cash_flow"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": null
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
+     "fy": 2018,
+     "period": "Mar 2018",
+     "period_end": "2018-03-31",
+     "basis": "consolidated",
+     "values": {
+      "revenue": 4111.9,
+      "total_revenue": 4114.11,
+      "profit_before_tax": 23.2,
+      "profit_after_tax": 15.0,
+      "eps_basic": 8.68,
+      "eps_diluted": 8.58,
+      "operating_cash_flow": null,
+      "investing_cash_flow": null,
+      "financing_cash_flow": null,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "operating_cash_flow",
+      "investing_cash_flow",
+      "financing_cash_flow"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": null
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
+     "fy": 2017,
+     "period": "Mar 2017",
+     "period_end": "2017-03-31",
+     "basis": "consolidated",
+     "values": {
+      "revenue": 2523.2,
+      "total_revenue": 2526.28,
+      "profit_before_tax": 6.77,
+      "profit_after_tax": 4.37,
+      "eps_basic": 3.04,
+      "eps_diluted": 3.02,
+      "operating_cash_flow": null,
+      "investing_cash_flow": null,
+      "financing_cash_flow": null,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "operating_cash_flow",
+      "investing_cash_flow",
+      "financing_cash_flow"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "matched",
+      "warnings": [],
+      "checks": {
+       "summary_revenue_equals_total_revenue": true,
+       "summary_operating_profit_equals_pbt": true,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": null
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
+    },
+    {
+     "fy": 2016,
+     "period": "Mar 2016",
+     "period_end": "2016-03-31",
+     "basis": "consolidated",
+     "values": {
+      "revenue": 593.49,
+      "total_revenue": 596.44,
+      "profit_before_tax": 6.68,
+      "profit_after_tax": 4.91,
+      "eps_basic": 2.69,
+      "eps_diluted": 2.67,
+      "operating_cash_flow": null,
+      "investing_cash_flow": null,
+      "financing_cash_flow": null,
+      "capex": null,
+      "free_cash_flow": null
+     },
+     "missing": [
+      "operating_cash_flow",
+      "investing_cash_flow",
+      "financing_cash_flow"
+     ],
+     "verification": {
+      "status": "verified",
+      "reconciliation": "mismatch",
+      "warnings": [
+       "summary_operating_profit_equals_pbt",
+       "summary_revenue_equals_total_revenue"
+      ],
+      "checks": {
+       "summary_revenue_equals_total_revenue": false,
+       "summary_operating_profit_equals_pbt": false,
+       "summary_net_profit_equals_pat": true
+      }
+     },
+     "source": {
+      "provider": "Upstox",
+      "income": {
+       "endpoint": "income-statement?type=consolidated&time_period=yearly&fs=true",
+       "fetched": "2027-01-01"
+      },
+      "cash_flow": null
+     },
+     "first_seen": "2027-01-01",
+     "last_confirmed": "2027-01-01",
+     "revisions": []
     }
    ],
    "gaps": {},
    "fetch_state": {
     "income": {
-     "fetched": "2026-11-19",
-     "basis": "standalone",
+     "fetched": "2027-01-01",
+     "basis": "consolidated",
      "error": null,
-     "standalone_checked": "2026-11-19"
+     "standalone_checked": "2027-01-01"
     },
     "cash_flow": {
      "fetched": "2026-11-19",
      "basis": "standalone",
-     "error": null,
-     "standalone_checked": "2026-11-19"
+     "error": "call limit for this run reached"
     }
    }
   },
