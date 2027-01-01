@@ -51,7 +51,9 @@ MAX_DAYS_AHEAD = 1
 MAX_KEYS = 4
 # Phase 1 category key -> the website's news section key (index.html, module stocklens-announcements)
 SECTION_OF = {"order-wins": "order-wins", "acquisitions": "acquisitions", "mergers-jvs": "mergers", "fundraising": "fundraising",
-              "management-changes": "management-changes", "credit-ratings": "credit-ratings"}
+              "management-changes": "management-changes", "credit-ratings": "credit-ratings",
+              "expansion-capex": "other", "bulk-deals": "other", "block-deals": "other",
+              "insider-trading": "other", "other": "other"}
 
 TOP_KEYS = {"format", "payload", "payload_sha256", "signature", "version"}
 PAYLOAD_KEYS = {"action", "audience", "document_sha256", "edition_date", "items", "key_id", "sequence", "signed_at"}

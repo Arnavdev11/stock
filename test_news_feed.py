@@ -100,6 +100,24 @@ class IndependentVerification(unittest.TestCase):
         self.assertTrue(any("<b>not bold</b>" in i["text"] for e in d["editions"] for i in e["items"]))  # kept as text; the page escapes it
 
 
+class OtherCategoryFallback(unittest.TestCase):
+    def test_remaining_announcement_categories_display_under_other(self):
+        for category in ("expansion-capex", "bulk-deals", "block-deals", "insider-trading", "other"):
+            with self.subTest(category=category):
+                env = {
+                    "payload": {
+                        "edition_date": "2026-12-18",
+                        "sequence": 1,
+                        "key_id": "k_0000000000000000",
+                        "signed_at": "2026-12-18T12:00:00+05:30",
+                        "items": [{"category": category, "position": 1, "text": "Test announcement"}],
+                    },
+                    "payload_sha256": "0" * 64,
+                }
+                displayed = F.display_edition(env, "signed edition")
+                self.assertEqual(displayed["items"][0]["section"], "other")
+
+
 class Tampering(unittest.TestCase):
     def setUp(self):
         self.t = load_trust_t(TRUST_A)

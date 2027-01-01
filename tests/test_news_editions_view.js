@@ -45,13 +45,13 @@ eq(route("Acquisitions and Mergers", "Material corporate update"), "other", "amb
 eq(route("Acquisitions and Mergers", "Company acquisition and merger proposal"), "other", "mixed acquisition and merger wording goes to Other");
 eq(route("Fundraising", "Company completes a QIP"), "fundraising", "fundraising routes correctly");
 eq(route("Dividends and Corporate Actions", "Board recommends dividend"), "other", "dividends use Other Corporate Announcements");
-eq(route("Insider and Promoter Transactions", "Promoter share purchase disclosed"), "insider-trading", "insider transactions route correctly");
+eq(route("Insider and Promoter Transactions", "Promoter share purchase disclosed"), "other", "insider transactions use Other Corporate Announcements");
 eq(route("Credit Ratings", "Credit rating upgraded"), "credit-ratings", "credit ratings route correctly");
 eq(route("Management Changes", "New CEO appointed"), "management-changes", "management changes route correctly");
-eq(route("Capex and Expansion", "New plant expansion announced"), "expansion-capex", "capex routes correctly");
+eq(route("Capex and Expansion", "New plant expansion announced"), "other", "capex uses Other Corporate Announcements");
 eq(route("Legal and Regulatory", "Regulatory order received"), "other", "legal and regulatory items use Other Corporate Announcements");
-eq(route("Bulk and Block Deals", "Bulk deal disclosed"), "bulk-deals", "bulk deals remain separate");
-eq(route("Bulk and Block Deals", "Block deal disclosed"), "block-deals", "block deals remain separate");
+eq(route("Bulk and Block Deals", "Bulk deal disclosed"), "other", "bulk deals use Other Corporate Announcements");
+eq(route("Bulk and Block Deals", "Block deal disclosed"), "other", "block deals use Other Corporate Announcements");
 eq(route("Bulk and Block Deals", "Shares traded between investors"), "other", "ambiguous bulk or block deal goes to Other");
 eq(route("Bulk and Block Deals", "Bulk and block deal disclosed"), "other", "mixed bulk and block wording goes to Other");
 eq(route("Government and Policy", "Government policy update"), "other", "government and policy use Other Corporate Announcements");
