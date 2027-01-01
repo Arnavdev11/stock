@@ -88,6 +88,38 @@ def without_news_editions(html):
     return html
 
 
+# ---------------------------------------------------------------- index.html: remaining announcement categories fall back to Other
+
+def without_news_category_fallback(html):
+    """Reverse the exact approved fallback of capex, insider, bulk and block items to Other."""
+    edits = [
+        (
+            '  {key:"expansion-capex",label:"Expansion & Capex",match:function(){return false}},',
+            '  {key:"expansion-capex",label:"Expansion & Capex",match:function(r){return hasCat(r,"Capex and Expansion")}},'
+        ),
+        (
+            '  {key:"bulk-deals",label:"Bulk Deals",match:function(){return false}},',
+            '  {key:"bulk-deals",label:"Bulk Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BULK.test(words(r))&&!BLOCK.test(words(r))}},'
+        ),
+        (
+            '  {key:"block-deals",label:"Block Deals",match:function(){return false}},',
+            '  {key:"block-deals",label:"Block Deals",match:function(r){return hasCat(r,"Bulk and Block Deals")&&BLOCK.test(words(r))&&!BULK.test(words(r))}},'
+        ),
+        (
+            '  {key:"insider-trading",label:"Insider Trading",match:function(){return false}},',
+            '  {key:"insider-trading",label:"Insider Trading",match:function(r){return hasCat(r,"Insider and Promoter Transactions")}},'
+        ),
+    ]
+    present = [html.count(new) for new, old in edits]
+    if not any(present):
+        return html
+    if any(n != 1 for n in present):
+        raise ValueError("news category fallback: each approved edit must occur exactly once, found %s" % present)
+    for new, old in edits:
+        html = html.replace(new, old, 1)
+    return html
+
+
 # ---------------------------------------------------------------- index.html: the approved header and navigation redesign (tests/approved_nav_redesign_edits.json)
 
 def without_news_classification(html):
@@ -139,6 +171,7 @@ def without_nav_redesign(html):
     A page with none of its edits comes back unchanged; a page with only SOME of them, or with one twice, raises ValueError: nothing is removed on a guess.
     It is reversed before everything else: the redesign was made on top of every earlier approved edit."""
     html = without_news_editions(html)                   # the News Admin -> website integration sits on top of the redesign
+    html = without_news_category_fallback(html)
     html = without_news_classification(html)
     edits = _NAV_DOC["edits"]
     present = [html.count(e["new"]) for e in edits]
