@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "kind": "sensex_history",
- "as_of": "2026-12-31",
+ "as_of": "2027-01-01",
  "source": "Upstox historical candle API (BSE index); the instrument key was read from the Upstox BSE instrument metadata",
  "metadata_source": {
   "url": "https://assets.upstox.com/market-quote/instruments/exchange/BSE.json.gz",
@@ -9,14 +9,14 @@
  },
  "freshness": "EOD",
  "freshness_detail": {
-  "label": "EOD as of 2026-12-31",
-  "source_date": "2026-12-31",
-  "generated_at": "2027-01-01T15:47:12+05:30",
-  "expected_latest_trading_day": "2026-12-31",
+  "label": "EOD as of 2027-01-01",
+  "source_date": "2027-01-01",
+  "generated_at": "2027-01-02T15:07:50+05:30",
+  "expected_latest_trading_day": "2027-01-01",
   "source_is_latest_trading_day": true,
   "note": "End-of-day candles: the last close, not real-time prices."
  },
- "generated_at": "2027-01-01T15:47:12+05:30",
+ "generated_at": "2027-01-02T15:07:50+05:30",
  "interval": "1day",
  "instrument": {
   "label": "SENSEX",
@@ -27,13 +27,13 @@
   "instrument_type": "INDEX"
  },
  "first_date": "2024-12-11",
- "last_date": "2026-12-31",
- "candle_count": 510,
+ "last_date": "2027-01-01",
+ "candle_count": 511,
  "latest": {
-  "date": "2026-12-31",
-  "close": 82249.19,
-  "prev_close": 81546.42,
-  "change_pct": 0.86
+  "date": "2027-01-01",
+  "close": 82154.55,
+  "prev_close": 82249.19,
+  "change_pct": -0.12
  },
  "data_rights_note": "BSE SENSEX end-of-day index figures from the Upstox API, shown on a free, non-commercial educational website. Public display was approved by the repository owner on 2026-12-11 on the basis of an Upstox developer's forum reply (DATA_RIGHTS.md, evidence 1); the official Upstox API Usage Policy allows private use only, a conflict that is still open. The dataset is withdrawn first if Upstox or BSE objects.",
  "public_display_approved": true,
@@ -4116,6 +4116,14 @@
    "high": 82263.3,
    "low": 81465.63,
    "close": 82249.19,
+   "volume": null
+  },
+  {
+   "date": "2027-01-01",
+   "open": 82051.02,
+   "high": 82373.7,
+   "low": 81782.66,
+   "close": 82154.55,
    "volume": null
   }
  ]
