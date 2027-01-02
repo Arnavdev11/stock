@@ -344,16 +344,21 @@
 
   function addView() {
     var kind = el("select", { name: "kind" }, Object.keys(KIND).map(function (k) { return el("option", { value: k, text: KIND[k] }); }));
+    var category = el("select", { name: "categories", required: true },
+      el("option", { value: "", text: "Select one category" }),
+      C.CATEGORIES.map(function (c) { return el("option", { value: c, text: c }); }));
     var f = el("section", { cls: "card" }, field("Type of news", kind),
       field("Headline (your wording)", input("headline", "", "text", { maxlength: 160 })), field("Summary (your own, at most 2 lines)", area("summary", "", 3, 280)),
       field("NSE symbol", input("symbol", ""), "or MARKET-WIDE for a headline"), field("Company name", input("company", "")),
       field("Publication date", input("date", ""), "DD-MM-YYYY or YYYY-MM-DD"), field("Publication time (IST)", input("time", ""), "HH:MM, optional"),
       field("Source name", input("source_name", "", "text", { maxlength: 80 })), field("Original link (https)", input("source_url", "", "text", { maxlength: 500 })),
-      field("Source text", area("source_text", "", 3, 1000), "private · max 1,000 characters"), field("Categories", input("categories", ""), "e.g. Orders; Capex (optional)"),
+      field("Source text", area("source_text", "", 3, 1000), "private · max 1,000 characters"),
+      field("Category (select one of the 14 Admin categories)", category),
       field("Private note", area("note", "", 2, 500), "private"));
     f.appendChild(button("Add as pending", function () {
       var v = form(f);
       run(async function () {
+        if (!v.categories || C.CATEGORIES.indexOf(v.categories) < 0) throw new Error("select one of the 14 Admin categories");
         if ((v.source_text || "").length > T.MAX_SOURCE_TEXT) throw new Error("source text over 1,000 characters is refused");
         var w = DT.parseWhen(v.date, v.time);
         var d = I.newDraft({ kind: kind.value, headline: v.headline, summary: v.summary, symbol: v.symbol, company: v.company, source_name: v.source_name,
